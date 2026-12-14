@@ -1,6 +1,6 @@
 {
-  "mcp-server": "0.22.0",
+  "mcp-server": "0.23.0",
   "mcp-server-package": "eyas-mcp",
   "mcp-server-git": "https://github.com/GTStagg/eyas-mcp.git",
-  "mcp-server-ref": "131adb5cb3abb281c237f93d8913c6a036c6351c"
+  "mcp-server-ref": "ea2291cbd9b7851f4c14044543696fff2ee11b3f"
 }
