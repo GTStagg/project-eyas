@@ -3,7 +3,9 @@
 ## Unreleased
 
 ### Changed
-- **MCP server pinned to eyas-mcp 0.22.0 (131adb5)**. Five tools now refuse
+- **MCP server pinned to eyas-mcp 0.23.0 + MCP Python SDK 2.x (ea2291c).** The tools,
+  their inputs and their approval hints are the same as in 131adb5.
+- **Also in this release: eyas-mcp 0.22.0 (131adb5).** Five tools now refuse
   inputs they used to accept: removing indicators with both ids and a filter, identity
   investigations over 100 entities or with unknown types, read-only host commands that
   chain or redirect, actor names with quotes or backslashes, and malformed case ids.
