@@ -3,8 +3,8 @@ services:
     # eyas-mcp built from source (no published image). The commit matches
     # versions.json "mcp-server-ref"; bump the two together.
     build:
-      context: https://github.com/GTStagg/eyas-mcp.git#ea2291cbd9b7851f4c14044543696fff2ee11b3f
-    image: eyas-mcp:ea2291cbd9b7
+      context: https://github.com/GTStagg/eyas-mcp.git#2786d28c70cdb5e4689a361955717f0de0828c63
+    image: eyas-mcp:2786d28c70cd
     container_name: falcon-mcp
     restart: unless-stopped
     command:

@@ -104,7 +104,8 @@ const SCOPES: Record<Tier, ScopeRow[]> = {
   cloud: [
     { consoleName: "Cloud Security API Detections", read: true, write: true, unlocks: "Cloud misconfiguration (IOM/IOA) findings; suppression rules (write — approval-gated)" },
     { consoleName: "Cloud Security API Assets", read: true, write: false, unlocks: "Cloud asset inventory (CSPM)" },
-    { consoleName: "Falcon Container Image", read: true, write: false, unlocks: "Container image vulnerability search" },
+    { consoleName: "Cloud Security Policies", read: true, write: false, unlocks: "Compliance frameworks and controls" },
+    { consoleName: "Falcon Container Image", read: true, write: false, unlocks: "Container image vulnerability search and assessed images" },
     { consoleName: "Kubernetes Protection", read: true, write: false, unlocks: "Kubernetes container inventory + counts" },
     { consoleName: "Falcon Shield (SaaS Security)", read: true, write: false, unlocks: "SaaS posture: security checks, alerts, users / apps / devices, data shares, integrations, system logs" },
   ],
