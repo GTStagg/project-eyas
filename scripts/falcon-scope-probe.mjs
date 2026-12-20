@@ -158,6 +158,7 @@ const PROBES = [
   // --- Cloud + SaaS ---
   ["cloud", "Cloud Security API Assets", "GET", "/cloud-security-assets/queries/resources/v1?limit=1", "low"],
   ["cloud", "Cloud Security API Detections", "GET", "/cloud-security-evaluations/queries/ioms/v1?limit=1", "low"],
+  ["cloud", "Cloud Security Policies", "GET", "/cloud-policies/queries/compliance/frameworks/v1?limit=1", "low"],
   ["cloud", "Falcon Container Image", "GET", "/container-security/aggregates/images/count/v1", "low"],
   ["cloud", "Kubernetes Protection", "GET", "/container-security/aggregates/clusters/count/v1", "low"],
   ["cloud", "Falcon Shield (SaaS Security)", "GET", "/saas-security/entities/supported-saas/v3", "low"],

@@ -3,7 +3,12 @@
 ## Unreleased
 
 ### Changed
-- **MCP server pinned to eyas-mcp 0.23.0 + MCP Python SDK 2.x (ea2291c).** The tools,
+- **MCP server pinned to eyas-mcp 0.24.0 (2786d28).** Four new read-only tools: assessed
+  container images, compliance frameworks, compliance controls and compliance posture
+  scores. Nothing was renamed or removed and no write tools were added. The scope
+  checklist and the scope probe now list Cloud Security Policies (read), which the
+  compliance tools need. The server now refuses to start over HTTP with an empty API key.
+- **Also in this release: eyas-mcp 0.23.0 + MCP Python SDK 2.x (ea2291c).** The tools,
   their inputs and their approval hints are the same as in 131adb5.
 - **Also in this release: eyas-mcp 0.22.0 (131adb5).** Five tools now refuse
   inputs they used to accept: removing indicators with both ids and a filter, identity
