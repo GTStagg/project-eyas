@@ -3,7 +3,7 @@ import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { withFalconMcpClient } from "@/lib/mcp/falcon-client";
 import { loadCaseCounts } from "@/lib/cases/load";
 import { caseSearch } from "@/lib/cases/search";
-import { parseConcatenatedJson, detectFalconError, isScopeDenied } from "@/lib/mcp/parse";
+import { parseConcatenatedJson, detectFalconError } from "@/lib/mcp/parse";
 import { db } from "@/lib/db/client";
 import { postureSnapshots } from "@/lib/db/schema";
 import { getActiveEnvironmentId } from "@/lib/config/environments";

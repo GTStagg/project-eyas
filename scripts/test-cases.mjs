@@ -22,6 +22,10 @@ if (!process.env.CASES_CHILD) {
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import Module from "node:module";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import { CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 
 // parse.ts imports "server-only"; use Next's stub.
 const stub = path.join(root, "node_modules/next/dist/compiled/server-only/empty.js");
@@ -33,6 +37,7 @@ Module._resolveFilename = function patched(request, ...rest) {
 
 const load = (p) => import(pathToFileURL(path.join(root, p)).href);
 const { loadCases, loadCaseCounts, CASE_ROW_LIMIT } = await load("lib/cases/load.ts");
+const { caseSearch } = await load("lib/cases/search.ts");
 const { normalizeCase } = await load("lib/cases/normalize.ts");
 
 const envelope = (results, total) => JSON.stringify({ results, pagination: { total } });
@@ -126,6 +131,27 @@ test("a first page that never arrives is a timeout, not an empty list", async ()
   const r = await loadCases(t.search, { now: t.now });
   assert.deepEqual(r, { kind: "timeout" });
   assert.equal(t.pages.length, 1);
+});
+
+test("the real MCP client's timeout is recognised as one", async () => {
+  const server = new Server({ name: "slow", version: "0" }, { capabilities: { tools: {} } });
+  server.setRequestHandler(CallToolRequestSchema, (_req, extra) =>
+    new Promise((resolve) => extra.signal.addEventListener("abort", () => resolve({ content: [] }))),
+  );
+  const client = new Client({ name: "test", version: "0" }, { capabilities: {} });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([server.connect(a), client.connect(b)]);
+  try {
+    // Counts share the client but not the short budget, so answer those here.
+    const live = caseSearch(client);
+    const r = await loadCases(
+      (args, ms) => (args.limit === 1 ? Promise.resolve(envelope([], 0)) : live(args, ms)),
+      { budgetMs: 50 },
+    );
+    assert.deepEqual(r, { kind: "timeout" });
+  } finally {
+    await client.close();
+  }
 });
 
 test("a Falcon error on the first page is an error, on a later page a partial list", async () => {
