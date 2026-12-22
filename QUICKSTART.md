@@ -32,7 +32,7 @@ Grant the scopes for the surfaces you want. Eyas gates every surface on what the
 | `Vulnerabilities:read` | Vulnerabilities dashboard, patch plans |
 | `Indicators (Falcon Intelligence):read`, `Actors (Falcon Intelligence):read` | Intel pivots and adversary exposure |
 | `Real time response:read` / `Real time response (admin):read` | Live host introspection |
-| `NGSIEM:read` | Natural-language → CQL hunting |
+| `NGSIEM:read`, `NGSIEM:write` | Natural-language → CQL hunting and process trees (starting a search counts as a write) |
 | `Hosts:write`, `Host Group:write`, `Workflow:write` | Only for the approval-gated write actions (containment, host-group membership, workflow execute) |
 
 Save the **client ID** and **client secret**, and note your **regional API base URL** (US-1: `https://api.crowdstrike.com`, US-2: `https://api.us-2.crowdstrike.com`, EU-1: `https://api.eu-1.crowdstrike.com`, US-GOV: `https://api.laggar.gcw.crowdstrike.com`). The base URL must match the tenant's region.

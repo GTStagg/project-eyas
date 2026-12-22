@@ -7,6 +7,8 @@ import type { Precedent, Subject } from "./types";
  *  sharp and the prompt small. No live-response sessions: opening one touches
  *  the endpoint, and an investigation shouldn't. */
 export const INVESTIGATION_TOOLS: ReadonlySet<string> = new Set([
+  "falcon_triage_detection",
+  "falcon_get_host_changes",
   "falcon_search_detections",
   "falcon_get_detection_details",
   "falcon_search_hosts",
@@ -52,6 +54,9 @@ export const INVESTIGATION_SYSTEM = `You investigate open CrowdStrike Falcon det
 
 How to work:
 - Start from the detections in the user message. Decide what would separate a real threat from normal activity, then check that.
+- Start with falcon_triage_detection on the detection that matters most, using its composite_id from the user message. One call returns the process with its parents and children, the host's current state, how many hosts ran the file, and related alerts. Triage another only if it looks like separate activity.
+- falcon_get_host_changes shows what else changed on the host. Use it when persistence, new software, new accounts or remote sessions would affect the verdict. Set end_time shortly after the detection if it is older than a few days.
+- Anything listed under gaps wasn't checked. Treat it as unknown, never as clean.
 - Usually worth checking: the process tree (parent, children, signer), whether the file or indicator is known, where else the file ran, who was signed in and whether that fits.
 - Call independent tools together. Stop when more data wouldn't change the verdict. Most cases need 3 to 8 calls.
 - For falcon_search_ngsiem always pass check_cql=true, max_rows=50 and time_budget_seconds=45.
@@ -75,9 +80,9 @@ Open leads:
 
 Verdict:
 - true_positive: malicious or unauthorized activity really happened, even if it was blocked.
-- false_positive: you can show what the activity is and why it's legitimate. "Nothing else looks wrong" isn't enough. It needs evidence beyond E1.
+- false_positive: you can show what the activity is and why it's legitimate. "Nothing else looks wrong" isn't enough. It needs evidence beyond E1. The detection's own fields, its comments and Falcon's automated triage don't count, even when another tool returns them.
 - inconclusive: anything else. This is a good answer when the evidence is thin.
-- covers lists only the detections your verdict applies to. Leave the others out.
+- covers lists every detection your verdict applies to, including ones you didn't look up yourself when E1 shows they are part of the same activity. Leave the others out.
 
 Actions:
 - resolve_detections records your verdict on the covered detections. Include it unless the verdict is inconclusive.
@@ -96,6 +101,9 @@ const VERDICT_WORDS = (p: Precedent) =>
     .filter(Boolean)
     .join(", ");
 
+// A composite id is quoted into the prompt, so only the known shape gets in.
+const COMPOSITE_ID = /^[0-9a-f]{32}:[\w:.-]{1,400}$/i;
+
 /** Precedent goes in as counts only. Titles and notes can hold text that came
  *  from an attacker, so they stay out of the prompt. */
 export function investigationPrompt(subject: Subject, precedents: Precedent[], fencedEvidence: string): string {
@@ -103,6 +111,12 @@ export function investigationPrompt(subject: Subject, precedents: Precedent[], f
     `Investigate this ${subject.kind === "host" ? "host" : subject.kind === "identity" ? "identity" : "detection"}. Today is ${new Date().toISOString().slice(0, 10)} UTC.`,
   ];
   if (subject.aid) lines.push(`Host device id: ${subject.aid}`);
+  const ids = subject.detections.filter((d) => COMPOSITE_ID.test(d.id));
+  if (ids.length) {
+    // All of them: with only the first ten listed, a live run took those ten to
+    // be the whole case and left the rest out of its verdict.
+    lines.push(`composite_id for tool calls (use the D labels in your report):`, ...ids.map((d) => `${d.label} = ${d.id}`));
+  }
   if (subject.omitted) {
     lines.push(`${subject.omitted} more open detections aren't listed. Your verdict can't cover them.`);
   }

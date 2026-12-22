@@ -136,9 +136,22 @@ export const NATIVE_WRITE_SUPPRESS: ReadonlySet<string> = new Set<string>([
 //     lateral_winrm, …) — the vocabulary the IR playbook's Phase 2 branches
 //     on — plus the per-node verdicts the detection drawer renders. The
 //     native delivery_vector is a generic heuristic.
+//   - falcon_get_guide → falcon_read_resource returns the same guides without
+//     the result cap, which would cut the longest two short.
 export const NATIVE_READ_KEEP: ReadonlySet<string> = new Set<string>([
   "falcon_get_process_tree",
+  "falcon_get_guide",
 ]);
+
+/** A native tool's description as the agent should read it. eyas-mcp's text can
+ *  point at a tool Eyas hides, which the agent would then try to call. */
+export function agentDescription(name: string, description: string): string {
+  if (name !== "falcon_get_host_changes") return description;
+  return description
+    .replaceAll("falcon_get_process_tree", "extras_host_process_tree")
+    .replaceAll("`pivot_process_id`", "`pivot_pid`")
+    .replaceAll("`pivot_time`", "`pivot_ts_iso`");
+}
 
 // Arguments the bridge enforces on a native tool, whatever the agent passed.
 // falcon_get_host_group_membership defaults to verify="none" (the host record's
@@ -323,7 +336,7 @@ export async function buildToolBridge(client: Client): Promise<ToolBridge> {
   const anthropicTools: Anthropic.Tool[] = [
     ...allTools.map((t) => ({
       name: t.name,
-      description: t.description ?? "",
+      description: agentDescription(t.name, t.description ?? ""),
       input_schema: (t.inputSchema as Anthropic.Tool["input_schema"]) ?? {
         type: "object" as const,
         properties: {},

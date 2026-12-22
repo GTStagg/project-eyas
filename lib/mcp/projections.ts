@@ -1111,6 +1111,40 @@ export function searchTotalsHeader(rawText: string): string | null {
   return `[Search totals: ${parts.join("; ")}.]`;
 }
 
+// One-call investigation tools: a single object that is mostly nested facts.
+// Indentation alone pushed live results over the generic cap, so they are
+// re-serialized compactly and given more room. `gaps` comes first in both, so
+// a cut can't hide what wasn't checked.
+const INVESTIGATION_TOOLS = new Set(["falcon_triage_detection", "falcon_get_host_changes"]);
+const INVESTIGATION_CAP_BYTES = 20_000;
+
+function projectInvestigation(rawText: string): string {
+  let obj: Record<string, unknown>;
+  try {
+    obj = JSON.parse(rawText);
+  } catch {
+    return capLength(rawText, INVESTIGATION_CAP_BYTES);
+  }
+  const text = JSON.stringify(obj);
+  if (text.length <= INVESTIGATION_CAP_BYTES) return text;
+  if (!Array.isArray(obj?.timeline)) {
+    return `${text.slice(0, INVESTIGATION_CAP_BYTES)}\n\n[Truncated: result was ${text.length} chars, capped at ${INVESTIGATION_CAP_BYTES}. Call again with a lower max_related or max_text_chars.]`;
+  }
+  // The timeline runs oldest to newest, and the source notes follow it. Cutting
+  // the end would lose the latest changes, so leave out the oldest instead.
+  const { gaps, timeline, ...rest } = obj as { gaps?: unknown; timeline: unknown[] };
+  const shown = (drop: number) =>
+    JSON.stringify({
+      gaps,
+      left_out: `The ${drop} oldest of ${timeline.length} timeline entries, to fit. Call again with an earlier end_time, a shorter hours_back or max_per_type=5 to see them.`,
+      ...rest,
+      timeline: timeline.slice(drop),
+    });
+  let drop = 1;
+  while (drop < timeline.length && shown(drop).length > INVESTIGATION_CAP_BYTES) drop += 1;
+  return capLength(shown(drop), INVESTIGATION_CAP_BYTES);
+}
+
 export function projectToolResult(
   toolName: string,
   rawText: string,
@@ -1128,6 +1162,9 @@ export function projectToolResult(
   }
   if (toolName === "falcon_search_ngsiem") {
     return projectNgsiemSearch(rawText);
+  }
+  if (INVESTIGATION_TOOLS.has(toolName)) {
+    return projectInvestigation(rawText);
   }
   const totals = searchTotalsHeader(rawText);
   const withTotals = (text: string) => (totals ? `${totals}\n${text}` : text);
