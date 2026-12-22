@@ -82,7 +82,7 @@ Verdict:
 - true_positive: malicious or unauthorized activity really happened, even if it was blocked.
 - false_positive: you can show what the activity is and why it's legitimate. "Nothing else looks wrong" isn't enough. It needs evidence beyond E1. The detection's own fields, its comments and Falcon's automated triage don't count, even when another tool returns them.
 - inconclusive: anything else. This is a good answer when the evidence is thin.
-- covers lists only the detections your verdict applies to. Leave the others out.
+- covers lists every detection your verdict applies to, including ones you didn't look up yourself when E1 shows they are part of the same activity. Leave the others out.
 
 Actions:
 - resolve_detections records your verdict on the covered detections. Include it unless the verdict is inconclusive.
@@ -111,8 +111,10 @@ export function investigationPrompt(subject: Subject, precedents: Precedent[], f
     `Investigate this ${subject.kind === "host" ? "host" : subject.kind === "identity" ? "identity" : "detection"}. Today is ${new Date().toISOString().slice(0, 10)} UTC.`,
   ];
   if (subject.aid) lines.push(`Host device id: ${subject.aid}`);
-  const ids = subject.detections.filter((d) => COMPOSITE_ID.test(d.id)).slice(0, 10);
+  const ids = subject.detections.filter((d) => COMPOSITE_ID.test(d.id));
   if (ids.length) {
+    // All of them: with only the first ten listed, a live run took those ten to
+    // be the whole case and left the rest out of its verdict.
     lines.push(`composite_id for tool calls (use the D labels in your report):`, ...ids.map((d) => `${d.label} = ${d.id}`));
   }
   if (subject.omitted) {
