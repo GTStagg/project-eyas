@@ -154,6 +154,10 @@ const status = (r) => r.map((x) => x.status).join();
   check("a tenant switch stops it", status(await executePlan(plan(), d)) === "failed,not_run" && d.calls.length === 0);
   d = deps({ call: async () => ({ obj: null, error: "timeout" }) });
   check("a failed write is unknown and stops the plan", status(await executePlan(plan(), d)) === "unknown,not_run");
+  for (const obj of [{ error: "403" }, { error: { code: 403 } }, { partial_success: true }]) {
+    d = deps({ call: async () => ({ obj, error: null }) });
+    check(`a failure inside a result isn't accepted: ${JSON.stringify(obj)}`, status(await executePlan([plan()[1], plan()[0]], d)) === "unknown,not_run");
+  }
   d = deps({ readHost: async () => null });
   check("no write without reading state first", status(await executePlan(plan(), d)) === "failed,not_run" && d.calls.length === 0);
   d = deps();

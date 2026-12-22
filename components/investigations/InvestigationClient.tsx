@@ -7,6 +7,7 @@ import { AlertTriangle, ArrowLeft, Check, Circle, Loader2, MessageSquare, Minus,
 import type { EvidenceItem, Finding, InvestigationDetail, PlanView, StepResult, Verdict } from "@/lib/investigations/types";
 import SnackPanel from "../SnackPanel";
 import { useToast } from "../ToastProvider";
+import { IrChip, endpointIrEligibility } from "../irEligibility";
 import { buildPrimerHref } from "../primerHandoff";
 import { VERDICT_LABEL, VerdictChip, ago, plural, postJson, primaryButton, quietButton, severityBar } from "./shared";
 
@@ -34,7 +35,7 @@ const EVIDENCE_NAME: Record<string, string> = {
 };
 const evidenceName = (tool: string) => EVIDENCE_NAME[tool] ?? "Lookup";
 
-export default function InvestigationClient({ id }: { id: string }) {
+export default function InvestigationClient({ id, irEnabled }: { id: string; irEnabled: boolean }) {
   const [inv, setInv] = useState<InvestigationDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("findings");
@@ -124,7 +125,7 @@ export default function InvestigationClient({ id }: { id: string }) {
         <aside aria-label="Decision and plan" className="space-y-5 lg:sticky lg:top-20 lg:self-start">
           {inv.status === "ready" && <Decision key={inv.decidedAt ?? 0} inv={inv} onChange={safeLoad} />}
           {inv.plan && <Plan key={inv.plan.id} inv={inv} plan={inv.plan} onChange={safeLoad} />}
-          <Next inv={inv} />
+          <Next inv={inv} irEnabled={irEnabled} />
         </aside>
       </div>
 
@@ -636,7 +637,7 @@ function StepIcon({ result, on, running }: { result?: StepResult; on: boolean; r
   return <Check className={`${cls} text-teal-400`} />;
 }
 
-function Next({ inv }: { inv: InvestigationDetail }) {
+function Next({ inv, irEnabled }: { inv: InvestigationDetail; irEnabled: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -645,21 +646,25 @@ function Next({ inv }: { inv: InvestigationDetail }) {
   const where = subject.aid ? `host \`${subject.title}\` (AID \`${subject.aid}\`)` : `\`${subject.title}\``;
   const verdict = inv.decision ?? inv.report?.verdict;
   const follow = `Continue the investigation of ${where}.${verdict ? ` Verdict so far: ${VERDICT_LABEL[verdict].toLowerCase()}.` : ""} Detections: ${subject.detections.map((d) => d.id).join(", ")}.`;
-  const go = (primer: string) => router.push(buildPrimerHref(primer));
   return (
     <div className="flex flex-col gap-2">
-      {subject.kind === "host" && subject.aid && verdict === "true_positive" && (
-        <button
-          type="button"
-          className={quietButton}
-          onClick={() =>
-            go(`Run the agentic IR workflow on host \`${subject.title}\` (AID \`${subject.aid}\`). Load the playbook with extras_ir_workflow_playbook and proceed.`)
-          }
-        >
-          Start incident response
-        </button>
+      {subject.kind === "host" && (
+        <IrChip
+          size="md"
+          label="Incident response"
+          eligibility={endpointIrEligibility(
+            {
+              device_id: subject.aid,
+              hostname: subject.hostname,
+              platform_name: subject.platform,
+              rtr_state: inv.host?.rtrState,
+              product_type_desc: inv.host?.role,
+            },
+            irEnabled,
+          )}
+        />
       )}
-      <button type="button" className={quietButton} onClick={() => go(follow)}>
+      <button type="button" className={quietButton} onClick={() => router.push(buildPrimerHref(follow))}>
         <MessageSquare className="h-4 w-4" /> Continue in chat
       </button>
       <button

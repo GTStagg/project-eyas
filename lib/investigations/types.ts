@@ -51,6 +51,7 @@ export type HostFacts = {
   role?: string;
   lastSeen?: string;
   os?: string;
+  rtrState?: string;
 };
 
 export type Citation = {

@@ -122,6 +122,7 @@ async function readHostFacts(client: Client, aid: string): Promise<HostFacts | n
     status: str(h.status),
     role: str(h.product_type_desc),
     lastSeen: str(h.last_seen),
+    rtrState: str(h.rtr_state),
     os: str(h.os_product_name) ?? str(h.os_version),
   };
 }

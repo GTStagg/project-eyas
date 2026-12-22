@@ -158,14 +158,23 @@ export async function executePlan(steps: PlanStep[], deps: PlanDeps): Promise<St
 type Outcome = Omit<StepResult, "stepId" | "at">;
 const MAYBE = "It may still have taken effect, so check Falcon before trying again.";
 
+/** Falcon can report a failure inside a normal result. */
+function refusal(r: { obj: Obj | null; error: string | null }): string | null {
+  if (r.error) return r.error;
+  if (r.obj?.error) return typeof r.obj.error === "string" ? r.obj.error : "Falcon returned an error.";
+  if (r.obj?.partial_success || r.obj?.partial_failure) return "Falcon only completed part of this.";
+  return null;
+}
+
 async function contain(step: PlanStep, deps: PlanDeps, wait: (ms: number) => Promise<void>): Promise<Outcome> {
   const aid = strings(step.args.ids)[0];
   const before = await deps.readHost(aid);
   if (!before) return { status: "failed", detail: "Couldn't read the host's current state, so nothing was changed." };
   if (CONTAINED.has(String(before.status))) return { status: "already_done", detail: "The host was already contained." };
-  const { obj, error } = await deps.call(step.tool, step.args);
+  const res = await deps.call(step.tool, step.args);
+  const error = refusal(res);
   if (error) return { status: "unknown", detail: `${error} ${MAYBE}` };
-  if (!strings(obj?.succeeded_ids).some((x) => x.toLowerCase() === aid)) {
+  if (!strings(res.obj?.succeeded_ids).some((x) => x.toLowerCase() === aid)) {
     return { status: "unknown", detail: `Falcon didn't confirm the request. ${MAYBE}` };
   }
   for (let i = 0; i < 3; i++) {
@@ -200,7 +209,7 @@ async function resolve(step: PlanStep, deps: PlanDeps, wait: (ms: number) => Pro
       detail: `${moved.length} of ${ids.length} changed in Falcon since this was investigated. Nothing was changed. Investigate again.`,
     };
   }
-  const { error } = await deps.call(step.tool, step.args);
+  const error = refusal(await deps.call(step.tool, step.args));
   if (error) return { status: "unknown", detail: `${error} ${MAYBE}` };
   for (let i = 0; i < 3; i++) {
     await wait(1500);
