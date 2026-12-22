@@ -21,6 +21,9 @@
   indicators, and hands questions to the agent.
 
 ### Changed
+- **Claude Opus 5.6 and Claude Sonnet 5.6** get the same handling as the 5.5 models: a
+  declined request is retried on the model Anthropic recommends, and costs use their
+  listed prices. The defaults haven't changed.
 - **Calmer look on every page.** Neutral surfaces, plain page titles and a search bar in
   the header. Red is mostly kept for things that need attention. Chat moved from the
   Triage menu to the top of the navigation, next to Inbox and Home.

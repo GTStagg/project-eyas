@@ -69,8 +69,8 @@ test("other params pass through untouched", () => {
   assert.equal("thinking" in out, false);
 });
 
-test("Opus 5.5 and Sonnet 5.5 get server-side fallbacks in the default form", () => {
-  for (const model of ["claude-opus-5-5", "claude-sonnet-5-5"]) {
+test("Opus and Sonnet 5.5 / 5.6 get server-side fallbacks in the default form", () => {
+  for (const model of ["claude-opus-5-5", "claude-sonnet-5-5", "claude-opus-5-6", "claude-sonnet-5-6"]) {
     const out = withModelDefaults({ model, max_tokens: 1, messages: [] });
     assert.equal(out.fallbacks, "default", model);
     assert.deepEqual(out.betas, [SERVER_FALLBACK_BETA], model);
@@ -150,6 +150,8 @@ test("served-by-fallback reads the block or usage.iterations (sticky turns)", ()
 test("current models are priced per version", () => {
   assert.deepEqual(pricingFor("claude-opus-5-5"), { input: 4, output: 20, cacheWrite: 8, cacheRead: 0.2 });
   assert.deepEqual(pricingFor("claude-sonnet-5-5"), { input: 2, output: 10, cacheWrite: 4, cacheRead: 0.1 });
+  assert.deepEqual(pricingFor("claude-opus-5-6"), pricingFor("claude-opus-5-5"));
+  assert.deepEqual(pricingFor("claude-sonnet-5-6"), pricingFor("claude-sonnet-5-5"));
   assert.equal(pricingFor("claude-haiku-5-5").input, 0.1);
 });
 

@@ -50,6 +50,7 @@ const HAIKU_4 = price(1, 5);
 // Match by prefix on the model id. The longest matching prefix wins, so a
 // specific version (`claude-opus-4-8`) beats its family line (`claude-opus-4`).
 const PRICING_BY_PREFIX: Array<{ prefix: string; pricing: ModelPricing }> = [
+  { prefix: "claude-opus-5-6", pricing: OPUS_5_5 }, // same rates as 5.5
   { prefix: "claude-opus-5-5", pricing: OPUS_5_5 },
   { prefix: "claude-opus-5", pricing: OPUS_5 },
   { prefix: "claude-opus-4-8", pricing: OPUS_4_5_PLUS },
@@ -57,6 +58,7 @@ const PRICING_BY_PREFIX: Array<{ prefix: string; pricing: ModelPricing }> = [
   { prefix: "claude-opus-4-6", pricing: OPUS_4_5_PLUS },
   { prefix: "claude-opus-4-5", pricing: OPUS_4_5_PLUS },
   { prefix: "claude-opus-4", pricing: OPUS_4 },
+  { prefix: "claude-sonnet-5-6", pricing: SONNET_5_5 }, // same rates as 5.5
   { prefix: "claude-sonnet-5-5", pricing: SONNET_5_5 },
   { prefix: "claude-sonnet-5", pricing: SONNET_5 },
   { prefix: "claude-sonnet-4", pricing: SONNET_4 },

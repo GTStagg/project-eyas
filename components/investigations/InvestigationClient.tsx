@@ -372,7 +372,7 @@ function EvidenceList({ items, onOpen }: { items: EvidenceItem[]; onOpen: (ref: 
 function locate(output: string, quote: string): [number, number] | null {
   const parts = quote.trim().split(/([\\"\s]+)/).filter(Boolean);
   const pattern = parts
-    .map((p) => (/^[\\"\s]+$/.test(p) ? '(?:[\\\\"\\s]|\\\\[nrt])+' : p.replace(/[.*+?^${}()|[\]/-]/g, "\\$&")))
+    .map((p) => (/^[\\"\s]+$/.test(p) ? '(?:[\\\\"\\s]|\\\\[nrt])+' : p.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&")))
     .join("");
   try {
     const m = new RegExp(pattern, "i").exec(output);

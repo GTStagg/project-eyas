@@ -13,8 +13,8 @@
 //   Sonnet 5.5 to `high`; Eyas's routes are multistep tool use, where
 //   `medium` is the recommended starting point. Models that reject the
 //   parameter (Haiku 4.5, Sonnet 4.5 and older) don't get it.
-// - Server-side refusal fallbacks are on for Claude Opus 5.5 and Claude
-//   Sonnet 5.5. Their safety classifiers can decline security-adjacent work
+// - Server-side refusal fallbacks are on for Claude Opus and Claude Sonnet
+//   5.5 / 5.6. Their safety classifiers can decline security-adjacent work
 //   (stop_reason "refusal"); with `fallbacks: "default"` the API re-runs a
 //   declined request on the model Anthropic recommends for that refusal
 //   category, inside the same call. The scalar "default" form needs the
@@ -58,14 +58,14 @@ export function supportsEffort(modelId: string): boolean {
 }
 
 /**
- * Does this model get server-side refusal fallbacks? Claude Opus 5.5 and
- * Claude Sonnet 5.5 only: Claude Haiku 5.5 has no server-side fallback, and
+ * Does this model get server-side refusal fallbacks? Claude Opus and Claude
+ * Sonnet 5.5 / 5.6 only: Claude Haiku 5.5 has no server-side fallback, and
  * the older models Eyas can be pointed at don't need it. Ids with a cloud
  * platform prefix (`anthropic.claude-…`, `us.anthropic.claude-…`) are
  * excluded — server-side fallback isn't offered on those platforms.
  */
 export function supportsServerFallback(modelId: string): boolean {
-  return /^claude-(opus|sonnet)-5-5(?![-\d])/.test(modelId.toLowerCase());
+  return /^claude-(opus|sonnet)-5-[56](?![-\d])/.test(modelId.toLowerCase());
 }
 
 /** Effort levels the model accepts; xhigh arrived with Opus 4.7. */
@@ -85,7 +85,7 @@ export type ModelDefaultsOptions = {
 /**
  * Apply Eyas's defaults to a Messages request: a `max_tokens` floor, an
  * explicit effort where the model supports it, and server-side refusal
- * fallbacks on the 5.5 models. Returns the same params type so call sites
+ * fallbacks on the 5.5 / 5.6 models. Returns the same params type so call sites
  * keep their SDK typing.
  */
 export function withModelDefaults<T extends BetaCreateParams>(
