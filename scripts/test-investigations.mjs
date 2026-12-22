@@ -36,7 +36,7 @@ const check = (label, ok, detail) => {
 };
 
 const { groupSubjects, fingerprints, MAX_DETECTIONS_PER_SUBJECT } = await imp("lib/investigations/subjects.ts");
-const { parseReport, groundReport } = await imp("lib/investigations/report.ts");
+const { parseReport, groundReport, describeRunError } = await imp("lib/investigations/report.ts");
 const { compilePlan, executePlan, planHash, PLAN_TTL_MS } = await imp("lib/investigations/plan.ts");
 const { INVESTIGATION_TOOLS } = await imp("lib/investigations/prompt.ts");
 const { REQUIRES_APPROVAL } = await imp("lib/mcp/write-tools.ts");
@@ -99,6 +99,9 @@ console.log("evidence check");
   check("text without JSON is rejected", parseReport("I think it's fine", subject).ok === false);
   check("braces inside strings don't break parsing", parseReport(JSON.stringify(rep({ summary: 'a "}" b {' })), subject).ok === true);
 }
+
+check("a rejected key reads as plain words", /Config/.test(describeRunError(Object.assign(new Error('401 {"type":"error"}'), { status: 401 }))));
+check("other errors keep their message", describeRunError(new Error("boom")) === "boom");
 
 console.log("plans");
 const plan = (over = {}) => compilePlan({

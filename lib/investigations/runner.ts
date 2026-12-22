@@ -15,7 +15,7 @@ import { WINDOW_DAYS, fetchOpenEndpointDetections, fetchOpenIdpDetections } from
 import { rankDetections } from "@/lib/queue/rank";
 import { compilePlan, executePlan } from "./plan";
 import { FINAL_NUDGE, INVESTIGATION_SYSTEM, INVESTIGATION_TOOLS, investigationPrompt, repairPrompt } from "./prompt";
-import { groundReport, parseReport } from "./report";
+import { describeRunError, groundReport, parseReport } from "./report";
 import * as store from "./store";
 import { groupSubjects } from "./subjects";
 import type { EvidenceItem, HostFacts, PlanStep, Subject } from "./types";
@@ -92,7 +92,7 @@ export async function startInvestigation(subjectKey: string): Promise<StartResul
   void run(id, envId, subject, abort.signal)
     .catch((e: unknown) => {
       if (abort.signal.aborted) store.endWithoutReport(id, "stopped", null);
-      else store.endWithoutReport(id, "failed", e instanceof Error ? e.message : String(e));
+      else store.endWithoutReport(id, "failed", describeRunError(e));
     })
     .finally(() => {
       state.live.delete(id);

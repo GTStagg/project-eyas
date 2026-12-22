@@ -24,6 +24,16 @@ const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.i
 const text = (v: unknown, max: number): string => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
+/** Plain words for a failed run. Model errors carry an HTTP status and a raw
+ *  JSON body the operator can't act on. */
+export function describeRunError(e: unknown): string {
+  const status = isObj(e) ? e.status : undefined;
+  if (status === 401 || status === 403) return "Anthropic rejected the saved credentials. Update them in Config, then investigate again.";
+  if (status === 429) return "Anthropic's rate or spending limit was reached. Try again later.";
+  if (typeof status === "number" && status >= 500) return "Anthropic is having trouble right now. Try again in a few minutes.";
+  return e instanceof Error ? e.message : String(e);
+}
+
 /** The last complete JSON object in the text that has a verdict. */
 export function extractJson(raw: string): Obj | null {
   let found: Obj | null = null;
