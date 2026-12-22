@@ -26,7 +26,7 @@ export default function HostGroupsPosturePanel() {
             </div>
           </div>
         </div>
-        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500">
+        <span className="text-xs text-neutral-500">
           {open ? "hide" : "show"}
         </span>
       </button>
@@ -40,7 +40,7 @@ export default function HostGroupsPosturePanel() {
                 setHasRun(true);
                 ref.current?.start();
               }}
-              className="rounded-md bg-brand-600 px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white shadow-[0_0_24px_-4px_rgba(220,38,38,0.55)] hover:bg-brand-500"
+              className="rounded-md bg-brand-600 px-4 py-2 text-xs font-medium text-white hover:bg-brand-500"
             >
               {hasRun ? "Regenerate" : "Generate report"}
             </button>

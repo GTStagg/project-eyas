@@ -28,7 +28,7 @@ export default function TopBar({
             onClick={onMenuClick}
             aria-label={sidebarOpen ? "Close menu" : "Open menu"}
             aria-expanded={sidebarOpen}
-            className="relative flex h-9 w-9 items-center justify-center rounded-md border border-neutral-800 bg-neutral-950/40 text-neutral-300 transition-[border-color,background-color,color] duration-150 hover:border-brand-700/60 hover:bg-neutral-900 hover:text-oxblood-200 md:hidden"
+            className="relative flex h-9 w-9 items-center justify-center rounded-md border border-neutral-800 bg-neutral-950/40 text-neutral-300 transition-[border-color,background-color,color] duration-150 hover:border-neutral-700 hover:bg-neutral-900 hover:text-neutral-50 md:hidden"
           >
             <Menu
               className={`absolute h-4 w-4 transition-all duration-200 ${
@@ -44,7 +44,7 @@ export default function TopBar({
             />
           </button>
           {title ? (
-            <div className="truncate text-[15px] font-medium text-neutral-100">{title}</div>
+            <div className="truncate text-[15px] font-medium text-neutral-100 md:hidden">{title}</div>
           ) : null}
         </div>
 

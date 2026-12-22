@@ -22,7 +22,7 @@ export default function HostIRPanel({
           <ShieldAlert className="h-5 w-5" strokeWidth={1.75} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-amber-300">
+          <div className="text-[13px] font-semibold text-amber-300">
             Agent IR // Quarantine + cleanup + release
           </div>
           <h2 className="mt-1 text-xl font-semibold tracking-tight text-white">
@@ -38,7 +38,7 @@ export default function HostIRPanel({
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             {PHASES.map((p, i) => (
               <span key={p} className="flex items-center gap-1.5">
-                <span className="rounded border border-amber-900/40 bg-neutral-950/60 px-2 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-amber-200">
+                <span className="rounded border border-amber-900/40 bg-neutral-950/60 px-2 py-1 text-xs text-amber-200">
                   {p}
                 </span>
                 {i < PHASES.length - 1 && (

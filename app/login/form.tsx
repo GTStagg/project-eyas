@@ -10,7 +10,7 @@ export function LoginForm({ next }: { next: string }) {
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="next" value={next} />
       <div>
-        <label htmlFor="password" className="block text-xs font-medium uppercase tracking-wider text-neutral-400">
+        <label htmlFor="password" className="block text-xs font-medium text-neutral-400">
           Password
         </label>
         <input

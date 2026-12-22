@@ -129,17 +129,16 @@ export default function EnvironmentSwitcher() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex h-9 items-center gap-2 rounded-md border border-neutral-800 bg-neutral-950/40 px-3 font-mono text-[12px] uppercase tracking-[0.12em] text-neutral-400 transition-[border-color,background-color,color] duration-150 hover:border-brand-700/60 hover:bg-neutral-900 hover:text-oxblood-200"
+        className="flex h-9 items-center gap-2 rounded-md border border-neutral-800 bg-neutral-950/40 px-3 text-[13px] text-neutral-400 transition-[border-color,background-color,color] duration-150 hover:border-neutral-600 hover:bg-neutral-900 hover:text-white"
         aria-label="Switch environment"
         aria-expanded={open}
       >
-        <span className="hidden text-neutral-600 sm:inline">env //</span>
         <span className="max-w-[140px] truncate text-neutral-200">{activeName}</span>
         <ChevronDown className="h-3.5 w-3.5" strokeWidth={2} />
       </button>
       {open && data ? (
         <div className="absolute right-0 top-full z-40 mt-2 w-[320px] overflow-hidden rounded-md border border-neutral-800 bg-neutral-950 shadow-2xl">
-          <div className="flex items-center justify-between border-b border-neutral-800 px-3 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-neutral-500">
+          <div className="flex items-center justify-between border-b border-neutral-800 px-3 py-2 text-xs text-neutral-500">
             <span>Environments</span>
             {inFlight > 0 ? (
               <span className="text-amber-300/80">{inFlight} run(s) in flight</span>
@@ -206,7 +205,7 @@ export default function EnvironmentSwitcher() {
               <button
                 type="button"
                 onClick={() => setShowCreate(true)}
-                className="flex w-full items-center gap-2 px-3 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-neutral-400 hover:bg-neutral-900 hover:text-oxblood-200"
+                className="flex w-full items-center gap-2 px-3 py-2 text-xs text-neutral-400 hover:bg-neutral-900 hover:text-white"
               >
                 <Plus className="h-3.5 w-3.5" strokeWidth={2} />
                 Add environment
@@ -276,7 +275,7 @@ function CreateForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
       <Field label="Client Secret" value={clientSecret} onChange={setClientSecret} required mono type="password" />
       <Field label="Base URL" value={baseUrl} onChange={setBaseUrl} mono />
       <Field label="Member CID (optional)" value={memberCid} onChange={setMemberCid} mono />
-      <label className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-400">
+      <label className="flex items-center gap-2 text-xs text-neutral-400">
         <input
           type="checkbox"
           checked={activate}
@@ -290,14 +289,14 @@ function CreateForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
         <button
           type="button"
           onClick={onCancel}
-          className="rounded border border-neutral-800 px-2 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-400 hover:border-neutral-700 hover:text-neutral-200"
+          className="rounded border border-neutral-800 px-2 py-1 text-xs text-neutral-400 hover:border-neutral-700 hover:text-neutral-200"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={submitting}
-          className="rounded border border-brand-700 bg-brand-900/50 px-2 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-white hover:bg-brand-800 disabled:opacity-50"
+          className="rounded border border-neutral-800 bg-transparent px-2 py-1 text-xs text-white hover:bg-brand-800 disabled:opacity-50"
         >
           {submitting ? "Probing…" : "Test & save"}
         </button>
@@ -325,7 +324,7 @@ function Field({
 }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-neutral-500">
+      <span className="text-xs text-neutral-500">
         {label}
       </span>
       <input

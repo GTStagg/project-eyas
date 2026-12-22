@@ -69,27 +69,27 @@ function CampaignCard({ c, onSelect }: { c: Campaign; onSelect?: (c: Campaign) =
         >
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] ${TYPE_TONE[c.type]}`}
+              className={`rounded border px-1.5 py-0.5 text-xs ${TYPE_TONE[c.type]}`}
             >
               {TYPE_LABEL[c.type]}
             </span>
             {c.severity_max_name && (
               <span
-                className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] ${sevTone}`}
+                className={`rounded border px-1.5 py-0.5 text-xs ${sevTone}`}
               >
                 {c.severity_max_name}
               </span>
             )}
-            <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500">
+            <span className="text-xs text-neutral-500">
               {c.host_count} hosts · {c.detection_count} detections
             </span>
             {c.uncontained_count === c.host_count && (
-              <span className="rounded border border-amber-800 bg-amber-950/50 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-amber-200">
+              <span className="rounded border border-amber-800 bg-amber-950/50 px-1.5 py-0.5 text-xs text-amber-200">
                 no host contained
               </span>
             )}
             {c.uncontained_count > 0 && c.uncontained_count < c.host_count && (
-              <span className="rounded border border-amber-900 bg-amber-950/30 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-amber-300">
+              <span className="rounded border border-amber-900 bg-amber-950/30 px-1.5 py-0.5 text-xs text-amber-300">
                 {c.uncontained_count} uncontained
               </span>
             )}
@@ -137,7 +137,7 @@ function CampaignCard({ c, onSelect }: { c: Campaign; onSelect?: (c: Campaign) =
               router.push(buildPrimerHref(reconstruct))
             }
             title="Hand campaign reconstruction to the chat agent (timeline, blast radius, recommended scope)"
-            className="flex h-8 items-center gap-1 rounded-md border border-brand-900/60 bg-brand-950/40 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-oxblood-200 transition hover:bg-brand-900/40 hover:text-white"
+            className="flex h-8 items-center gap-1 rounded-md border border-neutral-800 bg-transparent px-2.5 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 hover:text-white"
           >
             <MessageSquare className="h-3 w-3" strokeWidth={1.75} />
             Reconstruct
@@ -172,7 +172,7 @@ export default function CampaignsPanel({
   }
   return (
     <section className="mb-5 rounded-md border border-orange-900/40 bg-gradient-to-br from-neutral-950 via-neutral-950 to-orange-950/15 p-4 shadow-[0_18px_45px_-30px_rgba(251,146,60,0.4)]">
-      <div className="mb-3 flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-orange-300">
+      <div className="mb-3 flex items-center gap-2 text-xs text-neutral-400">
         <Network className="h-3.5 w-3.5" strokeWidth={1.75} />
         cross-host // campaigns
         <span className="text-neutral-600">·</span>

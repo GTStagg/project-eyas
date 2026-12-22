@@ -24,7 +24,7 @@ export default function Wordmark({
         className={`inline-flex items-baseline font-sans ${className}`}
         aria-label="Eyas"
       >
-        <span className="text-[15px] font-extrabold uppercase leading-none tracking-[0.18em] text-white">
+        <span className="text-[15px] font-extrabold leading-none text-white">
           EYAS
         </span>
       </span>
@@ -33,7 +33,7 @@ export default function Wordmark({
   if (tier === "primary") {
     return (
       <span
-        className={`inline-block font-sans text-[18px] font-extrabold uppercase leading-none tracking-[0.18em] text-white ${className}`}
+        className={`inline-block font-sans text-[18px] font-extrabold leading-none text-white ${className}`}
         aria-label="Eyas"
       >
         EYAS
@@ -46,7 +46,7 @@ export default function Wordmark({
       className={`inline-flex flex-col font-sans leading-none ${className}`}
       aria-label="Eyas"
     >
-      <span className="text-[18px] font-extrabold uppercase tracking-[0.20em] text-white">
+      <span className="text-[18px] font-extrabold text-white">
         EYAS
       </span>
     </span>

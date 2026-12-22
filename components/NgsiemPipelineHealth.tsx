@@ -134,7 +134,7 @@ export default function NgsiemPipelineHealth() {
 
   return (
     <div className="border border-neutral-800 bg-neutral-950">
-      <div className="border-b border-neutral-800 bg-neutral-950 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-neutral-500">
+      <div className="border-b border-neutral-800 bg-neutral-950 px-4 py-2 text-xs text-neutral-500">
         Pipeline health
       </div>
       <div className="grid grid-cols-3 divide-neutral-800 sm:divide-x">
@@ -142,7 +142,7 @@ export default function NgsiemPipelineHealth() {
           <div key={label} className="flex items-start gap-3 px-4 py-3">
             <Icon className="mt-0.5 h-4 w-4 shrink-0 text-neutral-500" strokeWidth={1.5} />
             <div className="min-w-0">
-              <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-neutral-500">
+              <div className="text-xs text-neutral-500">
                 {label}
               </div>
               <div

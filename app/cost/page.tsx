@@ -130,7 +130,7 @@ export default async function CostPage() {
               <Section title="Recent turns">
                 <div className="overflow-x-auto rounded-lg border border-neutral-800 bg-neutral-950/40">
                   <table className="w-full min-w-[720px] text-left text-[15px]">
-                    <thead className="border-b border-brand-900/40 bg-gradient-to-b from-neutral-900 to-neutral-950 font-mono text-[12px] uppercase tracking-[0.14em] text-neutral-400">
+                    <thead className="border-b border-brand-900/40 bg-gradient-to-b from-neutral-900 to-neutral-950 text-[13px] text-neutral-400">
                       <tr>
                         <th className="px-4 py-3 font-semibold">Time</th>
                         <th className="px-4 py-3 font-semibold">Surface</th>
@@ -230,7 +230,7 @@ function SummaryCard({
         <div className="absolute right-0 top-0 h-16 w-16 -translate-y-1/2 translate-x-1/2 rounded-full bg-brand-600/15 blur-2xl" />
       )}
       <div className="relative">
-        <div className="font-mono text-[12px] font-medium uppercase tracking-[0.14em] text-neutral-400">{label}</div>
+        <div className="text-[13px] font-medium text-neutral-400">{label}</div>
         <div
           className={`mt-2.5 font-mono text-[26px] font-bold leading-none tracking-tight tabular-nums ${
             emphasis ? "text-oxblood-200" : "text-neutral-50"
@@ -238,7 +238,7 @@ function SummaryCard({
         >
           {value}
         </div>
-        {sub ? <div className="mt-2 font-mono text-[12px] uppercase tracking-[0.10em] text-neutral-500">{sub}</div> : null}
+        {sub ? <div className="mt-2 text-[13px] text-neutral-500">{sub}</div> : null}
       </div>
     </div>
   );
@@ -247,7 +247,7 @@ function SummaryCard({
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="mb-3 flex items-center gap-2.5 font-mono text-sm font-semibold uppercase tracking-[0.16em] text-neutral-100">
+      <h2 className="mb-3 flex items-center gap-2.5 text-sm font-semibold text-neutral-100">
         <span className="h-px w-4 bg-brand-700" />
         {title}
       </h2>
@@ -305,7 +305,7 @@ function SimpleTable({
   return (
     <div className="overflow-x-auto rounded-lg border border-neutral-800 bg-neutral-950/40">
       <table className="w-full text-left text-[15px]">
-        <thead className="border-b border-brand-900/40 bg-gradient-to-b from-neutral-900 to-neutral-950 font-mono text-[12px] uppercase tracking-[0.14em] text-neutral-400">
+        <thead className="border-b border-brand-900/40 bg-gradient-to-b from-neutral-900 to-neutral-950 text-[13px] text-neutral-400">
           <tr>
             {headers.map((h, i) => (
               <th key={i} className="px-4 py-3 font-semibold">
@@ -378,7 +378,7 @@ function BudgetBanner({ today, budget }: { today: number; budget: number }) {
         <AlertTriangle className={`h-5 w-5 shrink-0 ${palette.icon}`} strokeWidth={1.75} />
         <div className="flex-1">
           <div className="flex items-baseline justify-between gap-3">
-            <div className={`font-mono text-[12px] font-semibold uppercase tracking-[0.14em] ${palette.headline}`}>
+            <div className={` text-[13px] font-semibold ${palette.headline}`}>
               {palette.label}
             </div>
             <div className="font-mono text-sm tabular-nums text-neutral-300">
@@ -406,7 +406,7 @@ function BudgetBanner({ today, budget }: { today: number; budget: number }) {
 function PriceCell({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-xs uppercase tracking-wider text-neutral-500">{label}</div>
+      <div className="text-xs text-neutral-500">{label}</div>
       <div className="mt-1 font-mono text-sm text-neutral-200">{value}</div>
     </div>
   );

@@ -65,7 +65,7 @@ function InvestigateInner() {
               <button
                 onClick={() => run(input)}
                 disabled={!input.trim()}
-                className="flex items-center gap-1.5 rounded-md bg-brand-600 px-5 py-2.5 font-mono text-[12px] font-semibold uppercase tracking-[0.16em] text-white shadow-[0_0_24px_-4px_rgba(220,38,38,0.55),inset_0_1px_0_rgba(255,255,255,0.12)] transition-[background-color,box-shadow] duration-150 hover:bg-brand-500 hover:shadow-[0_0_32px_-4px_rgba(239,68,68,0.7),inset_0_1px_0_rgba(255,255,255,0.18)] disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600 disabled:shadow-none"
+                className="flex items-center gap-1.5 rounded-md bg-brand-600 px-5 py-2.5 text-[13px] font-medium text-white transition-[background-color,box-shadow] duration-150 hover:bg-brand-500 disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600"
               >
                 Investigate
               </button>
@@ -74,7 +74,7 @@ function InvestigateInner() {
               Tip: open
               <a
                 href="/hosts"
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white"
+                className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white"
               >
                 Hosts
                 <ArrowUpRight className="h-3 w-3" strokeWidth={2} />

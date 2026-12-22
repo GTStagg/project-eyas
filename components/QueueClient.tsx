@@ -56,7 +56,7 @@ export default function QueueClient({ irEnabled }: { irEnabled: boolean }) {
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-neutral-900 bg-neutral-950/60 px-4 py-3">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[12px] uppercase tracking-[0.12em] text-neutral-400">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-neutral-400">
           {meta ? (
             <>
               <span>
@@ -115,7 +115,7 @@ export default function QueueClient({ irEnabled }: { irEnabled: boolean }) {
           <button
             onClick={refresh}
             disabled={loading}
-            className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
           >
             <RefreshCw
               className={`h-3 w-3 ${loading ? "animate-spin" : ""}`}

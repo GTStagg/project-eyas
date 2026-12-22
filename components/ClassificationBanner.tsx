@@ -15,12 +15,12 @@ export default function ClassificationBanner() {
       <div className="flex flex-col items-center gap-3">
         <BrandMark size={48} />
         <Wordmark tier="stacked" className="items-center" />
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-neutral-500">
+        <p className="text-xs text-neutral-500">
           Agentic console for CrowdStrike Falcon
         </p>
       </div>
 
-      <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-600">
+      <p className="text-xs text-neutral-600">
         Data sourced from CrowdStrike Falcon · Not an official CrowdStrike product
       </p>
     </div>

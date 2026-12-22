@@ -138,7 +138,7 @@ export default function EnvironmentsManager({
           <Boxes className="h-5 w-5" strokeWidth={1.75} />
         </div>
         <div className="flex-1">
-          <div className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-400">
+          <div className="text-xs font-semibold text-neutral-400">
             CrowdStrike Falcon
           </div>
           <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white">
@@ -146,7 +146,7 @@ export default function EnvironmentsManager({
           </h2>
           <p className="mt-1.5 text-sm text-neutral-400">
             Each row is a separate Falcon tenant. Use{" "}
-            <span className="font-mono uppercase tracking-wider text-oxblood-300">Verify</span> to
+            <span className="text-neutral-400">Verify</span> to
             confirm a connection works and shows the tenant you expect — handy
             when juggling production, lab, and SE tenants.
           </p>
@@ -154,7 +154,7 @@ export default function EnvironmentsManager({
         <button
           type="button"
           onClick={() => setShowCreate((v) => !v)}
-          className="flex h-9 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-3 font-mono text-[12px] uppercase tracking-[0.12em] text-neutral-200 transition-colors hover:border-brand-700/60 hover:bg-neutral-800 hover:text-oxblood-200"
+          className="flex h-9 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-3 text-[13px] text-neutral-200 transition-colors hover:border-neutral-600 hover:bg-neutral-800 hover:text-white"
         >
           {showCreate ? (
             <ChevronUp className="h-3 w-3" strokeWidth={2.5} />
@@ -194,7 +194,7 @@ export default function EnvironmentsManager({
                       {e.name}
                     </div>
                     {isActive && (
-                      <span className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-emerald-300">
+                      <span className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 text-xs text-emerald-300">
                         <Star className="h-3 w-3" strokeWidth={2.5} fill="currentColor" />
                         active
                       </span>
@@ -219,7 +219,7 @@ export default function EnvironmentsManager({
                     type="button"
                     onClick={() => probe(e.id)}
                     disabled={busy === e.id || probeState === "loading"}
-                    className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-300 transition-colors hover:border-brand-700/60 hover:bg-neutral-800 hover:text-oxblood-200 disabled:opacity-50"
+                    className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-2.5 text-xs text-neutral-300 transition-colors hover:border-neutral-600 hover:bg-neutral-800 hover:text-white disabled:opacity-50"
                   >
                     {probeState === "loading" ? (
                       <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2.5} />
@@ -233,7 +233,7 @@ export default function EnvironmentsManager({
                       type="button"
                       onClick={() => setActive(e.id)}
                       disabled={busy === e.id}
-                      className="flex h-8 items-center rounded-md border border-neutral-800 bg-neutral-900 px-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-300 transition-colors hover:border-emerald-700/60 hover:bg-emerald-900/30 hover:text-emerald-200 disabled:opacity-50"
+                      className="flex h-8 items-center rounded-md border border-neutral-800 bg-neutral-900 px-2.5 text-xs text-neutral-300 transition-colors hover:border-emerald-700/60 hover:bg-emerald-900/30 hover:text-emerald-200 disabled:opacity-50"
                     >
                       Set active
                     </button>
@@ -241,7 +241,7 @@ export default function EnvironmentsManager({
                   <button
                     type="button"
                     onClick={() => setEditingId(editingId === e.id ? null : e.id)}
-                    className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-300 transition-colors hover:border-brand-700/60 hover:bg-neutral-800 hover:text-oxblood-200"
+                    className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-2.5 text-xs text-neutral-300 transition-colors hover:border-neutral-600 hover:bg-neutral-800 hover:text-white"
                   >
                     <Pencil className="h-3 w-3" strokeWidth={2.5} />
                     Edit
@@ -251,7 +251,7 @@ export default function EnvironmentsManager({
                       type="button"
                       onClick={() => remove(e.id, e.name)}
                       disabled={busy === e.id}
-                      className="flex h-8 items-center rounded-md border border-neutral-800 bg-neutral-900 px-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-400 transition-colors hover:border-rose-800 hover:bg-rose-950/40 hover:text-rose-200 disabled:opacity-50"
+                      className="flex h-8 items-center rounded-md border border-neutral-800 bg-neutral-900 px-2.5 text-xs text-neutral-400 transition-colors hover:border-rose-800 hover:bg-rose-950/40 hover:text-rose-200 disabled:opacity-50"
                     >
                       Delete
                     </button>
@@ -337,7 +337,7 @@ function ProbeBadge({
         <ShieldX className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" strokeWidth={2} />
       )}
       <div className="min-w-0 flex-1">
-        <div className="font-mono text-[10px] uppercase tracking-wider text-neutral-400">
+        <div className="text-xs text-neutral-400">
           {label}
         </div>
         <div className="mt-0.5 break-all font-mono text-[12px] text-neutral-200">
@@ -360,7 +360,7 @@ function ProbeBadge({
 
 const inputClass =
   "mt-1 block w-full rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 outline-none focus:border-neutral-600";
-const labelClass = "block text-xs font-medium uppercase tracking-wider text-neutral-400";
+const labelClass = "block text-xs font-medium text-neutral-400";
 const hintClass = "mt-1 text-xs text-neutral-500";
 
 function EditEnvForm({
@@ -528,7 +528,7 @@ function EditEnvForm({
           type="button"
           onClick={handleSave}
           disabled={pending}
-          className="inline-flex items-center gap-1.5 rounded-md border border-brand-800 bg-brand-900/40 px-4 py-2 text-xs font-medium uppercase tracking-wider text-white hover:border-brand-700 hover:bg-brand-900/60 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-transparent px-4 py-2 text-xs font-medium text-white hover:border-neutral-600 hover:bg-neutral-900 disabled:opacity-50"
         >
           {pending ? "Saving…" : "Save"}
         </button>
@@ -536,7 +536,7 @@ function EditEnvForm({
           type="button"
           onClick={onClose}
           disabled={pending}
-          className="inline-flex items-center gap-1.5 rounded-md border border-transparent bg-transparent px-4 py-2 text-xs font-medium uppercase tracking-wider text-neutral-400 hover:text-neutral-200 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-transparent bg-transparent px-4 py-2 text-xs font-medium text-neutral-400 hover:text-neutral-200 disabled:opacity-50"
         >
           Cancel
         </button>
@@ -597,7 +597,7 @@ function CreateEnvForm({
 
   return (
     <div className="mt-4 space-y-4 rounded-md border border-emerald-900/40 bg-emerald-950/20 p-4">
-      <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-emerald-300">
+      <div className="text-xs text-emerald-300">
         Add environment
       </div>
       <div>
@@ -688,7 +688,7 @@ function CreateEnvForm({
           type="button"
           onClick={handleSave}
           disabled={pending}
-          className="inline-flex items-center gap-1.5 rounded-md border border-emerald-800 bg-emerald-900/40 px-4 py-2 text-xs font-medium uppercase tracking-wider text-white hover:border-emerald-700 hover:bg-emerald-900/60 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-emerald-800 bg-emerald-900/40 px-4 py-2 text-xs font-medium text-white hover:border-emerald-700 hover:bg-emerald-900/60 disabled:opacity-50"
         >
           {pending ? "Saving…" : "Create"}
         </button>
@@ -696,7 +696,7 @@ function CreateEnvForm({
           type="button"
           onClick={onClose}
           disabled={pending}
-          className="inline-flex items-center gap-1.5 rounded-md border border-transparent bg-transparent px-4 py-2 text-xs font-medium uppercase tracking-wider text-neutral-400 hover:text-neutral-200 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-transparent bg-transparent px-4 py-2 text-xs font-medium text-neutral-400 hover:text-neutral-200 disabled:opacity-50"
         >
           Cancel
         </button>

@@ -203,7 +203,7 @@ function TierBlock({
 }) {
   return (
     <div>
-      <div className="mb-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-300">
+      <div className="mb-1.5 text-xs font-semibold text-neutral-300">
         {title}
       </div>
       <ul className="space-y-1.5">
@@ -221,12 +221,12 @@ function TierBlock({
             </div>
             <div className="flex shrink-0 items-start gap-1 pt-0.5">
               {s.read && (
-                <span className="rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-neutral-300">
+                <span className="rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-xs text-neutral-300">
                   read
                 </span>
               )}
               {s.write && (
-                <span className="rounded border border-amber-900/60 bg-amber-950/40 px-1 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-amber-200">
+                <span className="rounded border border-amber-900/60 bg-amber-950/40 px-1 py-0.5 text-xs text-amber-200">
                   write
                 </span>
               )}
@@ -267,7 +267,7 @@ export default function ScopeChecklist({
           )}
           <span>What Falcon API scopes does this app need?</span>
         </span>
-        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500">
+        <span className="text-xs text-neutral-500">
           {open ? "hide" : "show"}
         </span>
       </button>
@@ -334,7 +334,7 @@ export default function ScopeChecklist({
           </p>
 
           <div>
-            <div className="mb-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-300">
+            <div className="mb-1.5 text-xs font-semibold text-neutral-300">
               FALCON_MCP_MODULES tokens (the Modules field above)
             </div>
             <p className="text-[11px] leading-snug text-neutral-500">

@@ -297,7 +297,7 @@ const AgentRun = forwardRef<AgentRunHandle, AgentRunProps>(function AgentRun(
                   ({toolUses.map((t) => t.name).join(" · ")})
                 </span>
               </span>
-              <span className="text-xs uppercase tracking-wider text-neutral-500">
+              <span className="text-xs text-neutral-500">
                 show
               </span>
             </button>
@@ -308,7 +308,7 @@ const AgentRun = forwardRef<AgentRunHandle, AgentRunProps>(function AgentRun(
                   <button
                     type="button"
                     onClick={() => setToolsCollapsed(true)}
-                    className="text-xs uppercase tracking-wider text-neutral-500 hover:text-neutral-300"
+                    className="text-xs text-neutral-500 hover:text-neutral-300"
                   >
                     hide tool calls
                   </button>
@@ -343,15 +343,15 @@ const AgentRun = forwardRef<AgentRunHandle, AgentRunProps>(function AgentRun(
               honest. */}
           <div className="print-masthead hidden print:flex print:items-center print:justify-between print:border-b print:border-black/20 print:pb-3 print:mb-5">
             <div className="flex flex-col text-left">
-              <span className="text-[14px] font-extrabold uppercase tracking-[0.18em] text-neutral-900">
+              <span className="text-[14px] font-extrabold text-neutral-900">
                 Eyas
               </span>
-              <span className="text-[9px] uppercase tracking-[0.20em] text-neutral-500">
+              <span className="text-xs text-neutral-500">
                 Agentic console for CrowdStrike Falcon
               </span>
             </div>
             <div className="flex items-center gap-4">
-              <div className="text-right text-[9px] uppercase tracking-[0.18em] text-neutral-600">
+              <div className="text-right text-xs text-neutral-600">
                 <div>Data sourced from CrowdStrike Falcon</div>
                 <div>Not an official CrowdStrike product</div>
               </div>
@@ -393,20 +393,20 @@ const AgentRun = forwardRef<AgentRunHandle, AgentRunProps>(function AgentRun(
 
       {done && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-neutral-400">
-          <span className="inline-flex items-center gap-1.5 border border-neutral-800 bg-neutral-950 px-2.5 py-1 font-mono text-[12px] uppercase tracking-[0.12em]">
+          <span className="inline-flex items-center gap-1.5 border border-neutral-800 bg-neutral-950 px-2.5 py-1 text-[13px]">
             <span className="font-semibold tabular-nums text-oxblood-300">{done.iterations}</span>
             <span className="text-neutral-500">
               iter{done.iterations === 1 ? "" : "s"}
             </span>
           </span>
-          <span className="inline-flex items-center gap-1.5 border border-neutral-800 bg-neutral-950 px-2.5 py-1 font-mono text-[12px] uppercase tracking-[0.12em]">
+          <span className="inline-flex items-center gap-1.5 border border-neutral-800 bg-neutral-950 px-2.5 py-1 text-[13px]">
             <span className="font-semibold tabular-nums text-oxblood-300">{toolUses.length}</span>
             <span className="text-neutral-500">
               tool{toolUses.length === 1 ? "" : "s"}
             </span>
           </span>
           {done.usage && (
-            <span className="font-mono text-[12px] uppercase tracking-[0.12em] tabular-nums text-neutral-400">
+            <span className="text-[13px] tabular-nums text-neutral-400">
               {done.usage.input_tokens?.toLocaleString()} in ·{" "}
               {done.usage.output_tokens?.toLocaleString()} out
             </span>
@@ -456,7 +456,7 @@ function ActivityBanner({
           ) : (
             <span className="live-dot" />
           )}
-          <span className="font-mono text-[12px] uppercase tracking-[0.16em] text-neutral-400">
+          <span className="text-[13px] text-neutral-400">
             agent //
           </span>
           <span className="truncate text-[15px] font-medium text-neutral-100">
@@ -476,7 +476,7 @@ function ActivityBanner({
               type="button"
               onClick={onStop}
               title="Stop this run"
-              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-700 bg-neutral-900 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-200 transition-colors hover:border-amber-700 hover:bg-amber-950/40 hover:text-amber-200"
+              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-neutral-200 transition-colors hover:border-amber-700 hover:bg-amber-950/40 hover:text-amber-200"
             >
               <Square className="h-3 w-3" strokeWidth={2.5} fill="currentColor" />
               Stop
@@ -574,7 +574,7 @@ function ToolCallBlock({
             </span>
           )}
         </span>
-        <span className="flex shrink-0 items-center gap-2 text-xs font-semibold uppercase tracking-wider">
+        <span className="flex shrink-0 items-center gap-2 text-xs font-semibold">
           {tool.result?.durationMs !== undefined && (
             <span className="font-mono text-[12px] font-medium normal-case tracking-normal text-neutral-500">
               {tool.result.durationMs < 1000
@@ -590,7 +590,7 @@ function ToolCallBlock({
       {open && (
         <div className="space-y-2.5 border-t border-current/20 px-3.5 py-3">
           <div>
-            <div className="mb-1 text-xs font-semibold uppercase tracking-wider opacity-70">
+            <div className="mb-1 text-xs font-semibold opacity-70">
               input
             </div>
             <pre className="overflow-x-auto whitespace-pre-wrap break-words text-[13px] text-neutral-200">
@@ -599,7 +599,7 @@ function ToolCallBlock({
           </div>
           {tool.result && (
             <div>
-              <div className="mb-1 text-xs font-semibold uppercase tracking-wider opacity-70">
+              <div className="mb-1 text-xs font-semibold opacity-70">
                 {tool.result.isError ? "error" : "result"}
               </div>
               <pre className="max-h-96 overflow-y-auto whitespace-pre-wrap break-words text-[13px] text-neutral-200">

@@ -63,7 +63,7 @@ export default function SessionsCard() {
           <MessagesSquare className="h-5 w-5" strokeWidth={1.75} />
         </div>
         <div className="flex-1">
-          <div className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-400">
+          <div className="text-xs font-semibold text-neutral-400">
             Sessions
           </div>
           <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-white">Chat memory</h1>
@@ -96,7 +96,7 @@ export default function SessionsCard() {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-neutral-800 bg-neutral-950/60 px-4 py-3">
-      <div className="text-[11px] font-semibold uppercase tracking-[0.10em] text-neutral-500">
+      <div className="text-xs font-semibold text-neutral-500">
         {label}
       </div>
       <div className="mt-1 font-mono text-lg text-neutral-100">{value}</div>

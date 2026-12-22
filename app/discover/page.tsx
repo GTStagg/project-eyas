@@ -85,7 +85,7 @@ function Stat({
   return (
     <div className="rounded-md border border-neutral-800 bg-neutral-950/60 px-4 py-3">
       <div className={`text-2xl font-semibold ${toneClass}`}>{value}</div>
-      <div className="mt-0.5 text-xs uppercase tracking-wider text-neutral-500">{label}</div>
+      <div className="mt-0.5 text-xs text-neutral-500">{label}</div>
       {sub && <div className="mt-0.5 text-[11px] text-neutral-600">{sub}</div>}
     </div>
   );
@@ -194,14 +194,14 @@ export default function DiscoverPage() {
                       {!generated ? (
                         <button
                           onClick={generate}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-brand-800 bg-brand-900/40 px-4 py-2 text-xs font-medium uppercase tracking-wider text-white hover:border-brand-700 hover:bg-brand-900/60"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-transparent px-4 py-2 text-xs font-medium text-white hover:border-neutral-600 hover:bg-neutral-900"
                         >
                           <Play className="h-3.5 w-3.5" /> Generate assessment
                         </button>
                       ) : (
                         <button
                           onClick={() => ref.current?.start()}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-4 py-2 text-xs font-medium uppercase tracking-wider text-neutral-200 hover:border-neutral-700 hover:bg-neutral-800"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-4 py-2 text-xs font-medium text-neutral-200 hover:border-neutral-700 hover:bg-neutral-800"
                         >
                           <RotateCcw className="h-3.5 w-3.5" /> Re-run
                         </button>
@@ -223,13 +223,13 @@ export default function DiscoverPage() {
                   {/* Unmanaged endpoints — coverage gap */}
                   {summary.assets.unmanagedList.length > 0 && (
                     <section className="overflow-hidden rounded-lg border border-amber-900/50 bg-neutral-950/60">
-                      <div className="border-b border-amber-900/40 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-amber-300">
+                      <div className="border-b border-amber-900/40 px-4 py-2.5 text-xs font-semibold text-amber-300">
                         Unmanaged endpoints — no Falcon sensor
                       </div>
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                           <thead>
-                            <tr className="border-b border-neutral-800/80 text-left text-xs uppercase tracking-wider text-neutral-500">
+                            <tr className="border-b border-neutral-800/80 text-left text-xs text-neutral-500">
                               <th className="px-4 py-2 font-medium">Host</th>
                               <th className="px-4 py-2 font-medium">Platform</th>
                               <th className="px-4 py-2 font-medium">IP</th>
@@ -254,13 +254,13 @@ export default function DiscoverPage() {
                   {/* Local administrator accounts */}
                   {summary.accounts.localAdmins.length > 0 && (
                     <section className="overflow-hidden rounded-lg border border-neutral-800 bg-neutral-950/60">
-                      <div className="border-b border-neutral-800 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                      <div className="border-b border-neutral-800 px-4 py-2.5 text-xs font-semibold text-neutral-400">
                         Local administrator accounts
                       </div>
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                           <thead>
-                            <tr className="border-b border-neutral-800/80 text-left text-xs uppercase tracking-wider text-neutral-500">
+                            <tr className="border-b border-neutral-800/80 text-left text-xs text-neutral-500">
                               <th className="px-4 py-2 font-medium">Account</th>
                               <th className="px-4 py-2 font-medium">Last login</th>
                               <th className="px-4 py-2 font-medium">Type</th>
@@ -287,13 +287,13 @@ export default function DiscoverPage() {
                   {/* Suspicious applications */}
                   {summary.applications.suspicious.length > 0 && (
                     <section className="overflow-hidden rounded-lg border border-rose-900/50 bg-neutral-950/60">
-                      <div className="border-b border-rose-900/40 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-rose-300">
+                      <div className="border-b border-rose-900/40 px-4 py-2.5 text-xs font-semibold text-rose-300">
                         Applications flagged suspicious
                       </div>
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                           <thead>
-                            <tr className="border-b border-neutral-800/80 text-left text-xs uppercase tracking-wider text-neutral-500">
+                            <tr className="border-b border-neutral-800/80 text-left text-xs text-neutral-500">
                               <th className="px-4 py-2 font-medium">Application</th>
                               <th className="px-4 py-2 font-medium">Vendor</th>
                               <th className="px-4 py-2 font-medium">Version</th>

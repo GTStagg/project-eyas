@@ -86,7 +86,7 @@ export default async function ScorecardPage() {
             subtitle="Incident-response engagements, reviewed actions, and agentic work run from this console — and how your tenant's posture moved while it operated."
           />
 
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[12px] uppercase tracking-[0.12em] text-neutral-500">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-neutral-500">
             <span>Trailing {scorecard.windowDays} days</span>
             <span className="text-neutral-700">·</span>
             <span>
@@ -114,7 +114,7 @@ function Section({
 }) {
   return (
     <section>
-      <h2 className="mb-3 flex items-center gap-2.5 font-mono text-sm font-semibold uppercase tracking-[0.16em] text-neutral-100">
+      <h2 className="mb-3 flex items-center gap-2.5 text-sm font-semibold text-neutral-100">
         <Icon className="h-4 w-4 text-brand-400" strokeWidth={1.75} />
         {title}
       </h2>
@@ -151,7 +151,7 @@ function StatCard({
           : "border-neutral-800 bg-neutral-950 hover:border-neutral-700"
       }`}
     >
-      <div className="font-mono text-[12px] font-medium uppercase tracking-[0.14em] text-neutral-400">
+      <div className="text-[13px] font-medium text-neutral-400">
         {label}
       </div>
       <div
@@ -162,7 +162,7 @@ function StatCard({
         {value}
       </div>
       {sub ? (
-        <div className="mt-2 font-mono text-[12px] uppercase tracking-[0.10em] text-neutral-500">
+        <div className="mt-2 text-[13px] text-neutral-500">
           {sub}
         </div>
       ) : null}
@@ -225,7 +225,7 @@ function OperationsSection({ ops }: { ops: OperationsMetrics }) {
           sub={`${ops.actions.allowed} allowed · ${ops.actions.declined} declined · ${ops.actions.expired} expired`}
         />
       </div>
-      <div className="mt-3 font-mono text-[12px] uppercase tracking-[0.10em] text-neutral-500">
+      <div className="mt-3 text-[13px] text-neutral-500">
         {fmtInt(ops.turns)} {ops.turns === 1 ? "turn" : "turns"} ·{" "}
         {fmtInt(ops.iterations)} {ops.iterations === 1 ? "iteration" : "iterations"}
         {ops.erroredEngagements > 0
@@ -316,7 +316,7 @@ function PostureSection({ posture }: { posture: PostureDigest }) {
           ))}
         </div>
       </div>
-      <div className="mt-2 font-mono text-[12px] uppercase tracking-[0.10em] text-neutral-500">
+      <div className="mt-2 text-[13px] text-neutral-500">
         Movement over {posture.windowDays} {posture.windowDays === 1 ? "day" : "days"}
       </div>
     </Section>
@@ -346,7 +346,7 @@ function PostureRow({ headline }: { headline: PostureHeadline }) {
     <div className="flex items-center justify-between gap-3 rounded-md px-4 py-3">
       <div className="min-w-0">
         <div className="truncate text-sm text-neutral-200">{headline.label}</div>
-        <div className="font-mono text-[12px] uppercase tracking-[0.10em] text-neutral-500">
+        <div className="text-[13px] text-neutral-500">
           now {current === null ? "—" : fmtInt(current)}
         </div>
       </div>

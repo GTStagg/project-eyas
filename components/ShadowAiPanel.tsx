@@ -367,7 +367,7 @@ export default function ShadowAiPanel() {
             <Sparkles className="h-5 w-5" strokeWidth={1.75} />
           </div>
           <div>
-            <div className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-orange-300">
+            <div className="text-[13px] font-semibold text-neutral-400">
               Fleet egress scan
             </div>
             <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white">
@@ -395,7 +395,7 @@ export default function ShadowAiPanel() {
               <button
                 key={h}
                 onClick={() => setHours(h)}
-                className={`px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] transition ${
+                className={`px-2.5 py-1 text-xs font-medium transition ${
                   hours === h
                     ? "bg-neutral-800 text-white"
                     : "text-neutral-400 hover:text-white"
@@ -409,7 +409,7 @@ export default function ShadowAiPanel() {
             onClick={runAudit}
             disabled={auditLoading}
             title="Walk the chain from the AI-Banned host group → prevention policies → IOA rule group binding. Reports whether Ban+Clean is actually enforcing."
-            className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
+            className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
           >
             <ShieldAlert
               className={`h-3 w-3 ${auditLoading ? "animate-pulse" : ""}`}
@@ -420,7 +420,7 @@ export default function ShadowAiPanel() {
           <button
             onClick={refresh}
             disabled={loading}
-            className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
+            className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
           >
             <RefreshCw
               className={`h-3 w-3 ${loading ? "animate-spin" : ""}`}
@@ -444,7 +444,7 @@ export default function ShadowAiPanel() {
           {Object.entries(verdictBuckets).map(([v, n]) => (
             <span
               key={v}
-              className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] ${VERDICT_TONE[v] ?? VERDICT_TONE.no_signal}`}
+              className={`rounded border px-2 py-0.5 text-xs ${VERDICT_TONE[v] ?? VERDICT_TONE.no_signal}`}
             >
               {VERDICT_LABEL[v] ?? v} · {n}
             </span>
@@ -500,18 +500,18 @@ export default function ShadowAiPanel() {
                             `AID ${item.aid.slice(0, 8)}…${item.aid.slice(-4)}`}
                         </span>
                         {!item.hostname && (
-                          <span className="rounded border border-neutral-800 bg-neutral-950 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-500">
+                          <span className="rounded border border-neutral-800 bg-neutral-950 px-1.5 py-0.5 text-xs text-neutral-500">
                             not in host inventory
                           </span>
                         )}
                         {scan?.verdict && (
                           <span
-                            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] ${VERDICT_TONE[scan.verdict] ?? VERDICT_TONE.no_signal}`}
+                            className={`rounded border px-1.5 py-0.5 text-xs ${VERDICT_TONE[scan.verdict] ?? VERDICT_TONE.no_signal}`}
                           >
                             {VERDICT_LABEL[scan.verdict] ?? scan.verdict}
                           </span>
                         )}
-                        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-500">
+                        <span className="text-xs text-neutral-500">
                           {totalQueries.toLocaleString()} DNS hits
                         </span>
                       </div>
@@ -519,7 +519,7 @@ export default function ShadowAiPanel() {
                         {item.tools.slice(0, 6).map((t) => (
                           <span
                             key={t.tool}
-                            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
+                            className={`rounded border px-1.5 py-0.5 text-xs ${
                               t.sanctioned
                                 ? VERDICT_TONE.sanctioned
                                 : POSTURE_TONE[t.posture] ?? POSTURE_TONE.saas_chat_browser
@@ -627,7 +627,7 @@ function HostScanDetail({
       <div className="flex flex-wrap items-center gap-2">
         <a
           href={buildPrimerHref(primer)}
-          className="flex h-8 items-center gap-1.5 rounded-md border border-orange-900/60 bg-orange-950/40 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-orange-200 transition hover:bg-orange-900/40 hover:text-white"
+          className="flex h-8 items-center gap-1.5 rounded-md border border-orange-900/60 bg-orange-950/40 px-2.5 text-xs font-medium text-orange-200 transition hover:bg-orange-900/40 hover:text-white"
         >
           <MessageSquare className="h-3 w-3" strokeWidth={1.75} />
           Ask agent
@@ -635,7 +635,7 @@ function HostScanDetail({
         {banDisabledReason ? (
           <span
             title={banDisabledReason}
-            className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950/60 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-600"
+            className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950/60 px-2.5 text-xs font-semibold text-neutral-600"
           >
             <Shield className="h-3 w-3" strokeWidth={1.75} />
             Ban + Clean (workflow) unavailable
@@ -644,14 +644,14 @@ function HostScanDetail({
           <a
             href={buildPrimerHref(banPrimer!)}
             title="Move host into AI-Banned group, fire per-product uninstalls, add detect-only IOCs for SaaS endpoints. Each write step prompts for approval."
-            className="flex h-8 items-center gap-1.5 rounded-md border border-brand-900/60 bg-brand-950/40 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-oxblood-200 transition hover:bg-brand-900/40 hover:text-white"
+            className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-transparent px-2.5 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 hover:text-white"
           >
             <Shield className="h-3 w-3" strokeWidth={1.75} />
             Ban + Clean (workflow)
           </a>
         )}
         {scan.partial && (
-          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-amber-300">
+          <span className="text-xs text-amber-300">
             Partial result — at least one NGSIEM pass returned an error
           </span>
         )}
@@ -775,7 +775,7 @@ function AuditPanel({
   return (
     <div className={`mt-4 rounded-md border ${tone} px-4 py-3`}>
       <div className="flex items-center justify-between gap-2">
-        <div className={`font-mono text-[11px] font-semibold uppercase tracking-[0.14em] ${headlineTone}`}>
+        <div className={` text-xs font-semibold ${headlineTone}`}>
           {loading
             ? "Auditing prevention binding…"
             : ready
@@ -786,7 +786,7 @@ function AuditPanel({
         </div>
         <button
           onClick={onClose}
-          className="font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-500 hover:text-white"
+          className="text-xs text-neutral-500 hover:text-white"
         >
           Close
         </button>
@@ -875,7 +875,7 @@ function DetailList({
 }) {
   return (
     <div>
-      <div className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-400">
+      <div className="mb-1.5 text-xs font-semibold text-neutral-400">
         {title}
       </div>
       <ul className="divide-y divide-neutral-900 rounded-md border border-neutral-900 bg-neutral-950/60">
@@ -884,7 +884,7 @@ function DetailList({
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-sm text-white">{r.head}</span>
               <span
-                className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
+                className={`rounded border px-1.5 py-0.5 text-xs ${
                   r.sanctioned
                     ? VERDICT_TONE.sanctioned
                     : POSTURE_TONE[r.posture] ?? "border-neutral-800 bg-neutral-950 text-neutral-300"
@@ -899,7 +899,7 @@ function DetailList({
                     ? `Remove "${r.tool}" from this tenant's sanctioned-tools list`
                     : `Mark "${r.tool}" sanctioned for this tenant — drops it from the verdict signal bag and hides it from fleet-only-sanctioned hosts`
                 }
-                className={`ml-auto flex h-6 items-center gap-1 rounded border px-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] transition ${
+                className={`ml-auto flex h-6 items-center gap-1 rounded border px-1.5 text-xs font-medium transition ${
                   r.sanctioned
                     ? "border-emerald-900/60 bg-emerald-950/40 text-emerald-200 hover:border-emerald-800 hover:text-white"
                     : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:border-emerald-900 hover:text-emerald-200"

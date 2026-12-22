@@ -80,7 +80,7 @@ export default function AtRiskHostsPanel({
             <AlertTriangle className="h-5 w-5" strokeWidth={1.75} />
           </div>
           <div>
-            <div className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-oxblood-300">
+            <div className="text-[13px] font-semibold text-neutral-400">
               At-risk // detections in last 72h
             </div>
             <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white">
@@ -96,7 +96,7 @@ export default function AtRiskHostsPanel({
               For detection-level triage, open
               <a
                 href="/queue"
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white"
+                className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white"
               >
                 Triage queue
                 <ArrowUpRight className="h-3 w-3" strokeWidth={2} />
@@ -107,7 +107,7 @@ export default function AtRiskHostsPanel({
         <button
           onClick={refresh}
           disabled={loading}
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
+          className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
         >
           <RefreshCw
             className={`h-3 w-3 ${loading ? "animate-spin" : ""}`}
@@ -142,14 +142,14 @@ export default function AtRiskHostsPanel({
                     {h.hostname}
                   </span>
                   <span
-                    className={`rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] ${sevTone(
+                    className={`rounded px-1.5 py-0.5 text-xs ${sevTone(
                       h.highest_severity,
                     )}`}
                   >
                     sev {h.highest_severity}
                   </span>
                   {h.status && h.status !== "normal" && (
-                    <span className="rounded border border-red-800 bg-red-900/60 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-red-200">
+                    <span className="rounded border border-red-800 bg-red-900/60 px-1.5 py-0.5 text-xs text-red-200">
                       {h.status}
                     </span>
                   )}

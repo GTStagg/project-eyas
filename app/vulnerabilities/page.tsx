@@ -764,7 +764,7 @@ export default async function VulnerabilitiesPage({
               <div className="eyebrow">Spotlight // Vulnerabilities</div>
               <h1 className="mt-2 text-4xl font-bold tracking-tight text-white">Open vulnerabilities</h1>
             </div>
-            <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-neutral-400">
+            <span className="text-[13px] text-neutral-400">
               {items.length} vulns · {hosts}{" "}
               {hosts === 1 ? "host" : "hosts"}
               {fanoutMeta ? ` of ${fanoutMeta.fleetSize}${fanoutMeta.fleetTruncated ? "+" : ""}` : ""}
@@ -856,7 +856,7 @@ export default async function VulnerabilitiesPage({
                 href={buildHref({ mode: "critical", view: "patch", filter: ["exploited"], limit: 2000 })}
               />
             </div>
-            <div className="mt-2 flex justify-end font-mono text-[11px] uppercase tracking-[0.14em]">
+            <div className="mt-2 flex justify-end text-xs">
               <Link
                 href="/vulnerabilities/adversary-exposure"
                 className="rounded border border-neutral-800 bg-neutral-950 px-2 py-1 text-neutral-400 transition-colors hover:text-neutral-200"
@@ -868,7 +868,7 @@ export default async function VulnerabilitiesPage({
             </>
           )}
 
-          <div className="mt-6 flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-400">
+          <div className="mt-6 flex flex-wrap items-center gap-2 text-xs text-neutral-400">
             <span>posture //</span>
             {(Object.keys(MODES) as Mode[]).map((m) => (
               <Link
@@ -991,7 +991,7 @@ function PostureTile({
   const t = POSTURE_TILE_TONE[tone];
   return (
     <div className={`rounded-lg border px-4 py-3 ${t.border}`}>
-      <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-400">{label}</div>
+      <div className="text-xs text-neutral-400">{label}</div>
       <div className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${t.value}`}>{value}</div>
       <div className="mt-1 text-xs text-neutral-400">{sub}</div>
     </div>
@@ -1030,7 +1030,7 @@ function HeroCard({
       href={href}
       className={`block rounded-lg border px-4 py-3 transition-colors ${HERO_TONE[tone]}`}
     >
-      <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-400">{eyebrow}</div>
+      <div className="text-xs text-neutral-400">{eyebrow}</div>
       <div className="mt-1 flex items-baseline gap-3">
         <span className={`font-mono text-3xl font-semibold tabular-nums ${HERO_VALUE_TONE[tone]}`}>
           {value}

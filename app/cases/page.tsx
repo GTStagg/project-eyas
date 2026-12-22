@@ -150,7 +150,7 @@ export default function CasesPage() {
               ) : (
                 <div className="overflow-x-auto rounded-md border border-neutral-800 bg-neutral-950">
                   <table className="w-full min-w-[900px] text-left">
-                    <thead className="border-b border-neutral-800 bg-neutral-950/80 text-[11px] uppercase tracking-[0.14em] text-neutral-500">
+                    <thead className="border-b border-neutral-800 bg-neutral-950/80 text-xs text-neutral-500">
                       <tr>
                         <th className="px-3 py-2 font-mono">Case</th>
                         <th className="px-3 py-2 font-mono">Severity</th>
@@ -173,19 +173,19 @@ export default function CasesPage() {
                                   <span className="font-mono text-neutral-400">{c.reference_id}</span>
                                 )}
                                 {c.tags.slice(0, 4).map((t) => (
-                                  <span key={t} className="rounded-sm border border-neutral-800 bg-neutral-900 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-neutral-400">
+                                  <span key={t} className="rounded-sm border border-neutral-800 bg-neutral-900 px-1.5 py-0.5 text-xs text-neutral-400">
                                     {t}
                                   </span>
                                 ))}
                               </div>
                             </td>
                             <td className="whitespace-nowrap px-3 py-2.5">
-                              <span className={`inline-block whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${sev.cls}`}>
+                              <span className={`inline-block whitespace-nowrap rounded border px-1.5 py-0.5 text-xs ${sev.cls}`}>
                                 {sev.label} · {c.severity}
                               </span>
                             </td>
                             <td className="whitespace-nowrap px-3 py-2.5">
-                              <span className={`inline-block whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${STATUS_TONE[c.status] ?? "border-neutral-700 bg-neutral-900 text-neutral-300"}`}>
+                              <span className={`inline-block whitespace-nowrap rounded border px-1.5 py-0.5 text-xs ${STATUS_TONE[c.status] ?? "border-neutral-700 bg-neutral-900 text-neutral-300"}`}>
                                 {c.status.replace(/_/g, " ")}
                               </span>
                             </td>
@@ -199,7 +199,7 @@ export default function CasesPage() {
                             <td className="whitespace-nowrap px-3 py-2.5 text-right">
                               <Link
                                 href={buildPrimerHref(casePrimer(c))}
-                                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-neutral-800 bg-neutral-950 px-2 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-neutral-300 transition hover:border-neutral-700 hover:text-white"
+                                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-neutral-800 bg-neutral-950 px-2 py-1 text-xs text-neutral-300 transition hover:border-neutral-700 hover:text-white"
                               >
                                 <MessageSquare className="h-3 w-3" strokeWidth={1.75} />
                                 Triage
@@ -243,7 +243,7 @@ function SummaryTile({
         : "text-neutral-100";
   return (
     <div className={`rounded-md border ${ring} px-4 py-3`}>
-      <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500">
+      <div className="text-xs text-neutral-500">
         {label}
       </div>
       <div className={`mt-1 text-2xl font-bold ${valueColor}`}>{value === null ? "—" : value.toLocaleString()}</div>

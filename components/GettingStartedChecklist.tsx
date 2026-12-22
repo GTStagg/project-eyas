@@ -69,7 +69,7 @@ export default function GettingStartedChecklist() {
     <section className="space-y-5">
       <header className="flex flex-col gap-2 rounded-lg border border-neutral-800 bg-neutral-950 p-6 shadow-lg shadow-black/40 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
         <div>
-          <div className="text-xs font-mono uppercase tracking-[0.14em] text-oxblood-400">
+          <div className="text-xs text-neutral-400">
             Welcome
           </div>
           <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-white">
@@ -85,19 +85,19 @@ export default function GettingStartedChecklist() {
         </div>
         <div className="shrink-0 text-right">
           {ready ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-800/60 bg-emerald-950/30 px-3 py-1 font-mono text-[11px] uppercase tracking-wide text-emerald-200">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-800/60 bg-emerald-950/30 px-3 py-1 text-xs text-emerald-200">
               <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2} />
               All steps complete
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-800/60 bg-amber-950/30 px-3 py-1 font-mono text-[11px] uppercase tracking-wide text-amber-200">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-800/60 bg-amber-950/30 px-3 py-1 text-xs text-amber-200">
               {remaining} of {total} pending
             </span>
           )}
           <div className="mt-2">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wide text-neutral-500 hover:text-neutral-300"
+              className="inline-flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-300"
             >
               Skip to app
               <ArrowRight className="h-3 w-3" strokeWidth={2} />
@@ -135,7 +135,7 @@ function ChecklistRow({ row }: { row: Row }) {
         {row.status !== "ok" && (
           <Link
             href={row.href}
-            className="shrink-0 inline-flex items-center gap-1.5 self-start rounded border border-neutral-800 bg-neutral-900 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wide text-neutral-300 hover:border-neutral-700 hover:text-white"
+            className="shrink-0 inline-flex items-center gap-1.5 self-start rounded border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-xs text-neutral-300 hover:border-neutral-700 hover:text-white"
           >
             {row.ctaLabel}
             <ArrowRight className="h-3 w-3" strokeWidth={2} />
@@ -149,7 +149,7 @@ function ChecklistRow({ row }: { row: Row }) {
 function StatusPill({ status }: { status: Status }) {
   if (status === "loading") {
     return (
-      <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wide text-neutral-500">
+      <span className="inline-flex items-center gap-1 text-xs text-neutral-500">
         <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2} />
         checking
       </span>
@@ -157,7 +157,7 @@ function StatusPill({ status }: { status: Status }) {
   }
   if (status === "ok") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-800/60 bg-emerald-950/30 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-emerald-200">
+      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-800/60 bg-emerald-950/30 px-2 py-0.5 text-xs text-emerald-200">
         <CheckCircle2 className="h-3 w-3" strokeWidth={2} />
         ready
       </span>
@@ -165,14 +165,14 @@ function StatusPill({ status }: { status: Status }) {
   }
   if (status === "needs-action") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-amber-800/60 bg-amber-950/30 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-amber-200">
+      <span className="inline-flex items-center gap-1 rounded-full border border-amber-800/60 bg-amber-950/30 px-2 py-0.5 text-xs text-amber-200">
         <Circle className="h-3 w-3" strokeWidth={2} />
         action needed
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-red-800/60 bg-red-950/30 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-oxblood-200">
+    <span className="inline-flex items-center gap-1 rounded-full border border-red-800/60 bg-red-950/30 px-2 py-0.5 text-xs text-oxblood-200">
       <AlertTriangle className="h-3 w-3" strokeWidth={2} />
       probe failed
     </span>

@@ -126,7 +126,7 @@ export default function HostGroupSetupCard<D extends SetupDiagnostic>({
         </div>
         {pill && (
           <span
-            className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wide ${pill.cls}`}
+            className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${pill.cls}`}
           >
             {state.data?.case === "ready" ? (
               <ShieldCheck className="h-3 w-3" strokeWidth={2} />
@@ -153,7 +153,7 @@ export default function HostGroupSetupCard<D extends SetupDiagnostic>({
             <button
               type="button"
               onClick={load}
-              className="mt-3 inline-flex items-center gap-1.5 rounded border border-red-800/60 bg-red-950/40 px-3 py-1 font-mono text-[11px] uppercase tracking-wide hover:border-red-700"
+              className="mt-3 inline-flex items-center gap-1.5 rounded border border-red-800/60 bg-red-950/40 px-3 py-1 text-xs hover:border-red-700"
             >
               <RefreshCw className="h-3 w-3" strokeWidth={2} />
               Retry
@@ -211,28 +211,28 @@ function Body<D extends SetupDiagnostic>({
 
       {data.policies && data.policies.length > 0 && (
         <div className="rounded-md border border-neutral-800 bg-neutral-950/60 px-3.5 py-3">
-          <div className="mb-2 font-mono text-[11px] uppercase tracking-wide text-neutral-500">
+          <div className="mb-2 text-xs text-neutral-500">
             Prevention policies attached
           </div>
           <ul className="space-y-2 text-sm">
             {data.policies.map((p) => (
               <li key={p.id} className="flex flex-wrap items-baseline gap-2">
-                <span className="rounded bg-neutral-900/60 px-1.5 py-0.5 font-mono text-[10px] uppercase text-neutral-400">
+                <span className="rounded bg-neutral-900/60 px-1.5 py-0.5 text-xs text-neutral-400">
                   {p.platform}
                 </span>
                 <span className="text-neutral-200">{p.name}</span>
                 {p.managed_by_eyas && (
-                  <span className="rounded border border-emerald-800/60 bg-emerald-950/30 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-emerald-200">
+                  <span className="rounded border border-emerald-800/60 bg-emerald-950/30 px-1.5 py-0.5 text-xs text-emerald-200">
                     managed by Eyas
                   </span>
                 )}
                 {!p.is_dedicated && (
-                  <span className="rounded border border-amber-800/60 bg-amber-950/30 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-amber-200">
+                  <span className="rounded border border-amber-800/60 bg-amber-950/30 px-1.5 py-0.5 text-xs text-amber-200">
                     shared with other groups
                   </span>
                 )}
                 {!p.enabled && (
-                  <span className="rounded border border-red-800/60 bg-red-950/30 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-oxblood-200">
+                  <span className="rounded border border-red-800/60 bg-red-950/30 px-1.5 py-0.5 text-xs text-oxblood-200">
                     disabled
                   </span>
                 )}
@@ -252,7 +252,7 @@ function Body<D extends SetupDiagnostic>({
           <button
             type="button"
             onClick={onAction}
-            className="mt-3 inline-flex items-center gap-1.5 rounded border border-amber-700 bg-amber-950/60 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wide text-amber-100 hover:bg-amber-950"
+            className="mt-3 inline-flex items-center gap-1.5 rounded border border-amber-700 bg-amber-950/60 px-3 py-1.5 text-xs text-amber-100 hover:bg-amber-950"
           >
             Run via chat
             <ArrowRight className="h-3 w-3" strokeWidth={2} />
@@ -270,7 +270,7 @@ function Body<D extends SetupDiagnostic>({
         <button
           type="button"
           onClick={onRefresh}
-          className="inline-flex items-center gap-1.5 rounded border border-neutral-800 bg-neutral-950 px-3 py-1 font-mono text-[11px] uppercase tracking-wide text-neutral-400 hover:border-neutral-700 hover:text-neutral-200"
+          className="inline-flex items-center gap-1.5 rounded border border-neutral-800 bg-neutral-950 px-3 py-1 text-xs text-neutral-400 hover:border-neutral-700 hover:text-neutral-200"
         >
           <RefreshCw className="h-3 w-3" strokeWidth={2} />
           Refresh
@@ -284,7 +284,7 @@ function Body<D extends SetupDiagnostic>({
 export function StatusPanel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="rounded-md border border-neutral-800 bg-neutral-950/60 px-3.5 py-3">
-      <div className="mb-2 font-mono text-[11px] uppercase tracking-wide text-neutral-500">{title}</div>
+      <div className="mb-2 text-xs text-neutral-500">{title}</div>
       <div className="text-sm text-neutral-300">{children}</div>
     </div>
   );
@@ -308,7 +308,7 @@ export function PolicyBadge({
         : "border-neutral-800 bg-neutral-900/40 text-neutral-300";
   return (
     <span
-      className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide ${cls}`}
+      className={`rounded border px-1.5 py-0.5 text-xs ${cls}`}
       title={title}
     >
       {children}
@@ -319,7 +319,7 @@ export function PolicyBadge({
 function Kv({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div>
-      <dt className="text-[11px] font-mono uppercase tracking-wide text-neutral-500">{label}</dt>
+      <dt className="text-xs text-neutral-500">{label}</dt>
       <dd className={`text-sm text-neutral-200 ${mono ? "font-mono break-all" : ""}`}>{value}</dd>
     </div>
   );
@@ -381,7 +381,7 @@ function ApplyGroupId({
       onSubmit={submit}
       className="rounded-md border border-neutral-800 bg-neutral-950/60 px-3.5 py-3"
     >
-      <div className="mb-2 font-mono text-[11px] uppercase tracking-wide text-neutral-500">
+      <div className="mb-2 text-xs text-neutral-500">
         {label}
       </div>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -396,7 +396,7 @@ function ApplyGroupId({
         <button
           type="submit"
           disabled={status === "saving" || status === "clearing" || !value.trim()}
-          className="inline-flex items-center justify-center gap-1.5 rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wide text-neutral-200 hover:border-neutral-600 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs text-neutral-200 hover:border-neutral-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {status === "saving" ? (
             <>
@@ -411,7 +411,7 @@ function ApplyGroupId({
           type="button"
           onClick={clear}
           disabled={status === "saving" || status === "clearing"}
-          className="inline-flex items-center justify-center gap-1.5 rounded border border-neutral-800 bg-neutral-950 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wide text-neutral-400 hover:border-oxblood-700 hover:text-oxblood-200 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 rounded border border-neutral-800 bg-neutral-950 px-3 py-1.5 text-xs text-neutral-400 hover:border-oxblood-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           title="Clear the saved group id on the active environment"
         >
           {status === "clearing" ? (
@@ -482,7 +482,7 @@ function AdoptGroupByName({
       onSubmit={submit}
       className="rounded-md border border-neutral-800 bg-neutral-950/60 px-3.5 py-3"
     >
-      <div className="mb-1 font-mono text-[11px] uppercase tracking-wide text-neutral-500">
+      <div className="mb-1 text-xs text-neutral-500">
         Adopt existing group by name
       </div>
       <p className="mb-2 text-[12px] text-neutral-500">
@@ -500,7 +500,7 @@ function AdoptGroupByName({
         <button
           type="submit"
           disabled={status === "adopting" || !value.trim()}
-          className="inline-flex items-center justify-center gap-1.5 rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wide text-neutral-200 hover:border-neutral-600 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs text-neutral-200 hover:border-neutral-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {status === "adopting" ? (
             <>

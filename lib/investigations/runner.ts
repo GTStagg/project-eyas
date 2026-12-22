@@ -11,6 +11,7 @@ import { createMessage } from "@/lib/llm/messages";
 import { withFalconMcpClient } from "@/lib/mcp/falcon-client";
 import { buildToolBridge, makeCallNative, makeEyasToolContext } from "@/lib/mcp/tool-bridge";
 import { requiresApproval } from "@/lib/mcp/write-tools";
+import { clusterCampaigns, type Campaign } from "@/lib/queue/campaigns";
 import { WINDOW_DAYS, fetchOpenEndpointDetections, fetchOpenIdpDetections } from "@/lib/queue/fetch-open";
 import { rankDetections } from "@/lib/queue/rank";
 import { compilePlan, executePlan } from "./plan";
@@ -45,23 +46,35 @@ export function settleInterrupted(): void {
   store.markInterrupted(isLive);
 }
 
+export type OpenWork = { subjects: Subject[]; campaigns: Campaign[]; contained: number };
+
 export async function loadSubjects(): Promise<Subject[]> {
+  return (await loadOpenWork()).subjects;
+}
+
+/** Everything Today shows, from one set of Falcon reads: the ranked subjects,
+ *  the campaigns that link them, and how many hosts are contained. */
+export async function loadOpenWork(): Promise<OpenWork> {
   const envId = getActiveEnvironmentId();
   const cutoff = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  const list = await withFalconMcpClient(async (client) => {
+  const work = await withFalconMcpClient(async (client) => {
     const [endpoint, identity, contained] = await Promise.all([
       fetchOpenEndpointDetections(client, cutoff),
       fetchOpenIdpDetections(client),
       fetchContainedAids(),
     ]);
     const rows = [...endpoint.map((d) => ({ ...d, source: "epp" as const })), ...identity];
-    return groupSubjects(rankDetections(rows, contained));
+    return {
+      subjects: groupSubjects(rankDetections(rows, contained)),
+      campaigns: clusterCampaigns(rows, contained),
+      contained: contained.size,
+    };
   });
   // The tenant can be switched while this loads. Don't file one tenant's
   // detections under another.
   if (getActiveEnvironmentId() !== envId) throw new Error("The active environment changed while loading. Refresh.");
-  state.subjects = { envId, at: Date.now(), list };
-  return list;
+  state.subjects = { envId, at: Date.now(), list: work.subjects };
+  return work;
 }
 
 export type StartResult = { ok: true; id: string } | { ok: false; status: number; error: string };

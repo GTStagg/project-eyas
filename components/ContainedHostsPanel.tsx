@@ -57,7 +57,7 @@ export default function ContainedHostsPanel({
             <Lock className="h-5 w-5" strokeWidth={1.75} />
           </div>
           <div>
-            <div className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-teal-300">
+            <div className="text-[13px] font-semibold text-teal-300">
               Network contained
             </div>
             <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white">
@@ -76,7 +76,7 @@ export default function ContainedHostsPanel({
         <button
           onClick={refresh}
           disabled={loading}
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
+          className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
         >
           <RefreshCw
             className={`h-3 w-3 ${loading ? "animate-spin" : ""}`}
@@ -111,7 +111,7 @@ export default function ContainedHostsPanel({
                     {h.hostname ?? h.device_id ?? "?"}
                   </span>
                   {h.status && (
-                    <span className="rounded border border-teal-800 bg-teal-900/60 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-teal-200">
+                    <span className="rounded border border-teal-800 bg-teal-900/60 px-1.5 py-0.5 text-xs text-teal-200">
                       {h.status}
                     </span>
                   )}

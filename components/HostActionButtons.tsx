@@ -28,8 +28,8 @@ export default function HostActionButtons({
 }) {
   const baseClass =
     size === "sm"
-      ? "flex h-8 items-center gap-1 rounded-md px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em]"
-      : "flex h-9 items-center gap-1.5 rounded-md px-3 font-mono text-[11px] font-semibold uppercase tracking-[0.14em]";
+      ? "flex h-8 items-center gap-1 rounded-md px-2.5 text-xs font-semibold"
+      : "flex h-9 items-center gap-1.5 rounded-md px-3 text-xs font-semibold";
   const iconClass = size === "sm" ? "h-3 w-3" : "h-3.5 w-3.5";
 
   const hostnameRaw = host.hostname ?? "";

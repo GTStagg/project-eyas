@@ -139,7 +139,7 @@ function PivotInner() {
               <button
                 onClick={() => run(input)}
                 disabled={!canRun}
-                className="flex items-center gap-1.5 rounded-md bg-brand-600 px-5 py-2.5 font-mono text-[12px] font-semibold uppercase tracking-[0.16em] text-white shadow-[0_0_24px_-4px_rgba(220,38,38,0.55),inset_0_1px_0_rgba(255,255,255,0.12)] transition-[background-color,box-shadow] duration-150 hover:bg-brand-500 hover:shadow-[0_0_32px_-4px_rgba(239,68,68,0.7),inset_0_1px_0_rgba(255,255,255,0.18)] disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600 disabled:shadow-none"
+                className="flex items-center gap-1.5 rounded-md bg-brand-600 px-5 py-2.5 text-[13px] font-medium text-white transition-[background-color,box-shadow] duration-150 hover:bg-brand-500 disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600"
               >
                 Pivot
               </button>
@@ -151,7 +151,7 @@ function PivotInner() {
                 <button
                   type="button"
                   onClick={() => setMode("lookup")}
-                  className={`rounded border px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors ${
+                  className={`rounded border px-2.5 py-1 text-xs transition-colors ${
                     effectiveMode === "lookup"
                       ? "border-brand-700 bg-brand-600/15 text-oxblood-200"
                       : "border-neutral-800 bg-neutral-950 text-neutral-500 hover:border-neutral-700"
@@ -164,7 +164,7 @@ function PivotInner() {
                   onClick={() => lineageAllowed && setMode("lineage")}
                   disabled={!lineageAllowed}
                   title={lineageAllowed ? "" : "Hash artifact required"}
-                  className={`rounded border px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors ${
+                  className={`rounded border px-2.5 py-1 text-xs transition-colors ${
                     effectiveMode === "lineage"
                       ? "border-brand-700 bg-brand-600/15 text-oxblood-200"
                       : "border-neutral-800 bg-neutral-950 text-neutral-500 hover:border-neutral-700"

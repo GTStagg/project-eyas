@@ -69,7 +69,7 @@ export default async function Status() {
                 <Activity className="h-5 w-5" strokeWidth={1.75} />
               </div>
               <div className="flex-1">
-                <div className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-400">
+                <div className="text-xs font-semibold text-neutral-400">
                   Health
                 </div>
                 <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-white">
@@ -110,7 +110,7 @@ export default async function Status() {
                 <Package className="h-5 w-5" strokeWidth={1.75} />
               </div>
               <div>
-                <div className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-400">
+                <div className="text-xs font-semibold text-neutral-400">
                   Build
                 </div>
                 <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-white">
@@ -176,7 +176,7 @@ export default async function Status() {
                 <Plug2 className="h-5 w-5" strokeWidth={1.75} />
               </div>
               <div>
-                <div className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-400">
+                <div className="text-xs font-semibold text-neutral-400">
                   Diagnostics
                 </div>
                 <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-white">Endpoints</h1>
@@ -207,7 +207,7 @@ export default async function Status() {
                 <KeyRound className="h-5 w-5" strokeWidth={1.75} />
               </div>
               <div>
-                <div className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-400">
+                <div className="text-xs font-semibold text-neutral-400">
                   Scopes
                 </div>
                 <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-white">
@@ -261,7 +261,7 @@ function PostureHistoryCard({
           <History className="h-5 w-5" strokeWidth={1.75} />
         </div>
         <div>
-          <div className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-400">
+          <div className="text-xs font-semibold text-neutral-400">
             Posture history
           </div>
           <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-white">
@@ -379,7 +379,7 @@ function StatusBadge({ status }: { status: ProbeStatus }) {
           : "border-neutral-800 bg-neutral-900 text-neutral-400";
   return (
     <span
-      className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${cls}`}
+      className={`inline-flex items-center rounded border px-1.5 py-0.5 text-xs ${cls}`}
     >
       {text}
     </span>
@@ -389,7 +389,7 @@ function StatusBadge({ status }: { status: ProbeStatus }) {
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mt-8">
-      <h2 className="text-[13px] font-semibold uppercase tracking-[0.10em] text-neutral-400">
+      <h2 className="text-[13px] font-semibold text-neutral-400">
         {title}
       </h2>
       <div className="mt-3 overflow-hidden rounded-lg border border-neutral-800 bg-neutral-950/60">

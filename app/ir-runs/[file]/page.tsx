@@ -108,7 +108,7 @@ const DISPOSITION_LABEL: Record<RunDisposition, { label: string; cls: string; ic
 function DispositionPill({ disposition }: { disposition: RunDisposition }) {
   const { label, cls, icon: Icon } = DISPOSITION_LABEL[disposition];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-mono uppercase tracking-wide ${cls}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${cls}`}>
       <Icon className="h-3.5 w-3.5" strokeWidth={2} />
       {label}
     </span>
@@ -125,7 +125,7 @@ function ApprovalChip({ approval }: { approval: ToolCallRecord["approval"] }) {
     timeout: "border-amber-800/60 bg-amber-950/40 text-amber-200",
   };
   return (
-    <span className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide ${map[approval]}`}>
+    <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-xs ${map[approval]}`}>
       {approval}
     </span>
   );
@@ -153,7 +153,7 @@ function ToolCallRow({ call, turnIndex }: { call: ToolCallRecord; turnIndex: num
       </summary>
       <div className="mt-3 space-y-3">
         <div>
-          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
+          <div className="mb-1 text-xs font-semibold text-neutral-500">
             Input
           </div>
           <pre className="overflow-x-auto rounded bg-neutral-900/60 px-3 py-2 font-mono text-[11px] text-neutral-300">
@@ -162,7 +162,7 @@ function ToolCallRow({ call, turnIndex }: { call: ToolCallRecord; turnIndex: num
         </div>
         {call.result && (
           <div>
-            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
+            <div className="mb-1 text-xs font-semibold text-neutral-500">
               Result excerpt
             </div>
             <pre className="overflow-x-auto rounded bg-neutral-900/60 px-3 py-2 font-mono text-[11px] text-neutral-300 whitespace-pre-wrap">
@@ -298,11 +298,11 @@ function OutcomePanel({ outcome }: { outcome: Outcome }) {
   return (
     <section className="space-y-3 rounded-lg border border-neutral-800 bg-neutral-950 p-5">
       <div className="flex items-center justify-between">
-        <h2 className="font-mono text-xs uppercase tracking-wide text-neutral-500">
+        <h2 className="text-xs text-neutral-500">
           What changed on this host
         </h2>
         {outcome.ledgerEvidenceCaptured && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-800/60 bg-emerald-950/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-emerald-200">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-800/60 bg-emerald-950/40 px-2 py-0.5 text-xs text-emerald-200">
             <ShieldCheck className="h-3 w-3" strokeWidth={2} />
             ledger-driven closure
           </span>
@@ -393,7 +393,7 @@ function GuardrailsPanel({ guardrails }: { guardrails: Guardrail[] }) {
   return (
     <section className="space-y-3 rounded-lg border border-neutral-800 bg-neutral-950 p-5">
       <div>
-        <h2 className="font-mono text-xs uppercase tracking-wide text-neutral-500">
+        <h2 className="text-xs text-neutral-500">
           What the system caught
         </h2>
         <p className="mt-1 text-xs text-neutral-500">
@@ -413,12 +413,12 @@ function GuardrailsPanel({ guardrails }: { guardrails: Guardrail[] }) {
                 key={i}
                 className={`flex items-start gap-3 rounded border px-3 py-2 ${tone.cls}`}
               >
-                <span className="mt-0.5 shrink-0 rounded border border-current/40 bg-black/20 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide">
+                <span className="mt-0.5 shrink-0 rounded border border-current/40 bg-black/20 px-1.5 py-0.5 text-xs">
                   {tone.label}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="text-sm">{g.detail}</div>
-                  <div className="mt-0.5 font-mono text-[10px] uppercase tracking-wide opacity-70">
+                  <div className="mt-0.5 text-xs opacity-70">
                     {g.toolName}
                   </div>
                 </div>
@@ -434,7 +434,7 @@ function GuardrailsPanel({ guardrails }: { guardrails: Guardrail[] }) {
 function MetricCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-4">
-      <div className="font-mono text-[10px] uppercase tracking-wide text-neutral-500">
+      <div className="text-xs text-neutral-500">
         {label}
       </div>
       <div className="mt-1.5 text-xl font-semibold text-white">{value}</div>
@@ -464,10 +464,10 @@ function TurnBreadcrumb({ turn }: { turn: TurnRecord }) {
   const { label, cls, icon: Icon } = map[turn.status];
   return (
     <div className="flex flex-wrap items-center gap-3 rounded border border-neutral-900 bg-neutral-950/40 px-3 py-2 text-xs">
-      <span className="font-mono text-[10px] uppercase tracking-wide text-neutral-500">
+      <span className="text-xs text-neutral-500">
         Turn {turn.turnIndex}
       </span>
-      <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide ${cls}`}>
+      <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${cls}`}>
         <Icon className="h-3 w-3" strokeWidth={2} />
         {label}
       </span>
@@ -510,7 +510,7 @@ export default async function IrRunDetailPage({
         <div className="mx-auto max-w-6xl animate-fade-in-up space-y-6">
           <Link
             href="/ir-runs"
-            className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wide text-neutral-500 hover:text-neutral-300"
+            className="inline-flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-300"
           >
             <ChevronLeft className="h-3 w-3" strokeWidth={2} />
             All IR runs
@@ -577,7 +577,7 @@ export default async function IrRunDetailPage({
 
           <section className="space-y-3">
             <div>
-              <h2 className="font-mono text-xs uppercase tracking-wide text-neutral-500">
+              <h2 className="text-xs text-neutral-500">
                 Phase-by-phase replay
               </h2>
               <p className="mt-1 text-xs text-neutral-500">
@@ -595,7 +595,7 @@ export default async function IrRunDetailPage({
 
           <section className="space-y-3">
             <div>
-              <h2 className="font-mono text-xs uppercase tracking-wide text-neutral-500">
+              <h2 className="text-xs text-neutral-500">
                 Per-turn breakdown
               </h2>
               <p className="mt-1 text-xs text-neutral-500">

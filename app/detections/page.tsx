@@ -65,7 +65,7 @@ export default async function DetectionsPage() {
               <div className="eyebrow">Endpoint // Detections</div>
               <h1 className="mt-2 text-4xl font-bold tracking-tight text-white">Recent detections</h1>
             </div>
-            <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-neutral-400">
+            <span className="text-[13px] text-neutral-400">
               top {DEFAULT_LIMIT} · sorted newest first · click row to expand
             </span>
           </div>
@@ -89,7 +89,7 @@ export default async function DetectionsPage() {
                   <div className="mt-2">
                     <Link
                       href="/queue"
-                      className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white"
+                      className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white"
                     >
                       Triage queue
                       <ArrowUpRight className="h-3 w-3" strokeWidth={2} />

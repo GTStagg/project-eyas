@@ -448,7 +448,7 @@ export default function VulnerabilitiesTable({
 
   return (
     <>
-      <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-400">
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-neutral-400">
         <span>filter //</span>
         <FilterChip label="Critical + High" active={filters.criticalHigh} onClick={() => toggleFilter("criticalHigh")} />
         <FilterChip label="CISA KEV" active={filters.kev} onClick={() => toggleFilter("kev")} tone="red" />
@@ -466,7 +466,7 @@ export default function VulnerabilitiesTable({
         )}
       </div>
 
-      <div className="mt-2 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-400">
+      <div className="mt-2 flex items-center gap-2 text-xs text-neutral-400">
         <span>view //</span>
         <ViewToggle label={`Flat (${counts.flat})`} active={view === "flat"} onClick={() => setView("flat")} />
         <ViewToggle label={`By patch (${counts.patch})`} active={view === "patch"} onClick={() => setView("patch")} />
@@ -484,7 +484,7 @@ export default function VulnerabilitiesTable({
       ) : (
         <div className="mt-3 overflow-x-auto rounded-md border border-neutral-800 bg-neutral-950/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]">
           <table className="w-full text-left text-[15px]">
-            <thead className="sticky top-0 z-10 bg-gradient-to-b from-neutral-900 to-neutral-950 font-mono text-[12px] uppercase tracking-[0.14em] text-neutral-400 backdrop-blur">
+            <thead className="sticky top-0 z-10 bg-gradient-to-b from-neutral-900 to-neutral-950 text-[13px] text-neutral-400 backdrop-blur">
               <tr className="border-b border-brand-900/40">
                 <th className="px-4 py-3 font-semibold">CVE</th>
                 <th className="px-4 py-3 font-semibold">ExPRT</th>
@@ -551,7 +551,7 @@ function CveIntentChips({ v }: { v: Vulnerability }) {
     <span className="inline-flex items-center gap-1">
       {kev && (
         <span
-          className="inline-flex items-center rounded border border-red-800 bg-red-950/60 px-1 py-0 text-[10px] font-semibold uppercase tracking-wide text-red-200"
+          className="inline-flex items-center rounded border border-red-800 bg-red-950/60 px-1 py-0 text-xs font-semibold text-red-200"
           title="CISA Known Exploited Vulnerabilities catalog. Actively exploited in the wild per US-CERT."
         >
           KEV
@@ -593,7 +593,7 @@ function HostView({ groups }: { groups: HostGroup[] }) {
   return (
     <div className="mt-3 overflow-x-auto rounded-md border border-neutral-800 bg-neutral-950/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]">
       <table className="w-full text-left text-[15px]">
-        <thead className="sticky top-0 z-10 bg-gradient-to-b from-neutral-900 to-neutral-950 font-mono text-[12px] uppercase tracking-[0.14em] text-neutral-400 backdrop-blur">
+        <thead className="sticky top-0 z-10 bg-gradient-to-b from-neutral-900 to-neutral-950 text-[13px] text-neutral-400 backdrop-blur">
           <tr className="border-b border-brand-900/40">
             <th className="w-8 px-2 py-3"></th>
             <th className="px-4 py-3 font-semibold">Host</th>
@@ -671,7 +671,7 @@ function HostRow({ g, zebra }: { g: HostGroup; zebra: boolean }) {
               <Link
                 href={`/investigate?host=${encodeURIComponent(g.hostname)}`}
                 onClick={(e) => e.stopPropagation()}
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white"
+                className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white"
               >
                 <Search className="h-3 w-3" strokeWidth={2} />
                 Investigate {g.hostname}
@@ -679,7 +679,7 @@ function HostRow({ g, zebra }: { g: HostGroup; zebra: boolean }) {
             </div>
             <div className="overflow-x-auto rounded border border-neutral-800/80 bg-neutral-950/60">
               <table className="w-full text-left text-[14px]">
-                <thead className="bg-neutral-900/60 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500">
+                <thead className="bg-neutral-900/60 text-xs text-neutral-500">
                   <tr>
                     <th className="px-4 py-2 font-semibold">CVE</th>
                     <th className="px-4 py-2 font-semibold">ExPRT</th>
@@ -709,7 +709,7 @@ function PatchView({ groups }: { groups: PatchGroup[] }) {
   return (
     <div className="mt-3 overflow-x-auto rounded-md border border-neutral-800 bg-neutral-950/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]">
       <table className="w-full text-left text-[15px]">
-        <thead className="sticky top-0 z-10 bg-gradient-to-b from-neutral-900 to-neutral-950 font-mono text-[12px] uppercase tracking-[0.14em] text-neutral-400 backdrop-blur">
+        <thead className="sticky top-0 z-10 bg-gradient-to-b from-neutral-900 to-neutral-950 text-[13px] text-neutral-400 backdrop-blur">
           <tr className="border-b border-brand-900/40">
             <th className="w-8 px-2 py-3"></th>
             <th className="px-4 py-3 font-semibold">Patch / KB</th>
@@ -1014,14 +1014,14 @@ function PatchRow({ g, zebra }: { g: PatchGroup; zebra: boolean }) {
                           <button
                             onClick={handleGenericInstaller}
                             disabled={verify.kind === "loading"}
-                            className="inline-flex items-center gap-2 rounded-md border border-amber-700/60 bg-amber-950/40 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-200 transition-colors hover:border-amber-600 hover:bg-amber-900/40 disabled:opacity-50"
+                            className="inline-flex items-center gap-2 rounded-md border border-amber-700/60 bg-amber-950/40 px-3 py-1.5 text-xs font-medium text-amber-200 transition-colors hover:border-amber-600 hover:bg-amber-900/40 disabled:opacity-50"
                           >
                             <Wrench className="h-3.5 w-3.5" strokeWidth={2} />
                             Patch via generic installer ({effectiveDeviceIds.length} hosts)
                           </button>
                           <button
                             onClick={handleSaveProfile}
-                            className="inline-flex items-center gap-2 rounded-md border border-sky-800/60 bg-sky-950/40 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-sky-200 transition-colors hover:border-sky-700 hover:bg-sky-900/40"
+                            className="inline-flex items-center gap-2 rounded-md border border-sky-800/60 bg-sky-950/40 px-3 py-1.5 text-xs font-medium text-sky-200 transition-colors hover:border-sky-700 hover:bg-sky-900/40"
                           >
                             Save as profile
                           </button>
@@ -1031,7 +1031,7 @@ function PatchRow({ g, zebra }: { g: PatchGroup; zebra: boolean }) {
                           <button
                             onClick={handleBuildPlan}
                             disabled={verify.kind === "loading"}
-                            className="inline-flex items-center gap-2 rounded-md border border-brand-800/60 bg-brand-950/40 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-oxblood-200 transition-colors hover:border-brand-700 hover:bg-brand-900/40 disabled:opacity-50"
+                            className="inline-flex items-center gap-2 rounded-md border border-neutral-800 bg-transparent px-3 py-1.5 text-xs font-medium text-neutral-200 transition-colors hover:border-neutral-600 hover:bg-neutral-900 disabled:opacity-50"
                           >
                             <Wrench className="h-3.5 w-3.5" strokeWidth={2} />
                             Build patch plan ({effectiveDeviceIds.length} hosts)
@@ -1039,7 +1039,7 @@ function PatchRow({ g, zebra }: { g: PatchGroup; zebra: boolean }) {
                           <button
                             onClick={handleRunInChat}
                             disabled={verify.kind === "loading"}
-                            className="inline-flex items-center gap-2 rounded-md border border-amber-700/60 bg-amber-950/40 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-200 transition-colors hover:border-amber-600 hover:bg-amber-900/40 disabled:opacity-50"
+                            className="inline-flex items-center gap-2 rounded-md border border-amber-700/60 bg-amber-950/40 px-3 py-1.5 text-xs font-medium text-amber-200 transition-colors hover:border-amber-600 hover:bg-amber-900/40 disabled:opacity-50"
                           >
                             <Wrench className="h-3.5 w-3.5" strokeWidth={2} />
                             Run patch in chat →
@@ -1067,19 +1067,19 @@ function PatchRow({ g, zebra }: { g: PatchGroup; zebra: boolean }) {
                 ) : (
                   <div className="rounded-lg border border-brand-900/40 bg-gradient-to-br from-brand-950/30 via-neutral-950 to-neutral-950 p-4">
                     <div className="mb-3 flex items-center justify-between">
-                      <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-oxblood-300">
+                      <div className="text-xs font-semibold text-neutral-400">
                         Patch plan · {g.label}
                       </div>
                       <div className="flex items-center gap-3">
                         <button
                           onClick={handleRunInChat}
-                          className="font-mono text-[11px] uppercase tracking-[0.14em] text-amber-300 hover:text-amber-200"
+                          className="text-xs text-amber-300 hover:text-amber-200"
                         >
                           Run patch in chat →
                         </button>
                         <button
                           onClick={() => planRef.current?.start()}
-                          className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-400 hover:text-oxblood-200"
+                          className="text-xs text-neutral-400 hover:text-white"
                         >
                           Regenerate
                         </button>
@@ -1101,7 +1101,7 @@ function PatchRow({ g, zebra }: { g: PatchGroup; zebra: boolean }) {
             )}
             <div className="overflow-x-auto rounded border border-neutral-800/80 bg-neutral-950/60">
               <table className="w-full text-left text-[14px]">
-                <thead className="bg-neutral-900/60 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500">
+                <thead className="bg-neutral-900/60 text-xs text-neutral-500">
                   <tr>
                     <th className="px-4 py-2 font-semibold">CVE</th>
                     <th className="px-4 py-2 font-semibold">ExPRT</th>
@@ -1303,7 +1303,7 @@ function DetailPanel({ v }: { v: Vulnerability }) {
     <div className="space-y-3">
       {cveDesc && (
         <div>
-          <div className="mb-1 text-xs uppercase tracking-wider text-neutral-500">
+          <div className="mb-1 text-xs text-neutral-500">
             CVE description
           </div>
           <div className="text-sm text-neutral-200">{cveDesc}</div>
@@ -1330,7 +1330,7 @@ function DetailPanel({ v }: { v: Vulnerability }) {
       </div>
       {apps.length > 0 && (
         <div>
-          <div className="mb-1 text-xs uppercase tracking-wider text-neutral-500">
+          <div className="mb-1 text-xs text-neutral-500">
             Affected apps
           </div>
           <ul className="space-y-1 text-sm text-neutral-300">
@@ -1350,7 +1350,7 @@ function DetailPanel({ v }: { v: Vulnerability }) {
       )}
       {remediation.length > 0 && (
         <div>
-          <div className="mb-1 text-xs uppercase tracking-wider text-neutral-500">
+          <div className="mb-1 text-xs text-neutral-500">
             Remediation
           </div>
           <ul className="space-y-2">
@@ -1388,7 +1388,7 @@ function DetailPanel({ v }: { v: Vulnerability }) {
                     href={e.link || e.vendor_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-1 inline-flex h-7 items-center gap-1 rounded-md border border-sky-900/60 bg-sky-950/30 px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-sky-300 transition hover:border-sky-700 hover:text-white"
+                    className="mt-1 inline-flex h-7 items-center gap-1 rounded-md border border-sky-900/60 bg-sky-950/30 px-2 text-xs font-medium text-sky-300 transition hover:border-sky-700 hover:text-white"
                   >
                     Vendor advisory
                     <ArrowUpRight className="h-3 w-3" strokeWidth={2} />
@@ -1402,7 +1402,7 @@ function DetailPanel({ v }: { v: Vulnerability }) {
       <VulnActions v={v} />
 
       <details className="mt-1">
-        <summary className="cursor-pointer text-xs uppercase tracking-wider text-neutral-500 hover:text-neutral-300">
+        <summary className="cursor-pointer text-xs text-neutral-500 hover:text-neutral-300">
           Raw vulnerability JSON
         </summary>
         <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded bg-neutral-900 px-3 py-2 font-mono text-xs text-neutral-400">
@@ -1466,7 +1466,7 @@ function Field({ label, value, mono }: { label: string; value?: string; mono?: b
   if (!value) return null;
   return (
     <div>
-      <div className="text-xs uppercase tracking-wider text-neutral-500">{label}</div>
+      <div className="text-xs text-neutral-500">{label}</div>
       <div className={`text-neutral-200 ${mono ? "font-mono break-all text-sm" : "text-sm"}`}>
         {value}
       </div>

@@ -196,8 +196,20 @@ export type TrackRecord = {
   missedThreats: number;
 };
 
+/** Another host or person tied to a subject by the same file, command or user. */
+export type RelatedCampaign = {
+  basis: "file" | "command" | "user";
+  label: string;
+  others: string[];
+  detectionCount: number;
+  /** Chat instruction that traces it across every host. */
+  primer: string;
+};
+
 export type InboxItem = {
   subject: Subject;
+  /** The largest campaign this host is part of. */
+  related?: RelatedCampaign;
   investigation: InvestigationSummary | null;
   /** Open detections that arrived after the latest investigation started. */
   newSince: number;

@@ -1,299 +1,289 @@
 import {
   Activity,
+  Ban,
+  Blocks,
+  Boxes,
   Briefcase,
   Bug,
   Compass,
   DollarSign,
+  DraftingCompass,
+  FileLock2,
   FileText,
+  Fingerprint,
   Gauge,
+  History,
   Inbox,
-  MessageSquare,
   KeyRound,
-  Microscope,
-  ShieldCheck,
+  Lock,
+  MessageSquare,
+  Network,
   Radar,
+  ScrollText,
   Search,
   Server,
   Settings2,
-  Sparkles,
-  Workflow,
   ShieldAlert,
-  ScrollText,
-  UserSearch,
+  ShieldCheck,
+  Sparkles,
   Terminal,
-  ListChecks,
-  Fingerprint,
-  FileLock2,
-  Network,
-  Lock,
-  Boxes,
-  Blocks,
-  DraftingCompass,
-  LayoutDashboard,
-  LayoutGrid,
+  UserSearch,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = {
   href: string;
   label: string;
+  /** Shown as a tooltip and searched by Ctrl+K, so it also carries the names
+   *  people may know the page by. */
   description: string;
   icon: LucideIcon;
 };
 
 export type NavGroup = {
   label: string;
-  /** Group-level icon shown on the collapsed rail; the flyout lists the items. */
+  /** Shown when the menu is collapsed to icons. */
   icon: LucideIcon;
   items: NavItem[];
 };
 
-export const HOME_ITEM: NavItem = {
-  href: "/home",
-  label: "Home",
-  description: "Dashboard — at-a-glance posture with one-click hand-off to the agent.",
-  icon: LayoutDashboard,
-};
-
-/** Pinned above the groups in the rail and the mobile menu. Never
- *  capability-gated: these are always reachable. */
+/** Always at the top of the menu, never capability-gated. */
 export const PINNED_ITEMS: NavItem[] = [
   {
     href: "/inbox",
-    label: "Inbox",
-    description: "Open detections by host or person, with investigations waiting for your decision.",
+    label: "Today",
+    description: "What needs you now: open detections by host or person (inbox, home)",
     icon: Inbox,
   },
-  HOME_ITEM,
   {
     href: "/",
     label: "Chat",
-    description: "Ask the agent anything about your Falcon tenant.",
+    description: "Ask anything about your Falcon tenant",
     icon: MessageSquare,
   },
 ];
 
+// Grouped by what the person is trying to do, most-used first. The order here
+// is the order on screen.
 export const NAV_GROUPS: NavGroup[] = [
   {
-    label: "Triage",
-    icon: ListChecks,
+    label: "Respond",
+    icon: ShieldAlert,
     items: [
       {
         href: "/queue",
-        label: "Queue",
-        description: "Triage queue — open detections ranked for analyst attention.",
-        icon: ListChecks,
-      },
-      {
-        href: "/briefing",
-        label: "Briefing",
-        description: "One-page daily security report — print, webhook, or schedule.",
-        icon: FileText,
-      },
-      {
-        href: "/quarantine",
-        label: "Quarantine",
-        description: "Files held in quarantine — clustered review with release and purge hand-off.",
-        icon: FileLock2,
-      },
-    ],
-  },
-  {
-    label: "Pivot",
-    icon: Microscope,
-    items: [
-      {
-        href: "/investigate",
-        label: "Investigate",
-        description: "Host deep-dive — detections, vulns, RTR snapshot.",
-        icon: Microscope,
-      },
-      {
-        href: "/pivot",
-        label: "Artifact pivot",
-        description:
-          "Hash / IP / domain / URL — cross-source lookup or hash execution lineage.",
-        icon: Search,
-      },
-    ],
-  },
-  {
-    label: "Hunt",
-    icon: Radar,
-    items: [
-      {
-        href: "/intel",
-        label: "Intel",
-        description: "Adversaries with evidence in your tenant.",
-        icon: UserSearch,
-      },
-      {
-        href: "/intel-dossier",
-        label: "Dossier",
-        description: "Full finished-intel dossier on an actor, campaign, or keyword.",
-        icon: ScrollText,
-      },
-      {
-        href: "/ngsiem",
-        label: "NGSIEM",
-        description: "Natural-language → CQL with curated playbooks.",
-        icon: Terminal,
-      },
-      {
-        href: "/recon",
-        label: "Recon",
-        description:
-          "Domain / email exposure across breaches, dark web, paste sites, Telegram.",
-        icon: Radar,
-      },
-      {
-        href: "/correlation",
-        label: "Correlation rules",
-        description: "NGSIEM correlation-rule health — coverage gaps, stale and inactive rules.",
-        icon: Network,
-      },
-      {
-        href: "/malquery",
-        label: "MalQuery",
-        description: "Hash lineage across CrowdStrike's malware research corpus.",
-        icon: Fingerprint,
-      },
-      {
-        href: "/shadow-ai",
-        label: "AI",
-        description:
-          "AI oversight — unsanctioned tooling and SaaS egress, plus AI-agent activity in the tenant.",
-        icon: Sparkles,
-      },
-    ],
-  },
-  {
-    label: "Posture",
-    icon: ShieldCheck,
-    items: [
-      {
-        href: "/identity",
-        label: "Identity",
-        description: "Risky identities, active IDP detections, sensor posture.",
-        icon: KeyRound,
-      },
-      {
-        href: "/prevention",
-        label: "Prevention",
-        description:
-          "Prevention policy posture — what's blocking vs detect-only across every platform.",
-        icon: ShieldCheck,
-      },
-      {
-        href: "/workflows",
-        label: "Workflows",
-        description: "Fusion SOAR posture — definitions, executions, failure flags.",
-        icon: Workflow,
-      },
-      {
-        href: "/discover",
-        label: "Discover",
-        description: "Asset, application, and account inventory — coverage gaps and privileged-account review.",
-        icon: Boxes,
-      },
-      {
-        href: "/data-protection",
-        label: "Data Protection",
-        description: "Data-loss posture — what's enforcing vs monitoring, and which patterns fire.",
-        icon: Lock,
-      },
-    ],
-  },
-  {
-    label: "Dashboards",
-    icon: LayoutGrid,
-    items: [
-      {
-        href: "/detections",
         label: "Detections",
-        description: "Recent endpoint detections (raw feed).",
+        description: "Every open detection, by priority or newest first (triage queue)",
         icon: ShieldAlert,
       },
       {
         href: "/hosts",
         label: "Hosts",
-        description: "All managed hosts in your tenant.",
+        description: "Find a host, see which are at risk or isolated, start a response",
         icon: Server,
-      },
-      {
-        href: "/vulnerabilities",
-        label: "Vulnerabilities",
-        description: "Open CVEs by severity and host.",
-        icon: Bug,
       },
       {
         href: "/cases",
         label: "Cases",
-        description: "Filed investigations with attached alert and event evidence.",
+        description: "Filed cases with their alert and event evidence",
         icon: Briefcase,
+      },
+      {
+        href: "/quarantine",
+        label: "Quarantined files",
+        description: "Files Falcon is holding, to release or delete",
+        icon: FileLock2,
+      },
+      {
+        href: "/ir-runs",
+        label: "Response history",
+        description: "Record of every incident response run from here (IR runs)",
+        icon: History,
       },
     ],
   },
   {
-    label: "System",
-    icon: Settings2,
+    label: "Look up",
+    icon: Search,
     items: [
       {
-        href: "/getting-started",
-        label: "Getting started",
-        description: "Post-registration activation checklist — what's set up, what still needs configuring.",
-        icon: Compass,
+        href: "/investigate",
+        label: "Host report",
+        description: "Detections, vulnerabilities and live state for one host (investigate)",
+        icon: FileText,
       },
       {
-        href: "/ir-runs",
-        label: "IR runs",
-        description: "Audit trail of incident-response engagements run from this console.",
-        icon: ShieldAlert,
+        href: "/pivot",
+        label: "Indicator",
+        description: "Look up a hash, IP, domain or URL everywhere (artifact pivot)",
+        icon: Search,
+      },
+      {
+        href: "/ngsiem",
+        label: "Log search",
+        description: "Search NGSIEM logs in plain English, or run a ready-made hunt (CQL)",
+        icon: Terminal,
+      },
+      {
+        href: "/malquery",
+        label: "MalQuery",
+        description: "Find related files in CrowdStrike's malware collection",
+        icon: Fingerprint,
+      },
+    ],
+  },
+  {
+    label: "Threats",
+    icon: Radar,
+    items: [
+      {
+        href: "/vulnerabilities",
+        label: "Vulnerabilities",
+        description: "Open CVEs, what's being exploited, and what to patch first",
+        icon: Bug,
+      },
+      {
+        href: "/intel",
+        label: "Adversaries",
+        description: "Threat actors with evidence in your tenant (intel)",
+        icon: UserSearch,
+      },
+      {
+        href: "/intel-dossier",
+        label: "Threat report",
+        description: "Everything known about an actor, campaign or keyword (dossier)",
+        icon: ScrollText,
+      },
+      {
+        href: "/recon",
+        label: "Leaked data",
+        description: "Your domains and emails in breaches, dark web and paste sites (recon)",
+        icon: Radar,
+      },
+      {
+        href: "/shadow-ai",
+        label: "AI use",
+        description: "Unapproved AI tools and AI agent activity (shadow AI)",
+        icon: Sparkles,
+      },
+    ],
+  },
+  {
+    label: "Protection",
+    icon: ShieldCheck,
+    items: [
+      {
+        href: "/prevention",
+        label: "Prevention policies",
+        description: "Which policies block, and which only detect",
+        icon: Ban,
+      },
+      {
+        href: "/identity",
+        label: "Identity",
+        description: "Risky accounts and identity detections",
+        icon: KeyRound,
+      },
+      {
+        href: "/discover",
+        label: "Assets",
+        description: "Devices, apps and accounts, including unmanaged ones (discover)",
+        icon: Boxes,
+      },
+      {
+        href: "/data-protection",
+        label: "Data protection",
+        description: "Data-loss policies: what's enforced and what's firing (DLP)",
+        icon: Lock,
+      },
+      {
+        href: "/correlation",
+        label: "Correlation rules",
+        description: "Detection rules that are stale, inactive or missing",
+        icon: Network,
+      },
+      {
+        href: "/workflows",
+        label: "Workflows",
+        description: "Fusion SOAR automations and their failures",
+        icon: Workflow,
+      },
+    ],
+  },
+  {
+    label: "Reports",
+    icon: Gauge,
+    items: [
+      {
+        href: "/briefing",
+        label: "Daily briefing",
+        description: "One-page security report to print or send",
+        icon: FileText,
       },
       {
         href: "/scorecard",
         label: "Scorecard",
-        description:
-          "What this console has accomplished for this tenant — engagements, reviewed actions, and posture movement.",
+        description: "What's been done from here, and how your posture moved",
         icon: Gauge,
       },
       {
         href: "/cost",
         label: "Cost",
-        description: "Token spend and projected monthly cost.",
+        description: "Claude spend so far and projected for the month",
         icon: DollarSign,
-      },
-      {
-        href: "/config",
-        label: "Config",
-        description: "Connections, credentials, and recent changes.",
-        icon: Settings2,
-      },
-      {
-        href: "/status",
-        label: "Status",
-        description: "Health and version info.",
-        icon: Activity,
       },
     ],
   },
   {
-    label: "Reference",
-    icon: Blocks,
+    label: "Settings",
+    icon: Settings2,
     items: [
+      {
+        href: "/config",
+        label: "Settings",
+        description: "Connections, credentials and recent changes (config)",
+        icon: Settings2,
+      },
+      {
+        href: "/getting-started",
+        label: "Setup checklist",
+        description: "What's set up and what's left (getting started)",
+        icon: Compass,
+      },
+      {
+        href: "/status",
+        label: "Status",
+        description: "Connection health and versions",
+        icon: Activity,
+      },
       {
         href: "/agent-toolbox",
         label: "Agent toolbox",
-        description: "Every Falcon tool the agent can compose — read-only or human-approved.",
+        description: "Every Falcon tool the agent can use",
         icon: Blocks,
       },
       {
         href: "/blueprint",
         label: "Blueprint",
-        description: "How to build an agentic SOC on eyas-mcp & Claude.",
+        description: "How to build an agentic SOC on eyas-mcp and Claude",
         icon: DraftingCompass,
       },
     ],
   },
 ];
 
+/** Pages that belong to a menu entry without starting with its address. */
+const ALSO: Record<string, string[]> = {
+  "/inbox": ["/investigations/"],
+  "/queue": ["/detections"],
+};
+
+export function isNavActive(href: string, pathname: string): boolean {
+  if (href === "/") return pathname === "/";
+  return (
+    pathname === href ||
+    pathname.startsWith(`${href}/`) ||
+    (ALSO[href]?.some((p) => pathname.startsWith(p)) ?? false)
+  );
+}

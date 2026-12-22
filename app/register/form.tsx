@@ -16,13 +16,13 @@ type Mode = "apiKey" | "authToken";
 
 const inputClass =
   "mt-1 block w-full rounded-md border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 outline-none focus:border-neutral-600";
-const labelClass = "block text-xs font-medium uppercase tracking-wider text-neutral-400";
+const labelClass = "block text-xs font-medium text-neutral-400";
 const hintClass = "mt-1 text-xs text-neutral-500";
 
 function SourceBadge({ source }: { source: ConfigStatus["anthropic"]["baseURL"]["source"] }) {
   if (source === "config") {
     return (
-      <span className="ml-2 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-emerald-300">
+      <span className="ml-2 rounded bg-emerald-500/10 px-1.5 py-0.5 text-xs text-emerald-300">
         saved
       </span>
     );
@@ -149,7 +149,7 @@ export function RegisterForm({
         <button
           type="button"
           onClick={() => setStep(1)}
-          className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white"
+          className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white"
         >
           ← Back
         </button>
@@ -325,7 +325,7 @@ export function RegisterForm({
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className="space-y-3 rounded-md border border-neutral-800 bg-neutral-950/40 p-4">
-      <legend className="px-1 text-xs font-semibold uppercase tracking-wider text-neutral-300">{title}</legend>
+      <legend className="px-1 text-xs font-semibold text-neutral-300">{title}</legend>
       {children}
     </fieldset>
   );

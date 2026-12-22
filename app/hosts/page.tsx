@@ -24,7 +24,7 @@ export default function HostsPage() {
                 Hosts
               </h1>
             </div>
-            <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-neutral-400">
+            <span className="text-[13px] text-neutral-400">
               search · act · browse
             </span>
           </div>

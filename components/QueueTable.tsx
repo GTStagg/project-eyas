@@ -102,7 +102,7 @@ function AdversaryChip({
       href={buildPrimerHref(primer)}
       onClick={(e) => e.stopPropagation()}
       title={`Falcon-native attribution: ${adversary.name ?? adversary.id}. Click to ask about this adversary's tenant activity.`}
-      className="rounded border border-brand-700/60 bg-brand-900/30 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-oxblood-200 transition hover:border-brand-600 hover:bg-brand-900/50 hover:text-oxblood-100"
+      className="rounded border border-neutral-800 bg-transparent px-1.5 py-0.5 text-xs text-neutral-200 transition hover:border-neutral-600 hover:bg-neutral-900 hover:text-white"
     >
       {adversary.name ?? `adv ${adversary.id}`}
     </Link>
@@ -353,17 +353,17 @@ function Section({
           <div>
             <div className="text-sm font-semibold text-white">
               {title}{" "}
-              <span className="ml-1 font-mono text-[12px] uppercase tracking-[0.12em] text-neutral-500">
+              <span className="ml-1 text-[13px] text-neutral-500">
                 {count}
               </span>
             </div>
             <div className="text-xs text-neutral-500">{subtitle}</div>
           </div>
         </div>
-        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-600 group-open:hidden">
+        <span className="text-xs text-neutral-600 group-open:hidden">
           expand
         </span>
-        <span className="hidden font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-600 group-open:inline">
+        <span className="hidden text-xs text-neutral-600 group-open:inline">
           collapse
         </span>
       </summary>
@@ -447,21 +447,21 @@ function HostGroup({
                 strokeWidth={2}
               />
               <span
-                className={`rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] ${sevTone}`}
+                className={`rounded px-1.5 py-0.5 text-xs ${sevTone}`}
               >
                 {maxSev}
               </span>
-              <span className="rounded border border-oxblood-700 bg-oxblood-950/40 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-oxblood-300">
+              <span className="rounded border border-oxblood-700 bg-oxblood-950/40 px-1.5 py-0.5 text-xs text-oxblood-300">
                 {rows.length} detections
               </span>
-              <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500">
+              <span className="text-xs text-neutral-500">
                 top score {lead.score.toFixed(0)}
               </span>
               <span className="font-mono text-[11px] tabular-nums text-neutral-500">
                 {relativeAge(newestAge)}–{relativeAge(oldestAge)} ago
               </span>
               {containedCount > 0 && (
-                <span className="rounded border border-teal-800 bg-teal-950/60 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-teal-200">
+                <span className="rounded border border-teal-800 bg-teal-950/60 px-1.5 py-0.5 text-xs text-teal-200">
                   {containedCount === rows.length
                     ? "contained"
                     : `${containedCount}/${rows.length} contained`}
@@ -484,7 +484,7 @@ function HostGroup({
             <Link
               href={`/investigate?host=${encodeURIComponent(host)}`}
               onClick={stop}
-              className="flex h-8 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white"
+              className="flex h-8 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white"
             >
               <Search className="h-3 w-3" strokeWidth={1.75} />
               Investigate
@@ -494,7 +494,7 @@ function HostGroup({
                 stop(e);
                 void handoff(triage)();
               }}
-              className="flex h-8 items-center gap-1 rounded-md border border-brand-900/60 bg-brand-950/40 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-oxblood-200 transition hover:bg-brand-900/40 hover:text-white"
+              className="flex h-8 items-center gap-1 rounded-md border border-neutral-800 bg-transparent px-2.5 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 hover:text-white"
             >
               <MessageSquare className="h-3 w-3" strokeWidth={1.75} />
               Triage host
@@ -519,7 +519,7 @@ function HostGroup({
               className="flex flex-wrap items-center gap-2 text-[12px]"
             >
               <span
-                className={`rounded px-1 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] ${SEV_TONE[sev] ?? SEV_TONE.Informational}`}
+                className={`rounded px-1 py-0.5 text-xs ${SEV_TONE[sev] ?? SEV_TONE.Informational}`}
               >
                 {sev}
               </span>
@@ -528,7 +528,7 @@ function HostGroup({
                 {tac} · {relativeAge(r.age_hours)} ago
               </span>
               {r.contained && (
-                <span className="rounded border border-teal-800 bg-teal-950/60 px-1 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-teal-200">
+                <span className="rounded border border-teal-800 bg-teal-950/60 px-1 py-0.5 text-xs text-teal-200">
                   contained
                 </span>
               )}
@@ -564,23 +564,23 @@ function Row({ r, irEnabled }: { r: QueueRow; irEnabled: boolean }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] ${sevTone}`}
+            className={`rounded px-1.5 py-0.5 text-xs ${sevTone}`}
           >
             {sev}
           </span>
           {r.source === "idp" && (
-            <span className="rounded border border-teal-800 bg-teal-950/60 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-teal-200">
+            <span className="rounded border border-teal-800 bg-teal-950/60 px-1.5 py-0.5 text-xs text-teal-200">
               identity
             </span>
           )}
-          <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500">
+          <span className="text-xs text-neutral-500">
             score {r.score.toFixed(0)}
           </span>
           <span className="font-mono text-[11px] tabular-nums text-neutral-500">
             {relativeAge(r.age_hours)} ago
           </span>
           {r.contained && (
-            <span className="rounded border border-teal-800 bg-teal-950/60 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-teal-200">
+            <span className="rounded border border-teal-800 bg-teal-950/60 px-1.5 py-0.5 text-xs text-teal-200">
               contained
             </span>
           )}
@@ -589,7 +589,7 @@ function Row({ r, irEnabled }: { r: QueueRow; irEnabled: boolean }) {
           )}
           {r.adversary && <AdversaryChip adversary={r.adversary} />}
           {r.status && (
-            <span className="rounded border border-neutral-800 bg-neutral-900/60 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-400">
+            <span className="rounded border border-neutral-800 bg-neutral-900/60 px-1.5 py-0.5 text-xs text-neutral-400">
               {r.status}
             </span>
           )}
@@ -628,7 +628,7 @@ function Row({ r, irEnabled }: { r: QueueRow; irEnabled: boolean }) {
         {r.source === "epp" && host !== "—" && (
           <Link
             href={`/investigate?host=${encodeURIComponent(host)}`}
-            className="flex h-8 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white"
+            className="flex h-8 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white"
           >
             <Search className="h-3 w-3" strokeWidth={1.75} />
             Investigate
@@ -636,7 +636,7 @@ function Row({ r, irEnabled }: { r: QueueRow; irEnabled: boolean }) {
         )}
         <button
           onClick={handoff(triage)}
-          className="flex h-8 items-center gap-1 rounded-md border border-brand-900/60 bg-brand-950/40 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-oxblood-200 transition hover:bg-brand-900/40 hover:text-white"
+          className="flex h-8 items-center gap-1 rounded-md border border-neutral-800 bg-transparent px-2.5 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 hover:text-white"
         >
           <MessageSquare className="h-3 w-3" strokeWidth={1.75} />
           Triage

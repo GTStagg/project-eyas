@@ -95,7 +95,7 @@ function AdversaryChip({
       href={buildPrimerHref(primer)}
       onClick={(e) => e.stopPropagation()}
       title={`Falcon-native attribution: ${adversary.name ?? adversary.id}. Click to ask about this adversary's tenant activity.`}
-      className="ml-2 inline-flex items-center rounded border border-brand-700/60 bg-brand-900/30 px-1.5 py-0.5 align-middle font-mono text-[10px] uppercase tracking-[0.08em] text-oxblood-200 transition hover:border-brand-600 hover:bg-brand-900/50 hover:text-oxblood-100"
+      className="ml-2 inline-flex items-center rounded border border-neutral-800 bg-transparent px-1.5 py-0.5 align-middle text-xs text-neutral-200 transition hover:border-neutral-600 hover:bg-neutral-900 hover:text-white"
     >
       {adversary.name ?? `adv ${adversary.id}`}
     </Link>
@@ -156,7 +156,7 @@ export default function DetectionsTable({ items }: { items: Detection[] }) {
   return (
     <div className="mt-6 overflow-x-auto rounded-md border border-neutral-800 bg-neutral-950/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]">
       <table className="w-full min-w-[720px] text-left text-[15px]">
-        <thead className="sticky top-0 z-10 bg-gradient-to-b from-neutral-900 to-neutral-950 font-mono text-[12px] uppercase tracking-[0.14em] text-neutral-400 backdrop-blur">
+        <thead className="sticky top-0 z-10 bg-gradient-to-b from-neutral-900 to-neutral-950 text-[13px] text-neutral-400 backdrop-blur">
           <tr className="border-b border-brand-900/40">
             <th className="px-4 py-3 font-semibold">Time</th>
             <th className="px-4 py-3 font-semibold">Sev</th>
@@ -239,7 +239,7 @@ function Row({ d, zebra }: { d: Detection; zebra: boolean }) {
             href={buildPrimerHref(triagePrimer(d))}
             onClick={(e) => e.stopPropagation()}
             title="Hand this detection off to chat as a decision-doc triage."
-            className="inline-flex items-center gap-1 rounded-md border border-brand-700/60 bg-brand-900/30 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-oxblood-200 transition hover:border-brand-600 hover:bg-brand-900/50 hover:text-oxblood-100"
+            className="inline-flex items-center gap-1 rounded-md border border-neutral-800 bg-transparent px-2 py-0.5 text-xs font-medium text-neutral-200 transition hover:border-neutral-600 hover:bg-neutral-900 hover:text-white"
           >
             <ListChecks className="h-3 w-3" strokeWidth={2} />
             Triage
@@ -262,7 +262,7 @@ function DetailPanel({ d }: { d: Detection }) {
     <div className="space-y-3">
       {d.description && (
         <div>
-          <div className="mb-1 text-xs uppercase tracking-wider text-neutral-500">
+          <div className="mb-1 text-xs text-neutral-500">
             Description
           </div>
           <div className="text-sm text-neutral-200">{d.description}</div>
@@ -294,7 +294,7 @@ function DetailPanel({ d }: { d: Detection }) {
       )}
       {d.cmdline && (
         <div>
-          <div className="mb-1 text-xs uppercase tracking-wider text-neutral-500">
+          <div className="mb-1 text-xs text-neutral-500">
             Command line
           </div>
           <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded bg-neutral-900 px-3 py-2 font-mono text-xs text-amber-200">
@@ -335,7 +335,7 @@ function DetailPanel({ d }: { d: Detection }) {
             href={d.falcon_host_link}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-sky-900/60 bg-sky-950/30 px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-sky-300 transition hover:border-sky-700 hover:text-white"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-sky-900/60 bg-sky-950/30 px-2 text-xs font-medium text-sky-300 transition hover:border-sky-700 hover:text-white"
           >
             Open in Falcon console
             <ArrowUpRight className="h-3 w-3" strokeWidth={2} />
@@ -344,7 +344,7 @@ function DetailPanel({ d }: { d: Detection }) {
       )}
 
       <details className="mt-1">
-        <summary className="cursor-pointer text-xs uppercase tracking-wider text-neutral-500 hover:text-neutral-300">
+        <summary className="cursor-pointer text-xs text-neutral-500 hover:text-neutral-300">
           Raw detection JSON
         </summary>
         <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded bg-neutral-900 px-3 py-2 font-mono text-xs text-neutral-400">
@@ -409,7 +409,7 @@ function Field({
 }) {
   return (
     <div>
-      <div className="text-xs uppercase tracking-wider text-neutral-500">{label}</div>
+      <div className="text-xs text-neutral-500">{label}</div>
       <div
         className={`text-neutral-200 ${mono ? "font-mono break-all text-sm" : "text-sm"}`}
       >

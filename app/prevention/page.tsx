@@ -117,13 +117,13 @@ export default function PreventionPage() {
 
               {data.platform_counts && Object.keys(data.platform_counts).length > 0 && (
                 <div className="flex flex-wrap items-center gap-2 text-sm text-neutral-400">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500">
+                  <span className="text-xs text-neutral-500">
                     by platform:
                   </span>
                   {Object.entries(data.platform_counts).map(([platform, count]) => (
                     <span
                       key={platform}
-                      className="rounded-sm border border-neutral-800 bg-neutral-950 px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.1em] text-neutral-300"
+                      className="rounded-sm border border-neutral-800 bg-neutral-950 px-2 py-0.5 text-xs text-neutral-300"
                     >
                       {platform} · {count}
                     </span>
@@ -133,7 +133,7 @@ export default function PreventionPage() {
 
               <div className="overflow-hidden rounded-md border border-neutral-800 bg-neutral-950">
                 <table className="w-full text-left">
-                  <thead className="border-b border-neutral-800 bg-neutral-950/80 text-[11px] uppercase tracking-[0.14em] text-neutral-500">
+                  <thead className="border-b border-neutral-800 bg-neutral-950/80 text-xs text-neutral-500">
                     <tr>
                       <th className="px-4 py-2 font-mono">Policy</th>
                       <th className="px-4 py-2 font-mono">Platform</th>
@@ -158,7 +158,7 @@ export default function PreventionPage() {
                         </td>
                         <td className="px-4 py-2.5">
                           {p.flags.length === 0 ? (
-                            <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-emerald-400/80">
+                            <span className="text-xs text-emerald-400/80">
                               ok
                             </span>
                           ) : (
@@ -166,7 +166,7 @@ export default function PreventionPage() {
                               {p.flags.map((f) => (
                                 <span
                                   key={f}
-                                  className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
+                                  className={`rounded border px-1.5 py-0.5 text-xs ${
                                     FLAG_TONE[f] ?? "border-neutral-700 bg-neutral-900 text-neutral-300"
                                   }`}
                                 >
@@ -219,7 +219,7 @@ function SummaryTile({
         : "text-neutral-100";
   return (
     <div className={`rounded-md border ${ring} px-4 py-3`}>
-      <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500">
+      <div className="text-xs text-neutral-500">
         {label}
       </div>
       <div className={`mt-1 text-2xl font-bold tracking-tight ${valueColor}`}>

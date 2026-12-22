@@ -825,3 +825,9 @@ a:focus-visible {
     margin: 0.6in;
   }
 }
+
+/* Desktop menu width. Set on <html> before paint; see components/NavRail.tsx. */
+.nav-open { display: flex; }
+.nav-collapsed { display: none; }
+html[data-nav="collapsed"] .nav-open { display: none; }
+html[data-nav="collapsed"] .nav-collapsed { display: flex; }

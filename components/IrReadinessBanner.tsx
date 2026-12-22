@@ -69,7 +69,7 @@ export default function IrReadinessBanner() {
       </div>
       <Link
         href="/config"
-        className="inline-flex shrink-0 items-center gap-1.5 rounded border border-amber-700 bg-amber-950/60 px-3 py-1 font-mono text-[11px] uppercase tracking-wide text-amber-100 hover:bg-amber-900/60"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded border border-amber-700 bg-amber-950/60 px-3 py-1 text-xs text-amber-100 hover:bg-amber-900/60"
       >
         Set up in /config
         <ArrowRight className="h-3 w-3" strokeWidth={2} />

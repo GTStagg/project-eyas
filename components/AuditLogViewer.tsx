@@ -67,7 +67,7 @@ export default function AuditLogViewer({ initial }: { initial: AuditEntry[] }) {
           <History className="h-5 w-5" strokeWidth={1.75} />
         </div>
         <div className="flex-1">
-          <div className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-400">
+          <div className="text-xs font-semibold text-neutral-400">
             Activity
           </div>
           <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white">
@@ -83,7 +83,7 @@ export default function AuditLogViewer({ initial }: { initial: AuditEntry[] }) {
           type="button"
           onClick={refresh}
           disabled={busy}
-          className="flex h-9 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-3 font-mono text-[12px] uppercase tracking-[0.12em] text-neutral-200 transition-colors hover:border-brand-700/60 hover:bg-neutral-800 hover:text-oxblood-200 disabled:opacity-50"
+          className="flex h-9 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-3 text-[13px] text-neutral-200 transition-colors hover:border-neutral-600 hover:bg-neutral-800 hover:text-white disabled:opacity-50"
         >
           {busy ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />
@@ -102,11 +102,11 @@ export default function AuditLogViewer({ initial }: { initial: AuditEntry[] }) {
         <div className="mt-6 divide-y divide-neutral-800 rounded-md border border-neutral-800">
           {entries.map((e, i) => (
             <div key={`${e.ts}-${i}`} className="flex flex-wrap items-start gap-3 px-4 py-3">
-              <div className="font-mono text-[11px] uppercase tracking-wider text-neutral-500">
+              <div className="text-xs text-neutral-500">
                 <Timestamp iso={e.ts} />
               </div>
               <span
-                className={`rounded border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider ${OP_COLOR[e.op]}`}
+                className={`rounded border px-2 py-0.5 text-xs ${OP_COLOR[e.op]}`}
               >
                 {OP_LABEL[e.op]}
               </span>

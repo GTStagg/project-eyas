@@ -248,7 +248,7 @@ export default function NgsiemClient({ playbooks }: { playbooks: PlaybookSummary
                   href="https://www.byteray.com/cql-hub"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex h-6 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-400 transition hover:border-neutral-700 hover:text-neutral-100"
+                  className="inline-flex h-6 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 text-xs font-medium text-neutral-400 transition hover:border-neutral-700 hover:text-neutral-100"
                 >
                   byteray.com/cql-hub
                   <ArrowUpRight className="h-3 w-3" strokeWidth={2} />
@@ -262,7 +262,7 @@ export default function NgsiemClient({ playbooks }: { playbooks: PlaybookSummary
           {/* Free-form natural-language input — moved to top per feedback. */}
           <section>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-base font-semibold uppercase tracking-widest text-neutral-300">
+              <h2 className="text-base font-semibold text-neutral-300">
                 Ask a question
               </h2>
               <span className="text-xs text-neutral-500">⌘/Ctrl + Enter to run</span>
@@ -287,7 +287,7 @@ export default function NgsiemClient({ playbooks }: { playbooks: PlaybookSummary
                     onClick={saveCurrent}
                     disabled={!input.trim()}
                     title="Save this question for later"
-                    className="flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2.5 font-mono text-[12px] font-semibold uppercase tracking-[0.16em] text-neutral-300 transition-colors hover:border-brand-700/60 hover:bg-neutral-900 hover:text-oxblood-200 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-800 disabled:hover:bg-neutral-950 disabled:hover:text-neutral-300"
+                    className="flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2.5 text-[13px] font-medium text-neutral-300 transition-colors hover:border-neutral-600 hover:bg-neutral-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-800 disabled:hover:bg-neutral-950 disabled:hover:text-neutral-300"
                   >
                     <Bookmark className="h-3.5 w-3.5" strokeWidth={2} />
                     Save
@@ -295,7 +295,7 @@ export default function NgsiemClient({ playbooks }: { playbooks: PlaybookSummary
                   <button
                     onClick={() => runFreeform(input)}
                     disabled={!input.trim()}
-                    className="flex items-center gap-1.5 rounded-md bg-brand-600 px-5 py-2.5 font-mono text-[12px] font-semibold uppercase tracking-[0.16em] text-white shadow-[0_0_24px_-4px_rgba(220,38,38,0.55),inset_0_1px_0_rgba(255,255,255,0.12)] transition-[background-color,box-shadow] duration-150 hover:bg-brand-500 hover:shadow-[0_0_32px_-4px_rgba(239,68,68,0.7),inset_0_1px_0_rgba(255,255,255,0.18)] disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600 disabled:shadow-none"
+                    className="flex items-center gap-1.5 rounded-md bg-brand-600 px-5 py-2.5 text-[13px] font-medium text-white transition-[background-color,box-shadow] duration-150 hover:bg-brand-500 disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600"
                   >
                     Run
                     <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -304,7 +304,7 @@ export default function NgsiemClient({ playbooks }: { playbooks: PlaybookSummary
               </div>
               {savedQuestions.length > 0 ? (
                 <div className="mt-3 border-t border-neutral-900 pt-3">
-                  <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.18em] text-neutral-500">
+                  <div className="mb-2 text-xs text-neutral-500">
                     Saved questions
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -365,11 +365,11 @@ export default function NgsiemClient({ playbooks }: { playbooks: PlaybookSummary
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <Sparkles className="h-5 w-5 text-oxblood-400" />
-                <h2 className="font-mono text-base font-semibold uppercase tracking-[0.18em] text-neutral-100">
+                <h2 className="text-base font-semibold text-neutral-100">
                   Curated playbooks
                 </h2>
               </div>
-              <span className="font-mono text-sm uppercase tracking-[0.12em] tabular-nums text-neutral-400">
+              <span className="text-sm tabular-nums text-neutral-400">
                 {filtersActive
                   ? `${filteredPlaybooks.length} / ${playbooks.length} queries`
                   : `${playbooks.length} queries`}
@@ -403,10 +403,10 @@ export default function NgsiemClient({ playbooks }: { playbooks: PlaybookSummary
                     <button
                       key={o}
                       onClick={() => toggleOsFilter(o)}
-                      className={`border px-3 py-2 font-mono text-[12px] font-semibold uppercase tracking-[0.14em] transition-colors ${
+                      className={`border px-3 py-2 text-[13px] font-medium transition-colors ${
                         on
-                          ? "border-brand-700/70 bg-brand-950/40 text-oxblood-200"
-                          : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:border-brand-800/60 hover:text-oxblood-300"
+                          ? "border-brand-700/70 bg-transparent text-neutral-200"
+                          : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:border-neutral-600 hover:text-white"
                       }`}
                     >
                       {OS_LABEL[o]}
@@ -419,7 +419,7 @@ export default function NgsiemClient({ playbooks }: { playbooks: PlaybookSummary
                       setSearch("");
                       setOsFilter(new Set());
                     }}
-                    className="ml-1 border border-neutral-800 bg-neutral-950 px-3 py-2 font-mono text-[12px] uppercase tracking-[0.14em] text-neutral-400 hover:border-brand-800/60 hover:text-oxblood-300"
+                    className="ml-1 border border-neutral-800 bg-neutral-950 px-3 py-2 text-[13px] text-neutral-400 hover:border-neutral-600 hover:text-white"
                   >
                     Reset
                   </button>
@@ -442,10 +442,10 @@ export default function NgsiemClient({ playbooks }: { playbooks: PlaybookSummary
                     <button
                       key={cat}
                       onClick={() => jumpToCategory(cat)}
-                      className={`group flex items-center gap-1.5 border px-3 py-1.5 font-mono text-[13px] font-semibold uppercase tracking-[0.14em] transition-colors ${
+                      className={`group flex items-center gap-1.5 border px-3 py-1.5 text-[13px] font-medium transition-colors ${
                         isOpen
-                          ? "border-brand-700/70 bg-brand-950/40 text-oxblood-200"
-                          : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:border-brand-800/60 hover:text-oxblood-300"
+                          ? "border-brand-700/70 bg-transparent text-neutral-200"
+                          : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:border-neutral-600 hover:text-white"
                       }`}
                     >
                       {CATEGORY_LABEL[cat]}
@@ -455,7 +455,7 @@ export default function NgsiemClient({ playbooks }: { playbooks: PlaybookSummary
                     </button>
                   );
                 })}
-                <div className="ml-auto flex items-center gap-2 font-mono text-[12px] uppercase tracking-[0.12em] text-neutral-500">
+                <div className="ml-auto flex items-center gap-2 text-[13px] text-neutral-500">
                   <button
                     onClick={expandAll}
                     className="hover:text-oxblood-300"
@@ -482,7 +482,7 @@ export default function NgsiemClient({ playbooks }: { playbooks: PlaybookSummary
                     aria-expanded={isOpen}
                     className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-neutral-900/60"
                   >
-                    <div className="flex items-center gap-2.5 font-mono text-sm font-semibold uppercase tracking-[0.16em] text-oxblood-400">
+                    <div className="flex items-center gap-2.5 text-sm font-semibold text-neutral-400">
                       <span className="h-px w-3 bg-brand-700/70" />
                       {CATEGORY_LABEL[cat]}
                       <span className="font-mono text-[13px] tabular-nums text-neutral-500">
@@ -519,7 +519,7 @@ export default function NgsiemClient({ playbooks }: { playbooks: PlaybookSummary
                                 {pb.os.map((o) => (
                                   <span
                                     key={o}
-                                    className={`border px-1.5 py-0.5 text-[12px] font-medium uppercase tracking-wider ${OS_TONE[o]}`}
+                                    className={`border px-1.5 py-0.5 text-[13px] font-medium ${OS_TONE[o]}`}
                                   >
                                     {OS_LABEL[o]}
                                   </span>

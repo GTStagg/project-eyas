@@ -34,7 +34,7 @@ function scoreTone(score: number): string {
 function Stat({ label, value, emphasis }: { label: string; value: string; emphasis?: boolean }) {
   return (
     <div className="rounded-md border border-neutral-800 bg-neutral-950/60 px-3 py-2.5">
-      <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-500">{label}</div>
+      <div className="text-xs text-neutral-500">{label}</div>
       <div className={`mt-1 font-mono text-xl font-bold tabular-nums ${emphasis ? "text-oxblood-200" : "text-neutral-50"}`}>
         {value}
       </div>
@@ -80,7 +80,7 @@ export default function GuardianActivityCard() {
   return (
     <section className="rounded-lg border border-neutral-800 bg-neutral-950 p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2.5 font-mono text-sm font-semibold uppercase tracking-[0.16em] text-neutral-100">
+        <h2 className="flex items-center gap-2.5 text-sm font-semibold text-neutral-100">
           <Bot className="h-4 w-4 text-brand-400" strokeWidth={1.75} />
           AI agent activity
           <span className="font-normal text-neutral-600">· Guardian // last {summary.window}</span>
@@ -89,7 +89,7 @@ export default function GuardianActivityCard() {
           <button
             type="button"
             onClick={() => setMode((m) => (m === "prompts" ? null : "prompts"))}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
+            className={`inline-flex items-center gap-1.5 rounded-md border px-3.5 py-1.5 text-xs font-medium transition ${
               mode === "prompts"
                 ? "border-brand-600 bg-brand-600 text-white"
                 : "border-neutral-800 bg-neutral-950/60 text-neutral-300 hover:border-brand-700/60 hover:text-oxblood-200"
@@ -101,7 +101,7 @@ export default function GuardianActivityCard() {
           <button
             type="button"
             onClick={() => setMode((m) => (m === "review" ? null : "review"))}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
+            className={`inline-flex items-center gap-1.5 rounded-md border px-3.5 py-1.5 text-xs font-medium transition ${
               mode === "review"
                 ? "border-brand-600 bg-brand-600 text-white"
                 : "border-brand-600 bg-brand-600 text-white hover:bg-brand-500"
@@ -155,7 +155,7 @@ export default function GuardianActivityCard() {
       {/* Product mix */}
       {summary.topProducts.length > 0 ? (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-600">Products</span>
+          <span className="text-xs text-neutral-600">Products</span>
           {summary.topProducts.map((p) => (
             <span
               key={p.name}

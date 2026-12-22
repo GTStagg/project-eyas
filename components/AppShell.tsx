@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Sidebar from "./Sidebar";
-import IconRail from "./IconRail";
+import NavRail from "./NavRail";
 import TopBar from "./TopBar";
 import Footer from "./Footer";
 import ToastProvider from "./ToastProvider";
@@ -32,9 +32,7 @@ export default function AppShell({
             fullBleed ? "h-screen" : "min-h-screen"
           }`}
         >
-          {/* Persistent desktop rail (md+); mobile falls back to the drawer. */}
-          <IconRail />
-          {/* Mobile drawer — opened from the TopBar toggle below md. */}
+          <NavRail />
           <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
           <div className="flex min-w-0 flex-1 flex-col">

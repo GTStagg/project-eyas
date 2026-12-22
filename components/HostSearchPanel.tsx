@@ -57,7 +57,7 @@ export default function HostSearchPanel({
           <Search className="h-5 w-5" strokeWidth={1.75} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-neutral-300">
+          <div className="text-[13px] font-semibold text-neutral-300">
             Find a host
           </div>
           <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white">
@@ -109,7 +109,7 @@ export default function HostSearchPanel({
                     {h.hostname ?? "?"}
                   </span>
                   {h.status && h.status !== "normal" && (
-                    <span className="rounded border border-red-800 bg-red-900/60 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-red-200">
+                    <span className="rounded border border-red-800 bg-red-900/60 px-1.5 py-0.5 text-xs text-red-200">
                       {h.status}
                     </span>
                   )}

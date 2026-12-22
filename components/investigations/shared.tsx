@@ -55,7 +55,4 @@ export async function postJson<T extends object>(url: string, body: unknown = {}
 
 export const isRunning = (i: Pick<InvestigationSummary, "status"> | null) => i?.status === "running";
 
-export const primaryButton =
-  "inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-50";
-export const quietButton =
-  "inline-flex items-center justify-center gap-2 rounded-lg border border-neutral-800 px-3.5 py-2 text-sm font-medium text-neutral-200 transition-colors hover:border-neutral-700 hover:bg-neutral-900 disabled:cursor-not-allowed disabled:opacity-50";
+export { primaryButton, quietButton } from "../ui";

@@ -2,7 +2,7 @@
 
 // Shared capability gate for the primary navigation. Hides nav items whose
 // underlying Falcon scope isn't granted on the active tenant. Extracted from the
-// old Sidebar so the persistent IconRail and the mobile drawer resolve visibility
+// old Sidebar so the desktop menu and the phone drawer resolve visibility
 // from ONE source (they must never disagree).
 //
 // Default is "everything visible": we never hide a real surface before the probe
@@ -47,17 +47,13 @@ export function useNavGating(): { visibleGroups: NavGroup[]; hiddenHrefs: Set<st
     };
   }, []);
 
-  // Items are alphabetized by label within each group (display order only —
-  // group order and the source NAV_GROUPS are untouched). Both the IconRail
-  // flyout and the mobile drawer render from this, so they stay in sync.
-  const visibleGroups = useMemo<NavGroup[]>(() => {
-    const byLabel = (a: { label: string }, b: { label: string }) =>
-      a.label.localeCompare(b.label);
-    return NAV_GROUPS.map((g) => ({
-      ...g,
-      items: g.items.filter((item) => !hiddenHrefs.has(item.href)).sort(byLabel),
-    })).filter((g) => g.items.length > 0);
-  }, [hiddenHrefs]);
+  const visibleGroups = useMemo<NavGroup[]>(
+    () =>
+      NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((item) => !hiddenHrefs.has(item.href)) })).filter(
+        (g) => g.items.length > 0,
+      ),
+    [hiddenHrefs],
+  );
 
   return { visibleGroups, hiddenHrefs };
 }

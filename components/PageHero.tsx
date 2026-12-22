@@ -1,39 +1,29 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import ReticleMark from "./ReticleMark";
 
-// Compact page header, matching the Control Center style: the animated reticle
-// graphic (page icon at center) + a small oxblood brand-cap (eyebrow) + a compact
-// title. Descriptions are intentionally dropped app-wide — the page content is
-// the substance. `subtitle` is still accepted (so the 24 call sites need no edit)
-// but no longer rendered. `right` keeps the optional action slot.
+// Page header: the page's name, one sentence on what it's for, and at most one
+// main action. `eyebrow` is the name and `title` the sentence, which is how the
+// call sites already read.
 export default function PageHero({
-  icon,
   eyebrow,
   title,
   right,
 }: {
-  icon: LucideIcon;
+  /** @deprecated not rendered; the menu carries the icon. */
+  icon?: LucideIcon;
   eyebrow: string;
-  title: ReactNode;
-  /** @deprecated no longer rendered — kept so existing call sites still typecheck. */
+  title?: ReactNode;
+  /** @deprecated not rendered. */
   subtitle?: ReactNode;
   right?: ReactNode;
 }) {
   return (
-    <div className="hero-frame flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
-      <div className="flex items-center gap-4 sm:gap-5">
-        <ReticleMark icon={icon} className="h-14 w-14 sm:h-16 sm:w-16" iconClassName="h-5 w-5 sm:h-6 sm:w-6" />
-        <div className="min-w-0">
-          <div className="text-[13px] font-medium text-neutral-400">
-            {eyebrow}
-          </div>
-          <h1 className="mt-1.5 text-xl font-semibold leading-tight tracking-tight text-neutral-50 sm:text-2xl">
-            {title}
-          </h1>
-        </div>
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        <h1 className="text-3xl font-semibold tracking-tight text-white">{eyebrow}</h1>
+        {title && <p className="mt-1.5 max-w-2xl text-[15px] text-neutral-400">{title}</p>}
       </div>
-      {right ? <div className="shrink-0 self-start sm:self-center">{right}</div> : null}
+      {right ? <div className="shrink-0">{right}</div> : null}
     </div>
   );
 }

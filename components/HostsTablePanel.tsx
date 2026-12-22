@@ -40,7 +40,7 @@ export default function HostsTablePanel() {
       <div className="flex items-center justify-between gap-3 px-6 py-4">
         <div className="flex items-center gap-2.5">
           <Layers className="h-4 w-4 text-neutral-400" strokeWidth={1.75} />
-          <span className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-neutral-300">
+          <span className="text-[13px] font-semibold text-neutral-300">
             Hosts by group
           </span>
           {groups && (
@@ -52,7 +52,7 @@ export default function HostsTablePanel() {
         <button
           onClick={loadGroups}
           disabled={loading}
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
+          className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
         >
           <RefreshCw
             className={`h-3 w-3 ${loading ? "animate-spin" : ""}`}
@@ -141,7 +141,7 @@ function GroupRow({ group }: { group: GroupSummary }) {
             {group.name}
           </span>
           {group.group_type && (
-            <span className="rounded border border-neutral-800 bg-neutral-950 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-400">
+            <span className="rounded border border-neutral-800 bg-neutral-950 px-1.5 py-0.5 text-xs text-neutral-400">
               {group.group_type}
             </span>
           )}

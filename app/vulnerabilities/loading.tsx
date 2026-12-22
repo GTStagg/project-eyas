@@ -16,14 +16,14 @@ export default function Loading() {
                 Open vulnerabilities
               </h1>
             </div>
-            <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-neutral-500">
+            <span className="text-[13px] text-neutral-500">
               compiling fleet posture…
             </span>
           </div>
 
           {/* Status banner — explicit, operator-language, no jargon. */}
           <div className="mt-6 border border-neutral-800 bg-neutral-950 px-5 py-6">
-            <div className="flex items-center gap-3 font-mono text-[12px] uppercase tracking-[0.16em] text-oxblood-300">
+            <div className="flex items-center gap-3 text-[13px] text-neutral-400">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-500 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-500" />

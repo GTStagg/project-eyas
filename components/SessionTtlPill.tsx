@@ -59,7 +59,7 @@ export default function SessionTtlPill({ expiresAt, variant = "row" }: Props) {
   if (variant === "header") {
     return (
       <span
-        className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wide ${color}`}
+        className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs ${color}`}
         title={`Expires ${new Date(expiresAt).toLocaleString()}`}
       >
         <Clock className="h-3 w-3" strokeWidth={2} />
@@ -69,7 +69,7 @@ export default function SessionTtlPill({ expiresAt, variant = "row" }: Props) {
   }
   return (
     <span
-      className={`inline-flex items-center rounded border px-1.5 font-mono text-[10px] uppercase tracking-wide ${color}`}
+      className={`inline-flex items-center rounded border px-1.5 text-xs ${color}`}
       title={`Expires ${new Date(expiresAt).toLocaleString()}`}
     >
       {fmtRemaining(remaining)}

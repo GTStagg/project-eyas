@@ -65,7 +65,7 @@ function StatusPill({ status }: { status: TurnRecord["status"] }) {
   };
   const { label, cls, icon: Icon } = map[status];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-mono uppercase tracking-wide ${cls}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs ${cls}`}>
       <Icon className="h-3 w-3" strokeWidth={2} />
       {label}
     </span>
@@ -82,7 +82,7 @@ function ApprovalChip({ approval }: { approval: ToolCallRecord["approval"] }) {
     timeout: "border-amber-800/60 bg-amber-950/40 text-amber-200",
   };
   return (
-    <span className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide ${map[approval]}`}>
+    <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-xs ${map[approval]}`}>
       {approval}
     </span>
   );
@@ -109,7 +109,7 @@ function ToolCallRow({ call }: { call: ToolCallRecord }) {
       </summary>
       <div className="mt-3 space-y-3">
         <div>
-          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
+          <div className="mb-1 text-xs font-semibold text-neutral-500">
             Input
           </div>
           <pre className="overflow-x-auto rounded bg-neutral-900/60 px-3 py-2 font-mono text-[11px] text-neutral-300">
@@ -118,7 +118,7 @@ function ToolCallRow({ call }: { call: ToolCallRecord }) {
         </div>
         {call.result && (
           <div>
-            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
+            <div className="mb-1 text-xs font-semibold text-neutral-500">
               Result excerpt
             </div>
             <pre className="overflow-x-auto rounded bg-neutral-900/60 px-3 py-2 font-mono text-[11px] text-neutral-300 whitespace-pre-wrap">
@@ -135,7 +135,7 @@ function TurnBlock({ turn }: { turn: TurnRecord }) {
   return (
     <div className="rounded-lg border border-neutral-800 bg-neutral-950/60 p-4">
       <div className="flex flex-wrap items-center gap-3 text-sm text-neutral-200">
-        <span className="font-mono text-xs uppercase tracking-wide text-neutral-500">
+        <span className="text-xs text-neutral-500">
           Turn {turn.turnIndex}
         </span>
         <StatusPill status={turn.status} />
@@ -198,8 +198,8 @@ function RunCard({ record, modelId }: { record: IrRunRecord; modelId: string }) 
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <div className="font-mono text-xs uppercase tracking-wide text-neutral-500">Host</div>
-              <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide ${pill.cls}`}>
+              <div className="text-xs text-neutral-500">Host</div>
+              <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${pill.cls}`}>
                 <pill.icon className="h-3 w-3" strokeWidth={2} />
                 {pill.label}
               </span>
@@ -222,7 +222,7 @@ function RunCard({ record, modelId }: { record: IrRunRecord; modelId: string }) 
           <Stat label="Cost" value={fmtUsd(totalUsd)} hint={`${totalActions} actions`} />
         </div>
         {errors && (
-          <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-red-800/60 bg-red-950/40 px-2 py-0.5 text-[11px] font-mono uppercase tracking-wide text-oxblood-200 sm:self-center">
+          <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-red-800/60 bg-red-950/40 px-2 py-0.5 text-xs text-oxblood-200 sm:self-center">
             <AlertTriangle className="h-3 w-3" strokeWidth={2} />
             errors
           </span>
@@ -241,7 +241,7 @@ function RunCard({ record, modelId }: { record: IrRunRecord; modelId: string }) 
           </div>
           <Link
             href={detailHref}
-            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded border border-brand-800/60 bg-brand-950/40 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wide text-oxblood-200 transition hover:border-brand-700 hover:text-white"
+            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded border border-neutral-800 bg-transparent px-3 py-1.5 text-xs text-neutral-200 transition hover:border-neutral-600 hover:text-white"
           >
             Open replay
             <ArrowUpRight className="h-3 w-3" strokeWidth={2} />
@@ -268,7 +268,7 @@ function RunCard({ record, modelId }: { record: IrRunRecord; modelId: string }) 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div>
-      <div className="text-[11px] font-mono uppercase tracking-wide text-neutral-500">
+      <div className="text-xs text-neutral-500">
         {label}
       </div>
       <div className="text-sm text-neutral-200">{value}</div>
@@ -280,7 +280,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 function Kv({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div>
-      <div className="text-[11px] font-mono uppercase tracking-wide text-neutral-500">
+      <div className="text-xs text-neutral-500">
         {label}
       </div>
       <div className={`text-neutral-300 ${mono ? "font-mono text-xs break-all" : "text-sm"}`}>

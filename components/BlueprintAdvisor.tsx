@@ -130,7 +130,7 @@ export default function BlueprintAdvisor() {
       >
         <label
           htmlFor="blueprint-q"
-          className="block font-mono text-[12px] uppercase tracking-[0.16em] text-neutral-500"
+          className="block text-[13px] text-neutral-500"
         >
           $ ask how to build it
         </label>
@@ -153,7 +153,7 @@ export default function BlueprintAdvisor() {
             <button
               type="button"
               onClick={stop}
-              className="inline-flex h-fit items-center justify-center gap-1.5 rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2.5 font-mono text-[13px] font-semibold uppercase tracking-[0.14em] text-neutral-200 transition-colors hover:border-amber-700 hover:bg-amber-950/40 hover:text-amber-200"
+              className="inline-flex h-fit items-center justify-center gap-1.5 rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-[13px] font-medium text-neutral-200 transition-colors hover:border-amber-700 hover:bg-amber-950/40 hover:text-amber-200"
             >
               <Square className="h-3.5 w-3.5" strokeWidth={2.5} fill="currentColor" />
               Stop
@@ -162,7 +162,7 @@ export default function BlueprintAdvisor() {
             <button
               type="submit"
               disabled={!input.trim()}
-              className="inline-flex h-fit items-center justify-center gap-1.5 rounded-md border border-brand-800/60 bg-brand-950/30 px-4 py-2.5 font-mono text-[13px] font-semibold uppercase tracking-[0.14em] text-oxblood-200 transition-colors hover:border-brand-700 hover:bg-brand-950/60 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-fit items-center justify-center gap-1.5 rounded-md border border-neutral-800 bg-transparent px-4 py-2.5 text-[13px] font-medium text-neutral-200 transition-colors hover:border-neutral-600 hover:bg-neutral-900 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Ask
               <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -175,7 +175,7 @@ export default function BlueprintAdvisor() {
       {/* Seed blueprints */}
       {showEmpty && (
         <div className="space-y-3">
-          <div className="font-mono text-[12px] uppercase tracking-[0.16em] text-neutral-500">
+          <div className="text-[13px] text-neutral-500">
             › blueprints
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -216,7 +216,7 @@ export default function BlueprintAdvisor() {
               ) : (
                 <span className="live-dot" />
               )}
-              <span className="font-mono text-[12px] uppercase tracking-[0.16em] text-neutral-400">
+              <span className="text-[13px] text-neutral-400">
                 blueprint //
               </span>
               <span className="text-[15px] font-medium text-neutral-100">
@@ -252,7 +252,7 @@ export default function BlueprintAdvisor() {
         )}
 
         {done && done.usage && (
-          <div className="font-mono text-[12px] uppercase tracking-[0.12em] tabular-nums text-neutral-500">
+          <div className="text-[13px] tabular-nums text-neutral-500">
             {done.usage.input_tokens?.toLocaleString()} in ·{" "}
             {done.usage.output_tokens?.toLocaleString()} out
           </div>
@@ -261,7 +261,7 @@ export default function BlueprintAdvisor() {
 
       {/* Authoritative sources — link out, never re-host */}
       <div className="space-y-3 border-t border-neutral-900 pt-6">
-        <div className="font-mono text-[12px] uppercase tracking-[0.16em] text-neutral-500">
+        <div className="text-[13px] text-neutral-500">
           › authoritative sources · developer.crowdstrike.com
         </div>
         <p className="max-w-2xl text-sm text-neutral-500">

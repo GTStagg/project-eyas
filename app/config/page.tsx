@@ -32,7 +32,7 @@ export default async function ConfigPage() {
                 <Settings2 className="h-5 w-5" strokeWidth={1.75} />
               </div>
               <div className="flex-1">
-                <div className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-400">
+                <div className="text-xs font-semibold text-neutral-400">
                   Config
                 </div>
                 <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-white">

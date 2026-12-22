@@ -74,7 +74,7 @@ export default function ShadowAiSetupCard() {
   if (loading && !data) {
     return (
       <section className="rounded-lg border border-neutral-800 bg-neutral-950/60 p-5">
-        <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500">
+        <div className="text-xs text-neutral-500">
           Loading prevention adoption status…
         </div>
       </section>
@@ -84,7 +84,7 @@ export default function ShadowAiSetupCard() {
   if (error) {
     return (
       <section className="rounded-lg border border-red-900/60 bg-red-950/30 p-5">
-        <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-red-300">
+        <div className="flex items-center gap-2 text-xs text-red-300">
           <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.75} />
           Setup probe failed
         </div>
@@ -99,7 +99,7 @@ export default function ShadowAiSetupCard() {
   if (!data.configured) {
     return (
       <section className="rounded-lg border border-amber-900/60 bg-amber-950/20 p-5">
-        <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-amber-300">
+        <div className="flex items-center gap-2 text-xs text-amber-300">
           <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.75} />
           Banned host group not configured
         </div>
@@ -123,7 +123,7 @@ export default function ShadowAiSetupCard() {
   if (boundPolicies.length === 0) {
     return (
       <section className="rounded-lg border border-amber-900/60 bg-amber-950/20 p-5">
-        <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-amber-300">
+        <div className="flex items-center gap-2 text-xs text-amber-300">
           <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.75} />
           No prevention policy bound to banned host group
         </div>
@@ -153,7 +153,7 @@ export default function ShadowAiSetupCard() {
             <Shield className="h-4 w-4" strokeWidth={1.75} />
           </div>
           <div>
-            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-orange-300">
+            <div className="text-xs font-semibold text-neutral-400">
               Prevention adoption
             </div>
             <div className="mt-0.5 text-base font-semibold text-white">
@@ -177,7 +177,7 @@ export default function ShadowAiSetupCard() {
         <button
           type="button"
           onClick={() => void refresh()}
-          className="flex h-7 items-center gap-1 rounded border border-neutral-800 bg-neutral-950 px-2 font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-400 transition hover:bg-neutral-900 hover:text-neutral-200"
+          className="flex h-7 items-center gap-1 rounded border border-neutral-800 bg-neutral-950 px-2 text-xs text-neutral-400 transition hover:bg-neutral-900 hover:text-neutral-200"
         >
           <RefreshCw className="h-3 w-3" strokeWidth={1.75} />
           Refresh
@@ -203,7 +203,7 @@ export default function ShadowAiSetupCard() {
                 ),
               )}
               title={`Adopt rule group on ${p.name}. Each rule create is approval-gated by the agent loop.`}
-              className="flex h-8 items-center gap-1.5 rounded-md border border-orange-900/60 bg-orange-950/40 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-orange-200 transition hover:bg-orange-900/40 hover:text-white"
+              className="flex h-8 items-center gap-1.5 rounded-md border border-orange-900/60 bg-orange-950/40 px-2.5 text-xs font-medium text-orange-200 transition hover:bg-orange-900/40 hover:text-white"
             >
               <Shield className="h-3 w-3" strokeWidth={1.75} />
               {rg?.exists ? "Append missing rules" : "Adopt rules"} → {p.name}
@@ -213,7 +213,7 @@ export default function ShadowAiSetupCard() {
             <span
               key={p.id}
               title="The Shadow-AI rule corpus is currently Windows-only. Mac/Linux policies will be supported when the catalog adds non-Windows rules."
-              className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950/60 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-600"
+              className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950/60 px-2.5 text-xs font-semibold text-neutral-600"
             >
               <Shield className="h-3 w-3" strokeWidth={1.75} />
               {p.name} ({p.platform}) — corpus Windows-only

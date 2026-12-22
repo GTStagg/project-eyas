@@ -62,26 +62,26 @@ function MatchCard({ m }: { m: IntelHuntMatch }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] ${VERDICT_TONE[m.verdict]}`}
+              className={`rounded border px-1.5 py-0.5 text-xs ${VERDICT_TONE[m.verdict]}`}
             >
               {VERDICT_LABEL[m.verdict]}
             </span>
-            <span className="rounded border border-neutral-800 bg-neutral-900/60 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-400">
+            <span className="rounded border border-neutral-800 bg-neutral-900/60 px-1.5 py-0.5 text-xs text-neutral-400">
               {m.indicator_type}
             </span>
             {m.malicious_confidence && (
-              <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500">
+              <span className="text-xs text-neutral-500">
                 {m.malicious_confidence}
               </span>
             )}
             {m.detection_hits > 0 && (
-              <span className="rounded border border-red-900 bg-red-950/40 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-oxblood-300">
+              <span className="rounded border border-red-900 bg-red-950/40 px-1.5 py-0.5 text-xs text-oxblood-300">
                 {m.detection_hits} det · {m.detection_hosts.length} host
                 {m.detection_hosts.length === 1 ? "" : "s"}
               </span>
             )}
             {m.on_custom_ioc_list && (
-              <span className="rounded border border-blue-900 bg-blue-950/40 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-blue-300">
+              <span className="rounded border border-blue-900 bg-blue-950/40 px-1.5 py-0.5 text-xs text-blue-300">
                 custom IOC
                 {m.custom_ioc_action ? ` · ${m.custom_ioc_action}` : ""}
               </span>
@@ -128,7 +128,7 @@ function MatchCard({ m }: { m: IntelHuntMatch }) {
                 ? "Hand to chat agent for active-hit investigation (host context, IR scoping)"
                 : "Hand to chat agent for IOC enrichment (Intel context, proactive recommendation)"
             }
-            className="flex h-8 items-center gap-1 rounded-md border border-brand-900/60 bg-brand-950/40 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-oxblood-200 transition hover:bg-brand-900/40 hover:text-white"
+            className="flex h-8 items-center gap-1 rounded-md border border-neutral-800 bg-transparent px-2.5 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 hover:text-white"
           >
             <MessageSquare className="h-3 w-3" strokeWidth={1.75} />
             {m.verdict === "active_in_tenant" ? "Investigate" : "Enrich"}
@@ -177,7 +177,7 @@ export default function IntelHuntPanel() {
   return (
     <section className="rounded-md border border-orange-900/40 bg-gradient-to-br from-neutral-950 via-neutral-950 to-orange-950/15 p-4 shadow-[0_18px_45px_-30px_rgba(251,146,60,0.4)]">
       <div className="mb-2 flex items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-orange-300">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-400">
           <Radar className="h-3.5 w-3.5" strokeWidth={1.75} />
           intel // tenant hunt
           {meta && (
@@ -197,7 +197,7 @@ export default function IntelHuntPanel() {
         <button
           onClick={refresh}
           disabled={loading}
-          className="flex h-7 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
+          className="flex h-7 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
         >
           <RefreshCw
             className={`h-3 w-3 ${loading ? "animate-spin" : ""}`}
@@ -226,7 +226,7 @@ export default function IntelHuntPanel() {
           {meta && meta.covered_by_intel > 0 && (
             <button
               onClick={() => setShowWatchlist(true)}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white"
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white"
             >
               Show {meta.covered_by_intel + meta.watchlist_only} covered/watchlist
               <ArrowRight className="h-3 w-3" strokeWidth={2} />
@@ -247,7 +247,7 @@ export default function IntelHuntPanel() {
         <div className="mt-3">
           <button
             onClick={() => setShowWatchlist((s) => !s)}
-            className="font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500 hover:text-oxblood-300"
+            className="text-xs text-neutral-500 hover:text-white"
           >
             {showWatchlist ? "hide" : "show"} watchlist tiers (
             {meta.covered_by_intel + meta.watchlist_only})

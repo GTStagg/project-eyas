@@ -33,7 +33,7 @@ export default function CopyShareLink({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 rounded border border-neutral-800 bg-neutral-950 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wide text-neutral-300 transition hover:border-neutral-700 hover:text-white"
+      className="inline-flex items-center gap-1.5 rounded border border-neutral-800 bg-neutral-950 px-3 py-1.5 text-xs text-neutral-300 transition hover:border-neutral-700 hover:text-white"
       aria-label={label}
     >
       {copied ? (
