@@ -2,7 +2,31 @@
 
 ## Unreleased
 
+### Added
+- **Inbox (`/inbox`), now the page you land on after signing in.** Open detections are
+  grouped by the host or person they belong to, and sorted into what needs your decision,
+  what is being investigated, what hasn't been looked at, and what you've decided.
+- **Investigations.** One click starts a read-only investigation that keeps going if you
+  leave the page, and is saved for good. It proposes a verdict, says what would change it
+  and what it saw but couldn't explain, and quotes what Falcon returned for each finding. Eyas checks every quote against the
+  stored result, flags the ones it can't find, and lowers a verdict that has no matching
+  evidence to inconclusive. Nothing starts on its own.
+- **Plan approval.** An investigation can propose containing the host and recording the
+  verdict on its detections. Eyas fills in the targets itself, shows what each step
+  affects and how to undo it, and runs exactly the steps you approve, once. Each step is
+  read back from Falcon, and the plan stops if one doesn't complete.
+- **Precedent and track record.** Your decisions on matching command lines and files show
+  up on later investigations, and the inbox shows how often you agreed with the proposal.
+- **Command palette.** Ctrl+K (Cmd+K) finds pages and investigations, looks up hosts and
+  indicators, and hands questions to the agent.
+
 ### Changed
+- **Claude Opus 5.6 and Claude Sonnet 5.6** get the same handling as the 5.5 models: a
+  declined request is retried on the model Anthropic recommends, and costs use their
+  listed prices. The defaults haven't changed.
+- **Calmer look on every page.** Neutral surfaces, plain page titles and a search bar in
+  the header. Red is mostly kept for things that need attention. Chat moved from the
+  Triage menu to the top of the navigation, next to Inbox and Home.
 - **MCP server pinned to eyas-mcp 0.24.0 (2786d28).** Four new read-only tools: assessed
   container images, compliance frameworks, compliance controls and compliance posture
   scores. Nothing was renamed or removed and no write tools were added. The scope

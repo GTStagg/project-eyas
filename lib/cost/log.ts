@@ -21,7 +21,8 @@ export type Surface =
   | "incident-report"
   | "blueprint"
   | "intel-dossier"
-  | "investigate:fingerprint" | "investigate:threats" | "investigate:posture";
+  | "investigate:fingerprint" | "investigate:threats" | "investigate:posture"
+  | "investigation";
 
 export type CostLogEntry = {
   ts: string;

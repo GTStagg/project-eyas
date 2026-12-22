@@ -6,6 +6,7 @@ import {
   DollarSign,
   FileText,
   Gauge,
+  Inbox,
   MessageSquare,
   KeyRound,
   Microscope,
@@ -47,14 +48,30 @@ export type NavGroup = {
   items: NavItem[];
 };
 
-/** Pinned top-of-rail entry. Not part of a group and never capability-gated —
- *  the dashboard is always reachable. */
 export const HOME_ITEM: NavItem = {
   href: "/home",
   label: "Home",
   description: "Dashboard — at-a-glance posture with one-click hand-off to the agent.",
   icon: LayoutDashboard,
 };
+
+/** Pinned above the groups in the rail and the mobile menu. Never
+ *  capability-gated: these are always reachable. */
+export const PINNED_ITEMS: NavItem[] = [
+  {
+    href: "/inbox",
+    label: "Inbox",
+    description: "Open detections by host or person, with investigations waiting for your decision.",
+    icon: Inbox,
+  },
+  HOME_ITEM,
+  {
+    href: "/",
+    label: "Chat",
+    description: "Ask the agent anything about your Falcon tenant.",
+    icon: MessageSquare,
+  },
+];
 
 export const NAV_GROUPS: NavGroup[] = [
   {
@@ -66,12 +83,6 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Queue",
         description: "Triage queue — open detections ranked for analyst attention.",
         icon: ListChecks,
-      },
-      {
-        href: "/",
-        label: "Chat",
-        description: "Free-form agentic chat with full Falcon tool access.",
-        icon: MessageSquare,
       },
       {
         href: "/briefing",

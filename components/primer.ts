@@ -100,6 +100,17 @@ const MATCHERS: Matcher[] = [
     }),
   },
   {
+    // "Continue in chat" on an investigation. The host form carries an AID.
+    test: /^Continue the investigation of (?:host )?`([^`\n]+)`/,
+    build: (m) => ({
+      kind: "triage",
+      title: `Continue the investigation of ${m[1]}`,
+      subtitle: m[1],
+      description:
+        "Picks up the same detections in chat, where you can ask questions and take further steps. Changes still wait for your approval.",
+    }),
+  },
+  {
     test: /^Triage detection\b/,
     build: (_m, raw) => {
       const host = raw.match(/ on host `([^`]+)`/);

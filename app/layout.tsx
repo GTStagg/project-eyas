@@ -40,8 +40,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen bg-neutral-950 text-neutral-100 antialiased">
         <div className="atmosphere" aria-hidden="true" />
-        <div className="dot-grid" aria-hidden="true" />
-        <div className="grain" aria-hidden="true" />
         {children}
       </body>
     </html>

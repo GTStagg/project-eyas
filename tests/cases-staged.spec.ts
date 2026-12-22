@@ -44,7 +44,7 @@ test("cases: page renders cleanly and matches scope state", async ({ page }) => 
 
   // AppShell TopBar — same assertion the smoke uses.
   await expect(
-    page.getByRole("button", { name: /open menu|close menu/i }),
+    page.getByRole("button", { name: "Search or ask" }),
     "/cases should render the AppShell TopBar",
   ).toBeVisible({ timeout: 10_000 });
 

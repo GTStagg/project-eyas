@@ -7,6 +7,7 @@ import TopBar from "./TopBar";
 import Footer from "./Footer";
 import ToastProvider from "./ToastProvider";
 import ChatDockProvider from "./ChatDock";
+import CommandPaletteProvider from "./CommandPalette";
 
 export default function AppShell({
   title,
@@ -25,6 +26,7 @@ export default function AppShell({
   return (
     <ToastProvider>
       <ChatDockProvider>
+        <CommandPaletteProvider>
         <div
           className={`flex bg-neutral-950 text-neutral-100 ${
             fullBleed ? "h-screen" : "min-h-screen"
@@ -46,6 +48,7 @@ export default function AppShell({
             {!fullBleed && <Footer />}
           </div>
         </div>
+        </CommandPaletteProvider>
       </ChatDockProvider>
     </ToastProvider>
   );

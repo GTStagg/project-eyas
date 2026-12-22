@@ -52,6 +52,31 @@ that Falcon data off the model provider. Configuring a corporate gateway
 changes which endpoint receives model traffic. Retention and residency then
 depend on that gateway and its upstream provider, not on Eyas.
 
+## Plan approval (investigations)
+
+An investigation (`lib/investigations/`) can propose a plan, which is approved as
+a whole instead of one tool call at a time. It is a second approval path, so it is
+deliberately narrow:
+
+- **Closed set.** A plan can only contain a host or update the status and verdict
+  tag of detections (`PLAN_TOOLS` in `plan.ts`). Both tools are also in
+  `REQUIRES_APPROVAL`, and a step is refused if its tool isn't gated or isn't
+  visible to the agent.
+- **The model never supplies targets or arguments.** It names a kind of action and a
+  reason. Eyas fills in the device id and detection ids from data it read itself,
+  so text planted in a command line can't redirect a write.
+- **Bound to what was shown.** Approval carries a SHA-256 over the investigation,
+  the tenant, and every step's tool and arguments. A plan is claimed atomically,
+  once, and expires after 24 hours.
+- **No model during execution.** Stored steps run in order. Before each write Eyas
+  re-reads the current state, refuses to overwrite someone else's verdict, and
+  checks that the tenant hasn't changed. It stops at the first step that fails or
+  whose outcome is unclear, and reads each write back.
+- **Read-only runs.** Investigations use `runSubAgent`, which never sees gated
+  tools, with a short allowlist and no live-response sessions.
+- **Record.** Evidence and events are append-only in `data/eyas.db`. Tool results
+  are stored in plain text there, like chat history, so treat backups accordingly.
+
 ## Per-tool approval gating
 
 Every write-shape MCP tool (host containment, RTR cleanup, host-group

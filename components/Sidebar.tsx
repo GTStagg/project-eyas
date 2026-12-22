@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { LogOut } from "lucide-react";
+import { PINNED_ITEMS } from "@/lib/nav";
 import { useNavGating } from "@/lib/hooks/useNavGating";
 import BrandMark from "./BrandMark";
 import Wordmark from "./Wordmark";
@@ -51,8 +52,8 @@ export default function Sidebar({
       {/* Drawer — mobile only; desktop uses the persistent IconRail. */}
       <aside
         aria-label="Navigation menu"
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-neutral-800 bg-gradient-to-b from-neutral-950 to-neutral-900 shadow-2xl shadow-black/40 transition-transform duration-300 ease-out md:hidden ${
-          open ? "translate-x-0" : "-translate-x-full"
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-neutral-800 bg-gradient-to-b from-neutral-950 to-neutral-900 transition-transform duration-300 ease-out md:hidden ${
+          open ? "translate-x-0 shadow-2xl shadow-black/40" : "-translate-x-full"
         }`}
       >
         <div className="relative border-b border-neutral-800/80 px-5 py-4">
@@ -67,7 +68,7 @@ export default function Sidebar({
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4">
-          {visibleGroups.map((group) => (
+          {[{ label: "Start", items: PINNED_ITEMS }, ...visibleGroups].map((group) => (
             <div key={group.label} className="mb-5 last:mb-0">
               <div className="mb-1.5 flex items-center gap-2 px-3 font-mono text-[12px] font-semibold uppercase tracking-[0.16em] text-neutral-400">
                 <span className="h-px w-2 bg-neutral-700" />

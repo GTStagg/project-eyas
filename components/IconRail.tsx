@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { HOME_ITEM } from "@/lib/nav";
+import { PINNED_ITEMS } from "@/lib/nav";
 import { useNavGating } from "@/lib/hooks/useNavGating";
 import BrandMark from "./BrandMark";
 
@@ -23,18 +23,18 @@ export default function IconRail() {
   const { visibleGroups } = useNavGating();
 
   const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
-
-  const homeActive = pathname === HOME_ITEM.href;
+    href === "/"
+      ? pathname === "/"
+      : pathname.startsWith(href) || (href === "/inbox" && pathname.startsWith("/investigations/"));
 
   return (
     <aside
       aria-label="Primary navigation"
-      className="sticky top-0 z-30 hidden h-screen w-16 shrink-0 flex-col items-center overflow-visible border-r border-neutral-800 bg-gradient-to-b from-neutral-950 to-neutral-900 py-3 md:flex"
+      className="sticky top-0 z-30 hidden h-screen w-16 shrink-0 flex-col items-center overflow-visible border-r border-neutral-800 bg-neutral-950 py-3 md:flex"
     >
       <Link
-        href={HOME_ITEM.href}
-        aria-label="Home"
+        href="/inbox"
+        aria-label="Eyas"
         className="mb-2 flex h-10 w-10 items-center justify-center rounded-md"
       >
         <BrandMark size={24} />
@@ -43,14 +43,18 @@ export default function IconRail() {
       <div className="my-1 h-px w-8 bg-neutral-800/80" />
 
       <nav className="flex flex-1 flex-col items-center gap-1">
-        {/* Home — pinned, never gated */}
-        <RailLink
-          href={HOME_ITEM.href}
-          label={HOME_ITEM.label}
-          description={HOME_ITEM.description}
-          Icon={HOME_ITEM.icon}
-          active={homeActive}
-        />
+        {PINNED_ITEMS.map((item) => (
+          <RailLink
+            key={item.href}
+            href={item.href}
+            label={item.label}
+            description={item.description}
+            Icon={item.icon}
+            active={isActive(item.href)}
+          />
+        ))}
+
+        <div className="my-1 h-px w-8 bg-neutral-800/80" />
 
         {visibleGroups.map((group) => {
           const GroupIcon = group.icon;
@@ -63,15 +67,15 @@ export default function IconRail() {
                 aria-haspopup="true"
                 className={`flex h-10 w-10 items-center justify-center rounded-md transition-[background-color,color] duration-150 ${
                   groupActive
-                    ? "bg-brand-600/12 text-neutral-50 ring-1 ring-inset ring-brand-700/40"
+                    ? "bg-neutral-800/70 text-neutral-50"
                     : "text-neutral-400 hover:bg-neutral-900/70 hover:text-neutral-100 group-focus-within:bg-neutral-900/70 group-focus-within:text-neutral-100"
                 }`}
               >
                 {groupActive && (
-                  <span className="absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-r bg-brand-500 shadow-[0_0_10px_-1px_rgba(239,68,68,0.7)]" />
+                  <span className="absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-r bg-brand-500" />
                 )}
                 <GroupIcon
-                  className={`h-[1.15rem] w-[1.15rem] ${groupActive ? "text-oxblood-400" : ""}`}
+                  className={`h-[1.15rem] w-[1.15rem] ${groupActive ? "text-neutral-50" : ""}`}
                   strokeWidth={2}
                 />
               </button>
@@ -96,14 +100,14 @@ export default function IconRail() {
                             href={item.href}
                             className={`group/item relative flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-[background-color,color] duration-150 ${
                               active
-                                ? "bg-brand-600/12 text-neutral-50 ring-1 ring-inset ring-brand-700/40"
+                                ? "bg-neutral-800/70 text-neutral-50"
                                 : "text-neutral-300 hover:bg-neutral-900/70 hover:text-neutral-100"
                             }`}
                             title={item.description}
                           >
                             <ItemIcon
                               className={`h-[1.05em] w-[1.05em] shrink-0 ${
-                                active ? "text-oxblood-400" : "text-neutral-500 group-hover/item:text-neutral-300"
+                                active ? "text-neutral-50" : "text-neutral-500 group-hover/item:text-neutral-300"
                               }`}
                               strokeWidth={2}
                             />
@@ -154,15 +158,15 @@ function RailLink({
         aria-label={label}
         className={`relative flex h-10 w-10 items-center justify-center rounded-md transition-[background-color,color] duration-150 ${
           active
-            ? "bg-brand-600/12 text-neutral-50 ring-1 ring-inset ring-brand-700/40"
+            ? "bg-neutral-800/70 text-neutral-50"
             : "text-neutral-400 hover:bg-neutral-900/70 hover:text-neutral-100"
         }`}
       >
         {active && (
-          <span className="absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-r bg-brand-500 shadow-[0_0_10px_-1px_rgba(239,68,68,0.7)]" />
+          <span className="absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-r bg-brand-500" />
         )}
         <Icon
-          className={`h-[1.15rem] w-[1.15rem] ${active ? "text-oxblood-400" : ""}`}
+          className={`h-[1.15rem] w-[1.15rem] ${active ? "text-neutral-50" : ""}`}
           strokeWidth={2}
         />
       </Link>

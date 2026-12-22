@@ -25,7 +25,7 @@ export default function PageHero({
       <div className="flex items-center gap-4 sm:gap-5">
         <ReticleMark icon={icon} className="h-14 w-14 sm:h-16 sm:w-16" iconClassName="h-5 w-5 sm:h-6 sm:w-6" />
         <div className="min-w-0">
-          <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-oxblood-300">
+          <div className="text-[13px] font-medium text-neutral-400">
             {eyebrow}
           </div>
           <h1 className="mt-1.5 text-xl font-semibold leading-tight tracking-tight text-neutral-50 sm:text-2xl">
