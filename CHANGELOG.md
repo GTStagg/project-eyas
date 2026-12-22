@@ -73,6 +73,9 @@
 - **Assigned cases show their assignee.** The Cases page listed every case as unassigned.
 
 ### Security
+- **Dependency fixes.** Next.js 15.5.29, cross-spawn 7.1.2, semver 7.8.6, Hono 4.13.23 and
+  @hono/node-server 2.1.11 close every open npm security alert. The most serious ones
+  affected starting programs on Windows. Eyas wasn't passing them untrusted input.
 - **Browser hardening.** Responses now refuse to be framed (a framing page could
   have aimed at an approval's Allow button), set `nosniff` and a same-origin
   referrer policy, and no longer send `X-Powered-By`.

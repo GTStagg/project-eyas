@@ -305,7 +305,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-@hono/node-server@2.1.5  (MIT)
+@hono/node-server@2.1.11  (MIT)
 ==============================================================================
 MIT License
 
@@ -1216,47 +1216,47 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-@next/env@15.5.28  (MIT)
+@next/env@15.5.29  (MIT)
 ==============================================================================
 (license text not included in the installed package)
 
 ==============================================================================
-@next/swc-darwin-arm64@15.5.28  (MIT)
+@next/swc-darwin-arm64@15.5.29  (MIT)
 ==============================================================================
 (license text not included in the installed package)
 
 ==============================================================================
-@next/swc-darwin-x64@15.5.28  (MIT)
+@next/swc-darwin-x64@15.5.29  (MIT)
 ==============================================================================
 (license text not included in the installed package)
 
 ==============================================================================
-@next/swc-linux-arm64-gnu@15.5.28  (MIT)
+@next/swc-linux-arm64-gnu@15.5.29  (MIT)
 ==============================================================================
 (license text not included in the installed package)
 
 ==============================================================================
-@next/swc-linux-arm64-musl@15.5.28  (MIT)
+@next/swc-linux-arm64-musl@15.5.29  (MIT)
 ==============================================================================
 (license text not included in the installed package)
 
 ==============================================================================
-@next/swc-linux-x64-gnu@15.5.28  (MIT)
+@next/swc-linux-x64-gnu@15.5.29  (MIT)
 ==============================================================================
 (license text not included in the installed package)
 
 ==============================================================================
-@next/swc-linux-x64-musl@15.5.28  (MIT)
+@next/swc-linux-x64-musl@15.5.29  (MIT)
 ==============================================================================
 (license text not included in the installed package)
 
 ==============================================================================
-@next/swc-win32-arm64-msvc@15.5.28  (MIT)
+@next/swc-win32-arm64-msvc@15.5.29  (MIT)
 ==============================================================================
 (license text not included in the installed package)
 
 ==============================================================================
-@next/swc-win32-x64-msvc@15.5.28  (MIT)
+@next/swc-win32-x64-msvc@15.5.29  (MIT)
 ==============================================================================
 (license text not included in the installed package)
 
@@ -3351,7 +3351,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-cross-spawn@7.0.6  (MIT)
+cross-spawn@7.1.2  (MIT)
 ==============================================================================
 The MIT License (MIT)
 
@@ -4759,7 +4759,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-hono@4.13.13  (MIT)
+hono@4.13.23  (MIT)
 ==============================================================================
 MIT License
 
@@ -7557,7 +7557,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-next@15.5.28  (MIT)
+next@15.5.29  (MIT)
 ==============================================================================
 The MIT License (MIT)
 
@@ -9418,7 +9418,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-semver@7.8.5  (ISC)
+semver@7.8.6  (ISC)
 ==============================================================================
 The ISC License
 
