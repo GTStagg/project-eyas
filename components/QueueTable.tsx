@@ -244,7 +244,16 @@ function groupByHost(rows: QueueRow[]): QueueItem[] {
 
 const FIRST = 10;
 
-export default function QueueTable({ rows, irEnabled }: { rows: QueueRow[]; irEnabled: boolean }) {
+export default function QueueTable({
+  rows,
+  irEnabled,
+  children,
+}: {
+  rows: QueueRow[];
+  irEnabled: boolean;
+  /** Shown after the most urgent rows. */
+  children?: React.ReactNode;
+}) {
   const top = groupByHost(rows.filter((r) => r.bucket === "top"));
   const active = groupByHost(rows.filter((r) => r.bucket === "active"));
   const stale = groupByHost(rows.filter((r) => r.bucket === "stale"));
@@ -252,6 +261,7 @@ export default function QueueTable({ rows, irEnabled }: { rows: QueueRow[]; irEn
   return (
     <div className="space-y-8">
       <Bucket title="Work these first" items={top} irEnabled={irEnabled} emptyText="Nothing urgent right now." />
+      {children}
       <Bucket title="Next up" items={active} irEnabled={irEnabled} emptyText="Nothing else from the last 7 days." />
       {stale.length > 0 && <Bucket title="Open for more than a week" items={stale} irEnabled={irEnabled} emptyText="" folded />}
     </div>

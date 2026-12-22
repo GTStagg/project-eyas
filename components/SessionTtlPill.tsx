@@ -38,7 +38,7 @@ function fmtRemainingLong(ms: number): string {
 }
 
 function colorFor(ms: number): string {
-  if (ms <= 0) return "border-red-800/60 bg-red-950/40 text-oxblood-200";
+  if (ms <= 0) return "border-red-800/60 bg-red-950/40 text-red-300";
   if (ms < 24 * 60 * 60 * 1000) return "border-amber-800/60 bg-amber-950/40 text-amber-200";
   return "border-neutral-800 bg-neutral-950/60 text-neutral-400";
 }

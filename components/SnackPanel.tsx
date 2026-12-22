@@ -90,7 +90,6 @@ export default function SnackPanel({
         }`}
       >
         <div className="relative flex items-start justify-between gap-3 border-b border-neutral-800/80 px-5 py-4">
-          <div className="pointer-events-none absolute inset-x-0 -bottom-px h-px bg-gradient-to-r from-transparent via-brand-700/40 to-transparent" />
           <div className="min-w-0">
             <div className="truncate text-base font-semibold text-neutral-50">{title}</div>
             {subtitle ? (
@@ -101,7 +100,7 @@ export default function SnackPanel({
             type="button"
             onClick={onClose}
             aria-label="Close panel"
-            className="shrink-0 rounded-md border border-neutral-800 bg-neutral-950/40 p-1.5 text-neutral-400 transition-colors hover:border-brand-700/60 hover:text-oxblood-200"
+            className="shrink-0 rounded-md border border-neutral-800 bg-neutral-950/40 p-1.5 text-neutral-400 transition-colors hover:border-neutral-600 hover:text-neutral-50"
           >
             <X className="h-4 w-4" strokeWidth={2} />
           </button>

@@ -76,8 +76,9 @@ export default function QueueClient({ irEnabled }: { irEnabled: boolean }) {
           </button>
         </div>
       </div>
-      {campaigns && campaigns.length > 0 && <CampaignsPanel campaigns={campaigns} />}
-      <QueueTable rows={rows} irEnabled={irEnabled} />
+      <QueueTable rows={rows} irEnabled={irEnabled}>
+        {campaigns && campaigns.length > 0 && <CampaignsPanel campaigns={campaigns} />}
+      </QueueTable>
     </div>
   );
 }

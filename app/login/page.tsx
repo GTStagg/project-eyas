@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
         <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
       </header>
       {configError ? (
-        <p className="mb-4 rounded-md border border-red-900 bg-red-950/40 px-3 py-2 text-sm text-oxblood-300">
+        <p className="mb-4 rounded-md border border-red-900 bg-red-950/40 px-3 py-2 text-sm text-red-300">
           Server is missing <span className="font-mono">AUTH_SESSION_SECRET</span>. Set it in the environment and restart.
         </p>
       ) : null}

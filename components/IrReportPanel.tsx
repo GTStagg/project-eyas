@@ -26,9 +26,6 @@ export default function IrReportPanel({
     return (
       <section className="rounded-lg border border-neutral-800 bg-neutral-950 p-6">
         <div className="flex items-start gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-neutral-800 bg-neutral-900 text-neutral-400">
-            <Building2 className="h-5 w-5" strokeWidth={1.75} />
-          </div>
           <div>
             <h2 className="text-2xl font-semibold tracking-tight text-white">
               Incident report
@@ -44,12 +41,9 @@ export default function IrReportPanel({
   }
 
   return (
-    <section className="rounded-lg border border-brand-900/40 bg-gradient-to-br from-brand-950/30 via-neutral-950 to-neutral-950 p-6 shadow-lg shadow-black/40">
+    <section className="rounded-lg border border-neutral-800 p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-brand-900/60 bg-brand-950/60 text-oxblood-300">
-            <FileText className="h-5 w-5" strokeWidth={1.75} />
-          </div>
           <div>
             <div className="text-[13px] font-semibold text-neutral-400">
               Incident report
@@ -83,7 +77,7 @@ export default function IrReportPanel({
           webhookSource="incident-report"
           emptyHint={
             <div className="border border-dashed border-neutral-800 bg-neutral-950/60 p-6 text-center text-sm text-neutral-500">
-              Click <span className="font-mono text-oxblood-300">Generate report</span> to write
+              Click <span className="font-medium text-neutral-100">Generate report</span> to write
               the incident report from this engagement.
             </div>
           }

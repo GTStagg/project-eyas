@@ -1,5 +1,6 @@
 "use client";
 
+import { primaryButton, textField } from "@/components/ui";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import AppShell from "@/components/AppShell";
@@ -34,37 +35,31 @@ function DossierInner() {
   }, []);
 
   return (
-    <AppShell title="Dossier">
+    <AppShell title="Threat report">
       <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mx-auto max-w-4xl space-y-6">
           <PageHero eyebrow="Threat report" title="Everything Falcon knows about an actor, campaign or keyword, on one page." />
 
-          <div className="border border-neutral-800 bg-neutral-950 p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(input);
+            }}
+          >
             <div className="flex gap-2">
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    run(input);
-                  }
-                }}
-                placeholder="threat actor, campaign, or keyword (e.g. ExfilSquad, WIZARD SPIDER)"
-                className="flex-1 border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 font-mono text-base text-neutral-100 placeholder:text-neutral-600 focus:border-brand-700 focus:outline-none"
+                aria-label="Actor, campaign or keyword"
+                placeholder="Threat actor, campaign or keyword, like Wizard Spider"
+                autoComplete="off"
+                className={textField}
               />
-              <button
-                onClick={() => run(input)}
-                disabled={!canRun}
-                className="flex items-center gap-1.5 rounded-md bg-brand-600 px-5 py-2.5 text-[13px] font-medium text-white transition-[background-color,box-shadow] duration-150 hover:bg-brand-500 disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600"
-              >
-                Build dossier
+              <button type="submit" disabled={!canRun} title="Read-only. Uses Claude credit." className={primaryButton}>
+                Write report
               </button>
             </div>
-            <div className="mt-2 text-sm text-neutral-500">
-              Deterministic: searches reports + actors, fetches their full content, and scans the Recon corpus — on every run, regardless of the model.
-            </div>
-          </div>
+          </form>
 
           <div>
             <AgentRun
@@ -73,13 +68,6 @@ function DossierInner() {
               body={body}
               webhookTitle={submitted ? `Dossier · ${submitted}` : "Dossier"}
               webhookSource="intel-dossier"
-              emptyHint={
-                <div className="border border-dashed border-neutral-800 bg-neutral-950/60 p-8 text-center">
-                  <div className="text-lg font-semibold text-white">
-                    Enter a threat actor, campaign, or keyword to build a dossier.
-                  </div>
-                </div>
-              }
             />
           </div>
         </div>

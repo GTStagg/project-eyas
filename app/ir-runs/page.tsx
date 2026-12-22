@@ -1,4 +1,5 @@
-import { ShieldAlert, AlertTriangle, CheckCircle2, XCircle, Clock, ArrowUpRight, ShieldCheck, Pause, Activity } from "lucide-react";
+import { EmptyRow } from "@/components/ui";
+import { AlertTriangle, CheckCircle2, XCircle, Clock, ArrowUpRight, ShieldCheck, Pause, Activity } from "lucide-react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import PageHero from "@/components/PageHero";
@@ -58,8 +59,8 @@ function StatusPill({ status }: { status: TurnRecord["status"] }) {
       icon: Clock,
     },
     errored: {
-      label: "Errored",
-      cls: "border-red-800/60 bg-red-950/40 text-oxblood-200",
+      label: "Had errors",
+      cls: "border-red-800/60 bg-red-950/40 text-red-300",
       icon: XCircle,
     },
   };
@@ -78,7 +79,7 @@ function ApprovalChip({ approval }: { approval: ToolCallRecord["approval"] }) {
   }
   const map: Record<Exclude<ToolCallRecord["approval"], "none">, string> = {
     allow: "border-emerald-800/60 bg-emerald-950/40 text-emerald-200",
-    deny: "border-red-800/60 bg-red-950/40 text-oxblood-200",
+    deny: "border-red-800/60 bg-red-950/40 text-red-300",
     timeout: "border-amber-800/60 bg-amber-950/40 text-amber-200",
   };
   return (
@@ -93,12 +94,12 @@ function ToolCallRow({ call }: { call: ToolCallRecord }) {
   return (
     <details className="group rounded border border-neutral-800/80 bg-neutral-950/60 px-3 py-2 open:border-neutral-700">
       <summary className="flex cursor-pointer items-center gap-3 text-sm text-neutral-200">
-        <span className={`font-mono text-xs ${errored ? "text-oxblood-300" : "text-neutral-300"}`}>
+        <span className={`font-mono text-xs ${errored ? "text-red-300" : "text-neutral-300"}`}>
           {call.name}
         </span>
         <ApprovalChip approval={call.approval} />
         {errored && (
-          <span className="inline-flex items-center gap-1 rounded border border-red-800/60 bg-red-950/40 px-1.5 py-0.5 font-mono text-[10px] text-oxblood-200">
+          <span className="inline-flex items-center gap-1 rounded border border-red-800/60 bg-red-950/40 px-1.5 py-0.5 font-mono text-[10px] text-red-300">
             <AlertTriangle className="h-3 w-3" strokeWidth={2} />
             errored
           </span>
@@ -170,12 +171,11 @@ const DISPOSITION_PILL: Record<RunDisposition, { label: string; cls: string; ico
   released: { label: "Released", cls: "border-emerald-800/60 bg-emerald-950/40 text-emerald-200", icon: ShieldCheck },
   held: { label: "Held for review", cls: "border-amber-800/60 bg-amber-950/40 text-amber-200", icon: Pause },
   in_progress: { label: "In progress", cls: "border-sky-800/60 bg-sky-950/40 text-sky-200", icon: Activity },
-  errored: { label: "Errored", cls: "border-red-800/60 bg-red-950/40 text-oxblood-200", icon: XCircle },
+  errored: { label: "Had errors", cls: "border-red-800/60 bg-red-950/40 text-red-300", icon: XCircle },
   no_findings: { label: "No action taken", cls: "border-neutral-800 bg-neutral-950/40 text-neutral-300", icon: CheckCircle2 },
 };
 
 function RunCard({ record, modelId }: { record: IrRunRecord; modelId: string }) {
-  const errors = runHasErrors(record);
   const totalIterations = record.turns.reduce((acc, t) => acc + (t.iterations ?? 0), 0);
   const totalActions = record.turns.reduce((acc, t) => acc + t.toolCalls.length, 0);
   const totalUsd = totalUsdForRun(record, modelId);
@@ -184,21 +184,11 @@ function RunCard({ record, modelId }: { record: IrRunRecord; modelId: string }) 
   const disposition = deriveDisposition(record, outcome);
   const pill = DISPOSITION_PILL[disposition];
   return (
-    <details className="group rounded-lg border border-neutral-800 bg-neutral-950 shadow-lg shadow-black/40 open:border-neutral-700">
+    <details className="group rounded-xl border border-neutral-800 open:border-neutral-700">
       <summary className="flex cursor-pointer flex-col gap-3 p-5 sm:flex-row sm:items-center sm:gap-6">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${
-              errors
-                ? "border-red-900/60 bg-red-950/40 text-oxblood-300"
-                : "border-brand-900/40 bg-brand-950/40 text-oxblood-400"
-            }`}
-          >
-            <ShieldAlert className="h-5 w-5" strokeWidth={1.75} />
-          </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <div className="text-xs text-neutral-500">Host</div>
+            <div className="mb-1 flex items-center gap-2">
               <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${pill.cls}`}>
                 <pill.icon className="h-3 w-3" strokeWidth={2} />
                 {pill.label}
@@ -212,7 +202,7 @@ function RunCard({ record, modelId }: { record: IrRunRecord; modelId: string }) 
           <Stat
             label="Closed"
             value={String(outcome.detectionsClosed)}
-            hint={outcome.ledgerEvidenceCaptured ? "ledger-driven" : outcome.bulkClosedHost ? "bulk" : undefined}
+            hint={outcome.ledgerEvidenceCaptured ? "with evidence" : outcome.bulkClosedHost ? "all at once" : undefined}
           />
           <Stat
             label="Left open"
@@ -221,18 +211,12 @@ function RunCard({ record, modelId }: { record: IrRunRecord; modelId: string }) 
           />
           <Stat label="Cost" value={fmtUsd(totalUsd)} hint={`${totalActions} actions`} />
         </div>
-        {errors && (
-          <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-red-800/60 bg-red-950/40 px-2 py-0.5 text-xs text-oxblood-200 sm:self-center">
-            <AlertTriangle className="h-3 w-3" strokeWidth={2} />
-            errors
-          </span>
-        )}
       </summary>
       <div className="space-y-4 border-t border-neutral-800 px-5 py-5">
         <div className="flex items-center justify-between gap-3">
           <div className="grid flex-1 grid-cols-2 gap-3 text-xs text-neutral-400 sm:grid-cols-4">
             <Kv label="Started" value={fmtAbs(record.startedAt)} />
-            <Kv label="Total iterations" value={String(totalIterations)} />
+            <Kv label="Steps" value={String(totalIterations)} />
             <Kv
               label="Playbook"
               value={record.playbook.ok ? "Loaded" : `Error: ${record.playbook.error ?? "unknown"}`}
@@ -243,15 +227,13 @@ function RunCard({ record, modelId }: { record: IrRunRecord; modelId: string }) 
             href={detailHref}
             className="inline-flex shrink-0 items-center gap-1.5 self-start rounded border border-neutral-800 bg-transparent px-3 py-1.5 text-xs text-neutral-200 transition hover:border-neutral-600 hover:text-white"
           >
-            Open replay
+            Open
             <ArrowUpRight className="h-3 w-3" strokeWidth={2} />
           </Link>
         </div>
         {record.turns.length === 0 ? (
           <div className="rounded border border-dashed border-neutral-800 bg-neutral-950/50 px-4 py-6 text-center text-sm text-neutral-500">
-            No turns recorded yet — this run was created on entry but no
-            assistant turn finished. The most likely cause is a cancelled
-            session before the agent's first response.
+            Nothing was recorded. The run was probably stopped before the first step finished.
           </div>
         ) : (
           <div className="space-y-3">
@@ -272,7 +254,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
         {label}
       </div>
       <div className="text-sm text-neutral-200">{value}</div>
-      {hint && <div className="font-mono text-[10px] text-neutral-600">{hint}</div>}
+      {hint && <div className="text-xs text-neutral-500">{hint}</div>}
     </div>
   );
 }
@@ -294,21 +276,12 @@ export default async function IrRunsPage() {
   const records = await listRecords();
   const modelId = getAnthropicModel();
   return (
-    <AppShell title="IR runs">
+    <AppShell title="Response history">
       <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mx-auto max-w-6xl space-y-8">
           <PageHero eyebrow="Response history" title="Every incident response run from here." />
           {records.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-neutral-800 bg-neutral-950/60 p-12 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-brand-900/60 bg-brand-950/40 text-oxblood-300">
-                <ShieldAlert className="h-5 w-5" strokeWidth={1.75} />
-              </div>
-              <div className="text-lg font-semibold text-white">No IR runs yet.</div>
-              <div className="max-w-md text-sm text-neutral-400">
-                Launch the IR workflow on a host from the queue or the host detail
-                view; an entry will appear here as soon as the engagement starts.
-              </div>
-            </div>
+            <EmptyRow>Nothing yet. Start incident response from any host with the IR button.</EmptyRow>
           ) : (
             <div className="space-y-4">
               {records.map((r) => (

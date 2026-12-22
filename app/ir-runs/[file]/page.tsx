@@ -95,7 +95,7 @@ const DISPOSITION_LABEL: Record<RunDisposition, { label: string; cls: string; ic
   },
   errored: {
     label: "Errored",
-    cls: "border-red-800/60 bg-red-950/40 text-oxblood-200",
+    cls: "border-red-800/60 bg-red-950/40 text-red-300",
     icon: XCircle,
   },
   no_findings: {
@@ -121,7 +121,7 @@ function ApprovalChip({ approval }: { approval: ToolCallRecord["approval"] }) {
   }
   const map: Record<Exclude<ToolCallRecord["approval"], "none">, string> = {
     allow: "border-emerald-800/60 bg-emerald-950/40 text-emerald-200",
-    deny: "border-red-800/60 bg-red-950/40 text-oxblood-200",
+    deny: "border-red-800/60 bg-red-950/40 text-red-300",
     timeout: "border-amber-800/60 bg-amber-950/40 text-amber-200",
   };
   return (
@@ -136,12 +136,12 @@ function ToolCallRow({ call, turnIndex }: { call: ToolCallRecord; turnIndex: num
   return (
     <details className="group rounded border border-neutral-800/80 bg-neutral-950/60 px-3 py-2 open:border-neutral-700">
       <summary className="flex cursor-pointer items-center gap-3 text-sm text-neutral-200">
-        <span className={`font-mono text-xs ${errored ? "text-oxblood-300" : "text-neutral-300"}`}>
+        <span className={`font-mono text-xs ${errored ? "text-red-300" : "text-neutral-300"}`}>
           {call.name}
         </span>
         <ApprovalChip approval={call.approval} />
         {errored && (
-          <span className="inline-flex items-center gap-1 rounded border border-red-800/60 bg-red-950/40 px-1.5 py-0.5 font-mono text-[10px] text-oxblood-200">
+          <span className="inline-flex items-center gap-1 rounded border border-red-800/60 bg-red-950/40 px-1.5 py-0.5 font-mono text-[10px] text-red-300">
             <AlertTriangle className="h-3 w-3" strokeWidth={2} />
             errored
           </span>
@@ -215,7 +215,7 @@ function PhaseBlock({
 function PhaseHeader({ phase, count }: { phase: Phase; count: number }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-brand-800/50 bg-brand-950/40 font-mono text-[10px] text-oxblood-300">
+      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-brand-800/50 bg-brand-950/40 font-mono text-[10px] text-red-300">
         {phase}
       </span>
       <span className="text-sm font-semibold text-neutral-200">
@@ -353,7 +353,7 @@ function OutcomePanel({ outcome }: { outcome: Outcome }) {
 const GUARDRAIL_TONE: Record<Guardrail["kind"], { label: string; cls: string }> = {
   approval_denied: {
     label: "Operator gate",
-    cls: "border-red-800/60 bg-red-950/30 text-oxblood-200",
+    cls: "border-red-800/60 bg-red-950/30 text-red-300",
   },
   approval_timeout: {
     label: "Approval timeout",
@@ -361,7 +361,7 @@ const GUARDRAIL_TONE: Record<Guardrail["kind"], { label: string; cls: string }> 
   },
   tool_errored: {
     label: "Upstream error",
-    cls: "border-red-800/60 bg-red-950/30 text-oxblood-200",
+    cls: "border-red-800/60 bg-red-950/30 text-red-300",
   },
   scope_pending: {
     label: "Staged build",
@@ -457,7 +457,7 @@ function TurnBreadcrumb({ turn }: { turn: TurnRecord }) {
     },
     errored: {
       label: "Errored",
-      cls: "border-red-800/60 bg-red-950/40 text-oxblood-200",
+      cls: "border-red-800/60 bg-red-950/40 text-red-300",
       icon: XCircle,
     },
   };

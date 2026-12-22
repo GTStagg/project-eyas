@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { Brain, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 
 type Mode = "apiKey" | "authToken";
 
@@ -131,29 +131,23 @@ export default function AnthropicConfigCard({ gatewayOnly }: { gatewayOnly: bool
 
   if (!view) {
     return (
-      <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
+      <div className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5 sm:p-6">
         <div className="text-sm text-neutral-500">Loading Anthropic config…</div>
       </div>
     );
   }
 
   return (
-    <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
-      <div className="flex items-start gap-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-brand-900/40 bg-brand-950/40 text-oxblood-400">
-          <Brain className="h-5 w-5" strokeWidth={1.75} />
-        </div>
+    <div className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
-          <div className="text-xs font-semibold text-neutral-400">
-            Anthropic
-          </div>
-          <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white">
-            LLM credentials
+          <h2 className="text-lg font-semibold tracking-tight text-neutral-50">
+            Claude
           </h2>
-          <p className="mt-1.5 text-sm text-neutral-400">
+          <p className="mt-1 text-sm leading-relaxed text-neutral-400">
             {gatewayOnly
               ? "This build connects to Anthropic through the organization gateway. Edit the auth token or model below."
-              : "Edit the API key or gateway auth token. Saving runs a quick connection test and only writes if it succeeds."}
+              : "Your Anthropic key and model. A new key is tested before it's saved."}
           </p>
         </div>
         {!editing && (
@@ -238,7 +232,7 @@ export default function AnthropicConfigCard({ gatewayOnly }: { gatewayOnly: bool
               className={inputClass}
             />
             <p className={hintClass}>
-              Stored only on this device — never displayed in the browser.
+              Stored only on this device and never shown again.
               Leave blank to keep the current credential.
             </p>
           </div>

@@ -24,7 +24,7 @@ export function LoginForm({ next }: { next: string }) {
         />
       </div>
       {state.error ? (
-        <p className="text-sm text-oxblood-400" role="alert">
+        <p className="text-sm text-red-300" role="alert">
           {state.error}
         </p>
       ) : null}

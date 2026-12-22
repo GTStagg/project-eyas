@@ -372,7 +372,7 @@ function ToolLine({
   }
   const tone =
     tool.status === "error"
-      ? "text-oxblood-300"
+      ? "text-red-300"
       : tool.status === "running"
         ? "text-sky-300"
         : "text-neutral-500";

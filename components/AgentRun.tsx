@@ -269,7 +269,7 @@ const AgentRun = forwardRef<AgentRunHandle, AgentRunProps>(function AgentRun(
   }, [toolUses]);
 
   return (
-    <div ref={containerRef} className={empty ? "" : "flex flex-col gap-4"}>
+    <div ref={containerRef} className={empty ? (emptyHint ? "" : "hidden") : "flex flex-col gap-4"}>
       {empty && emptyHint ? <div>{emptyHint}</div> : null}
 
       {(busy || phase === "error" || phase === "cancelled") && (
@@ -447,7 +447,7 @@ function ActivityBanner({
             </button>
           )}
           {!idle && (
-            <Loader2 className="spin-slow h-3.5 w-3.5 shrink-0 text-oxblood-400" strokeWidth={2.5} />
+            <Loader2 className="spin-slow h-3.5 w-3.5 shrink-0 text-neutral-400" strokeWidth={2.5} />
           )}
         </div>
       </div>
@@ -511,7 +511,7 @@ function ToolCallBlock({
     status === "running"
       ? "border-sky-900 bg-sky-950/40 text-sky-300"
       : status === "error"
-        ? "border-red-900 bg-red-950/40 text-oxblood-300"
+        ? "border-red-900 bg-red-950/40 text-red-300"
         : "border-neutral-800 bg-neutral-950 text-neutral-400";
   const ringClass = highlighted
     ? "ring-2 ring-brand-500 ring-offset-2 ring-offset-black"

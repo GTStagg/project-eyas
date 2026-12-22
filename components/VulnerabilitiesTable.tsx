@@ -571,7 +571,7 @@ function HostRow({ g }: { g: HostGroup }) {
   const [open, setOpen] = useState(false);
   const ageTone =
     g.oldestDays >= 90
-      ? "bg-red-900/40 text-oxblood-300"
+      ? "bg-red-900/40 text-red-300"
       : g.oldestDays >= 30
         ? "bg-amber-900/40 text-amber-300"
         : "text-neutral-400";
@@ -1077,7 +1077,7 @@ function VerificationStatus({
   }
   if (verify.kind === "loading") {
     return (
-      <div className="text-xs text-oxblood-300">
+      <div className="text-xs text-neutral-400">
         Checking for every affected host…
       </div>
     );
@@ -1191,7 +1191,7 @@ function Row({ v }: { v: Vulnerability }) {
             const age = daysSince(v.created_timestamp);
             if (age == null || age < STALE_DAYS) return null;
             const tone =
-              age >= 90 ? "bg-red-900/40 text-oxblood-300" : "bg-amber-900/40 text-amber-300";
+              age >= 90 ? "bg-red-900/40 text-red-300" : "bg-amber-900/40 text-amber-300";
             return (
               <span className={`ml-2 inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium ${tone}`}>
                 {age}d
@@ -1291,9 +1291,9 @@ function DetailPanel({ v }: { v: Vulnerability }) {
                   )}
                   {e.recommendation_type && (
                     <span
-                      className={`rounded px-1.5 py-0.5 text-xs font-medium uppercase ${
+                      className={`rounded px-1.5 py-0.5 text-xs font-medium ${
                         e.recommendation_type === "recommended"
-                          ? "bg-brand-900/40 text-oxblood-200"
+                          ? "bg-red-900/40 text-red-300"
                           : "bg-neutral-800 text-neutral-400"
                       }`}
                     >
@@ -1357,7 +1357,7 @@ function VulnActions({ v }: { v: Vulnerability }) {
       )}
       <Link
         href={buildPrimerHref(askPrimer)}
-        className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-neutral-200 transition-colors hover:border-brand-700 hover:text-oxblood-200"
+        className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-neutral-200 transition-colors hover:border-brand-700 hover:text-neutral-50"
       >
         <MessageSquare className="h-3 w-3" strokeWidth={2} />
         Ask agent

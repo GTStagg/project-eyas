@@ -164,7 +164,7 @@ export default function EnvironmentSwitcher() {
                     title={blocked ? "Wait for in-flight runs to finish" : undefined}
                   >
                     {isActive ? (
-                      <Check className="h-3.5 w-3.5 shrink-0 text-oxblood-300" strokeWidth={2} />
+                      <Check className="h-3.5 w-3.5 shrink-0 text-red-300" strokeWidth={2} />
                     ) : isBusyRow ? (
                       <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-neutral-500" strokeWidth={2} />
                     ) : (
@@ -183,7 +183,7 @@ export default function EnvironmentSwitcher() {
                       onClick={() => void remove(env.id)}
                       disabled={isBusyRow}
                       aria-label={`Delete ${env.name}`}
-                      className="rounded p-1 text-neutral-600 hover:bg-neutral-900 hover:text-oxblood-300 disabled:opacity-50"
+                      className="rounded p-1 text-neutral-600 hover:bg-neutral-900 hover:text-neutral-50 disabled:opacity-50"
                     >
                       <X className="h-3.5 w-3.5" strokeWidth={2} />
                     </button>
@@ -213,7 +213,7 @@ export default function EnvironmentSwitcher() {
             )}
           </div>
           {error ? (
-            <div className="border-t border-neutral-800 bg-oxblood-950/40 px-3 py-2 text-[12px] text-oxblood-200">
+            <div className="border-t border-neutral-800 bg-oxblood-950/40 px-3 py-2 text-[12px] text-red-300">
               {error}
             </div>
           ) : null}
@@ -280,11 +280,11 @@ function CreateForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
           type="checkbox"
           checked={activate}
           onChange={(e) => setActivate(e.target.checked)}
-          className="h-3.5 w-3.5 rounded border-neutral-700 bg-neutral-950 text-oxblood-300"
+          className="h-3.5 w-3.5 rounded border-neutral-700 bg-neutral-950 text-red-300"
         />
         Activate after save
       </label>
-      {err ? <div className="text-[12px] text-oxblood-200">{err}</div> : null}
+      {err ? <div className="text-[12px] text-red-300">{err}</div> : null}
       <div className="flex items-center justify-end gap-2 pt-1">
         <button
           type="button"

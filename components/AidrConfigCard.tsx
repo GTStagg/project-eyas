@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { ShieldCheck, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 
 // Per-environment CrowdStrike AI Detection and Response (AIDR) credential
 // card. Operates on the currently-active environment —
@@ -116,30 +116,21 @@ export default function AidrConfigCard() {
 
   if (!active) {
     return (
-      <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
+      <div className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5 sm:p-6">
         <div className="text-sm text-neutral-500">Loading AI Detection and Response config…</div>
       </div>
     );
   }
 
   return (
-    <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
-      <div className="flex items-start gap-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-brand-900/40 bg-brand-950/40 text-oxblood-400">
-          <ShieldCheck className="h-5 w-5" strokeWidth={1.75} />
-        </div>
+    <div className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
-          <div className="text-xs font-semibold text-neutral-400">
-            AIDR
-          </div>
-          <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white">
+          <h2 className="text-lg font-semibold tracking-tight text-neutral-50">
             AI Detection and Response
           </h2>
-          <p className="mt-1.5 text-sm text-neutral-400">
-            Optional. When configured, every chat prompt and every assistant
-            response is scanned by CrowdStrike for prompt injection, sensitive
-            data, jailbreak attempts, and policy violations before reaching
-            you. Credential applies to the active environment ({active.name}).
+          <p className="mt-1 text-sm leading-relaxed text-neutral-400">
+            Optional. CrowdStrike AIDR checks every chat message and answer in {active.name} for prompt injection and sensitive data.
           </p>
         </div>
         {!editing && (

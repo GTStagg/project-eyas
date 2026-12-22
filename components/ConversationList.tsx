@@ -158,7 +158,7 @@ export default function ConversationList({
           <div className="flex items-start justify-between gap-2">
             <span
               className={`flex-1 truncate text-[13px] ${
-                active ? "text-oxblood-200" : "text-neutral-200"
+                active ? "text-red-300" : "text-neutral-200"
               }`}
               title={placeholderTitle(s)}
             >
@@ -169,7 +169,7 @@ export default function ConversationList({
               role="button"
               tabIndex={-1}
               title="Delete this conversation"
-              className="shrink-0 rounded p-0.5 text-neutral-600 opacity-0 transition-opacity hover:bg-neutral-900 hover:text-oxblood-300 group-hover:opacity-100"
+              className="shrink-0 rounded p-0.5 text-neutral-600 opacity-0 transition-opacity hover:bg-neutral-900 hover:text-neutral-50 group-hover:opacity-100"
             >
               <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
             </span>

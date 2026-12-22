@@ -20,18 +20,18 @@ import type { ReactNode } from "react";
 /** Map known section heading text → icon. Matches loosely (case-insensitive,
  *  substring) so minor variations in Claude's heading text still work. */
 const HEADING_ICONS: Array<{ test: RegExp; icon: LucideIcon; tone: string }> = [
-  { test: /executive\s+summary/i, icon: Zap, tone: "text-oxblood-400" },
-  { test: /top\s+(incidents?|cases?)/i, icon: AlertTriangle, tone: "text-amber-400" },
-  { test: /critical\s+detections?|recent\s+detections?/i, icon: ShieldAlert, tone: "text-oxblood-400" },
-  { test: /vulnerabilit(y|ies)|cve/i, icon: Bug, tone: "text-orange-400" },
-  { test: /host\s+hygiene|stale\s+hosts?|host\s+fingerprint/i, icon: Server, tone: "text-sky-400" },
-  { test: /recommended\s+actions?|next\s+steps?|action\s+items?/i, icon: Target, tone: "text-oxblood-400" },
-  { test: /risk\s+assessment|posture/i, icon: Activity, tone: "text-emerald-400" },
-  { test: /live\s+process\s+snapshot|rtr|process\s+snapshot/i, icon: Activity, tone: "text-sky-400" },
-  { test: /detection\s+activity|recent\s+activity/i, icon: ShieldAlert, tone: "text-oxblood-400" },
-  { test: /open\s+vulnerabilit/i, icon: Bug, tone: "text-orange-400" },
-  { test: /summary|overview|results?/i, icon: ClipboardCheck, tone: "text-neutral-300" },
-  { test: /observation|finding/i, icon: CheckCircle2, tone: "text-emerald-400" },
+  { test: /executive\s+summary/i, icon: Zap, tone: "text-neutral-400" },
+  { test: /top\s+(incidents?|cases?)/i, icon: AlertTriangle, tone: "text-neutral-400" },
+  { test: /critical\s+detections?|recent\s+detections?/i, icon: ShieldAlert, tone: "text-neutral-400" },
+  { test: /vulnerabilit(y|ies)|cve/i, icon: Bug, tone: "text-neutral-400" },
+  { test: /host\s+hygiene|stale\s+hosts?|host\s+fingerprint/i, icon: Server, tone: "text-neutral-400" },
+  { test: /recommended\s+actions?|next\s+steps?|action\s+items?/i, icon: Target, tone: "text-neutral-400" },
+  { test: /risk\s+assessment|posture/i, icon: Activity, tone: "text-neutral-400" },
+  { test: /live\s+process\s+snapshot|rtr|process\s+snapshot/i, icon: Activity, tone: "text-neutral-400" },
+  { test: /detection\s+activity|recent\s+activity/i, icon: ShieldAlert, tone: "text-neutral-400" },
+  { test: /open\s+vulnerabilit/i, icon: Bug, tone: "text-neutral-400" },
+  { test: /summary|overview|results?/i, icon: ClipboardCheck, tone: "text-neutral-400" },
+  { test: /observation|finding/i, icon: CheckCircle2, tone: "text-neutral-400" },
 ];
 
 function nodeText(children: ReactNode): string {
@@ -177,7 +177,7 @@ export default function SectionedMarkdown({
             return (
               <Link
                 href={href}
-                className="inline-flex items-center gap-1.5 rounded-md border border-brand-700/60 bg-brand-600/15 px-3 py-1 align-middle text-[13px] font-semibold text-oxblood-200 !no-underline transition-colors hover:border-brand-600 hover:bg-brand-600/30 hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1 align-middle text-[13px] font-semibold text-neutral-100 !no-underline transition-colors hover:border-brand-600 hover:bg-brand-600/30 hover:text-white"
               >
                 {children}
               </Link>

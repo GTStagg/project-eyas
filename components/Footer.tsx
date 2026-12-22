@@ -1,38 +1,8 @@
-import Link from "next/link";
-import { ExternalLink } from "lucide-react";
-import BrandMark from "./BrandMark";
-
-/**
- * Global footer — added once via AppShell. Carries the unofficial disclaimer
- * on every page, plus a quiet vendor attribution. Single line on md+, stacks
- * on mobile. Visually quiet so it never competes with page content; the
- * red "Unofficial" tag is the only saturated note.
- */
+/** On every page: this isn't a CrowdStrike product. */
 export default function Footer() {
   return (
-    <footer className="mt-auto border-t border-neutral-800 bg-neutral-950 px-4 py-3">
-      <div className="mx-auto flex max-w-screen-2xl flex-col items-center justify-between gap-2 text-[11px] text-neutral-500 md:flex-row">
-        <div className="flex items-center gap-2">
-          <BrandMark size={14} className="opacity-80" />
-          <span className="">
-            Eyas · Agentic console for CrowdStrike Falcon
-          </span>
-        </div>
-
-        <div className="text-xs text-neutral-600">
-          Not an official CrowdStrike product
-        </div>
-
-        <Link
-          href="https://github.com/GTStagg/eyas-mcp"
-          target="_blank"
-          rel="noreferrer"
-          className="flex items-center gap-1 text-neutral-500 transition-colors hover:text-neutral-300"
-        >
-          Built on eyas-mcp · Claude
-          <ExternalLink className="h-3 w-3" strokeWidth={2} />
-        </Link>
-      </div>
+    <footer className="mt-auto px-4 py-4 text-center text-xs text-neutral-500">
+      Eyas is not an official CrowdStrike product.
     </footer>
   );
 }

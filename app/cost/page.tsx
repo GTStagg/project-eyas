@@ -1,4 +1,5 @@
-import { DollarSign, AlertTriangle } from "lucide-react";
+import { EmptyRow, Section, StatTile } from "@/components/ui";
+import { AlertTriangle } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import PageHero from "@/components/PageHero";
 import { summarizeCost } from "@/lib/cost/log";
@@ -21,6 +22,8 @@ function fmtUSD(n: number, dp = 4): string {
   if (n < 0.01) return `$${n.toFixed(dp)}`;
   return `$${n.toFixed(2)}`;
 }
+
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
 function fmtInt(n: number): string {
   return n.toLocaleString("en-US");
@@ -62,35 +65,17 @@ export default async function CostPage() {
           )}
 
           {totals.turns === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-neutral-800 bg-neutral-950/60 p-12 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-brand-900/60 bg-brand-950/40 text-oxblood-300">
-                <DollarSign className="h-5 w-5" strokeWidth={1.75} />
-              </div>
-              <div className="text-lg font-semibold text-white">No usage logged yet.</div>
-              <p className="max-w-md text-base text-neutral-400">
-                Run a chat, briefing, investigation, or NGSIEM query and refresh
-                this page.
-              </p>
-            </div>
+            <EmptyRow>Nothing spent yet.</EmptyRow>
           ) : (
             <>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <SummaryCard label="Total spend" value={fmtUSD(totals.cost)} sub={`${totals.turns} ${totals.turns === 1 ? "turn" : "turns"}`} />
-                <SummaryCard
-                  label="Avg per day"
-                  value={fmtUSD(avgPerDay)}
-                  sub={`across ${days.length} ${days.length === 1 ? "day" : "days"}`}
-                />
-                <SummaryCard
-                  label="Projected monthly"
-                  value={fmtUSD(projectedMonthly)}
-                  sub="avg × 30"
-                  emphasis
-                />
-                <SummaryCard
-                  label="Tokens (in / out)"
-                  value={`${fmtInt(totals.input)} / ${fmtInt(totals.output)}`}
-                  sub={`+${fmtInt(totals.cacheRead)} cache read · +${fmtInt(totals.cacheWrite)} cache write`}
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatTile label="Spent so far" value={fmtUSD(totals.cost)} sub={`${fmtInt(totals.turns)} ${totals.turns === 1 ? "request" : "requests"}`} />
+                <StatTile label="Average on days used" value={fmtUSD(avgPerDay)} sub={`${days.length} ${days.length === 1 ? "day" : "days"}`} />
+                <StatTile label="Month at that rate" value={fmtUSD(projectedMonthly)} sub="If used every day" />
+                <StatTile
+                  label="Tokens"
+                  value={compact.format(totals.input + totals.output + totals.cacheRead + totals.cacheWrite)}
+                  sub={`${compact.format(totals.output)} written by Claude, ${compact.format(totals.cacheRead)} reused from cache`}
                 />
               </div>
 
@@ -98,7 +83,7 @@ export default async function CostPage() {
                 <DayChart days={days} />
               </Section>
 
-              <Section title="By surface">
+              <Section title="Where it went">
                 <SimpleTable
                   rows={surfaceRows.map((s) => [
                     SURFACE_LABEL[s.surface] ?? s.surface,
@@ -106,7 +91,7 @@ export default async function CostPage() {
                     fmtUSD(s.cost),
                     pctBar(s.cost, totals.cost),
                   ])}
-                  headers={["Surface", "Turns", "Cost", "Share"]}
+                  headers={["Used for", "Requests", "Cost", "Share"]}
                 />
               </Section>
 
@@ -118,32 +103,32 @@ export default async function CostPage() {
                     fmtUSD(m.cost),
                     pctBar(m.cost, totals.cost),
                   ])}
-                  headers={["Model", "Turns", "Cost", "Share"]}
+                  headers={["Model", "Requests", "Cost", "Share"]}
                 />
               </Section>
 
-              <Section title="Recent turns">
-                <div className="overflow-x-auto rounded-lg border border-neutral-800 bg-neutral-950/40">
-                  <table className="w-full min-w-[720px] text-left text-[15px]">
-                    <thead className="border-b border-brand-900/40 bg-gradient-to-b from-neutral-900 to-neutral-950 text-[13px] text-neutral-400">
+              <Section title="Latest requests">
+                <div className="overflow-x-auto rounded-xl border border-neutral-800">
+                  <table className="w-full min-w-[720px] text-left text-sm">
+                    <thead className="text-[13px] text-neutral-400">
                       <tr>
-                        <th className="px-4 py-3 font-semibold">Time</th>
-                        <th className="px-4 py-3 font-semibold">Surface</th>
-                        <th className="px-4 py-3 font-semibold">Model</th>
-                        <th className="px-4 py-3 font-semibold text-right">Iter</th>
-                        <th className="px-4 py-3 font-semibold text-right">In</th>
-                        <th className="px-4 py-3 font-semibold text-right">Out</th>
-                        <th className="px-4 py-3 font-semibold text-right">Cache R/W</th>
-                        <th className="px-4 py-3 font-semibold text-right">Cost</th>
+                        <th className="px-4 py-3 font-medium">Time</th>
+                        <th className="px-4 py-3 font-medium">Used for</th>
+                        <th className="px-4 py-3 font-medium">Model</th>
+                        <th className="px-4 py-3 font-medium text-right">Steps</th>
+                        <th className="px-4 py-3 font-medium text-right">In</th>
+                        <th className="px-4 py-3 font-medium text-right">Out</th>
+                        <th className="px-4 py-3 font-medium text-right">Cache read / write</th>
+                        <th className="px-4 py-3 font-medium text-right">Cost</th>
                       </tr>
                     </thead>
                     <tbody>
                       {recent.map((r, i) => (
                         <tr
                           key={`${r.ts}-${i}`}
-                          className={`border-t border-neutral-800/80 transition-colors hover:bg-brand-950/15 ${i % 2 === 1 ? "bg-neutral-950/40" : ""}`}
+                          className="border-t border-neutral-800"
                         >
-                          <td className="whitespace-nowrap px-4 py-2.5 font-mono text-sm tabular-nums text-neutral-500">
+                          <td className="whitespace-nowrap px-4 py-2.5 tabular-nums text-neutral-500">
                             {fmtTime(r.ts)}
                           </td>
                           <td className="px-4 py-2.5 text-neutral-200">
@@ -152,19 +137,19 @@ export default async function CostPage() {
                           <td className="px-4 py-2.5 font-mono text-sm text-neutral-400">
                             {r.model}
                           </td>
-                          <td className="px-4 py-2.5 text-right font-mono text-sm tabular-nums text-neutral-300">
+                          <td className="px-4 py-2.5 text-right tabular-nums text-neutral-300">
                             {r.iterations ?? 1}
                           </td>
-                          <td className="px-4 py-2.5 text-right font-mono text-sm tabular-nums text-neutral-300">
+                          <td className="px-4 py-2.5 text-right tabular-nums text-neutral-300">
                             {fmtInt(r.usage.input_tokens ?? 0)}
                           </td>
-                          <td className="px-4 py-2.5 text-right font-mono text-sm tabular-nums text-neutral-300">
+                          <td className="px-4 py-2.5 text-right tabular-nums text-neutral-300">
                             {fmtInt(r.usage.output_tokens ?? 0)}
                           </td>
-                          <td className="px-4 py-2.5 text-right font-mono text-sm tabular-nums text-neutral-500">
+                          <td className="px-4 py-2.5 text-right tabular-nums text-neutral-500">
                             {fmtInt(r.usage.cache_read_input_tokens ?? 0)} / {fmtInt(r.usage.cache_creation_input_tokens ?? 0)}
                           </td>
-                          <td className="px-4 py-2.5 text-right font-mono text-sm tabular-nums font-semibold text-oxblood-300">
+                          <td className="px-4 py-2.5 text-right tabular-nums text-neutral-100">
                             {fmtUSD(r.cost)}
                           </td>
                         </tr>
@@ -176,22 +161,21 @@ export default async function CostPage() {
             </>
           )}
 
-          <Section title="Pricing reference">
+          <Section title="Prices">
             <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-5">
               <div className="text-sm text-neutral-400">
                 Current model: <span className="font-mono text-neutral-200">{currentModel}</span>
               </div>
               {currentPricing ? (
                 <div className="mt-3 grid gap-4 text-sm sm:grid-cols-4">
-                  <PriceCell label="Input" value={`$${currentPricing.input.toFixed(2)} / Mtok`} />
-                  <PriceCell label="Output" value={`$${currentPricing.output.toFixed(2)} / Mtok`} />
-                  <PriceCell label="Cache write" value={`$${currentPricing.cacheWrite.toFixed(2)} / Mtok`} />
-                  <PriceCell label="Cache read" value={`$${currentPricing.cacheRead.toFixed(2)} / Mtok`} />
+                  <PriceCell label="Input" value={`$${currentPricing.input.toFixed(2)} per million`} />
+                  <PriceCell label="Output" value={`$${currentPricing.output.toFixed(2)} per million`} />
+                  <PriceCell label="Cache write" value={`$${currentPricing.cacheWrite.toFixed(2)} per million`} />
+                  <PriceCell label="Cache read" value={`$${currentPricing.cacheRead.toFixed(2)} per million`} />
                 </div>
               ) : (
                 <p className="mt-2 text-sm text-amber-300">
-                  No pricing entry for this model — costs above will read $0. Add a
-                  prefix to <span className="font-mono">lib/cost/pricing.ts</span>.
+                  There&apos;s no price on file for this model, so its cost shows as $0.
                 </p>
               )}
             </div>
@@ -199,55 +183,6 @@ export default async function CostPage() {
         </div>
       </main>
     </AppShell>
-  );
-}
-
-function SummaryCard({
-  label,
-  value,
-  sub,
-  emphasis,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-  emphasis?: boolean;
-}) {
-  return (
-    <div
-      className={`relative overflow-hidden rounded-lg border p-5 transition-colors ${
-        emphasis
-          ? "border-brand-800/60 bg-gradient-to-br from-brand-950/40 via-neutral-950 to-neutral-950"
-          : "border-neutral-800 bg-neutral-950 hover:border-neutral-700"
-      }`}
-    >
-      {emphasis && (
-        <div className="absolute right-0 top-0 h-16 w-16 -translate-y-1/2 translate-x-1/2 rounded-full bg-brand-600/15 blur-2xl" />
-      )}
-      <div className="relative">
-        <div className="text-[13px] font-medium text-neutral-400">{label}</div>
-        <div
-          className={`mt-2.5 font-mono text-[26px] font-bold leading-none tracking-tight tabular-nums ${
-            emphasis ? "text-oxblood-200" : "text-neutral-50"
-          }`}
-        >
-          {value}
-        </div>
-        {sub ? <div className="mt-2 text-[13px] text-neutral-500">{sub}</div> : null}
-      </div>
-    </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section>
-      <h2 className="mb-3 flex items-center gap-2.5 text-sm font-semibold text-neutral-100">
-        <span className="h-px w-4 bg-brand-700" />
-        {title}
-      </h2>
-      {children}
-    </section>
   );
 }
 
@@ -260,28 +195,22 @@ function DayChart({ days }: { days: Array<{ day: string; cost: number; turns: nu
     );
   }
   const max = Math.max(...days.map((d) => d.cost), 0.000001);
-  const peakIdx = days.reduce((best, d, i, arr) => (d.cost > arr[best].cost ? i : best), 0);
   return (
     <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-5">
       <div className="flex items-end gap-2 overflow-x-auto pb-1" style={{ minHeight: 180 }}>
-        {days.map((d, i) => {
+        {days.map((d) => {
           const h = Math.max(2, (d.cost / max) * 140);
-          const isPeak = i === peakIdx;
           return (
             <div key={d.day} className="group/bar flex shrink-0 flex-col items-center gap-2" style={{ width: 56 }}>
-              <div className={`font-mono text-[12px] tabular-nums transition-colors ${isPeak ? "text-oxblood-300" : "text-neutral-500 group-hover/bar:text-neutral-300"}`}>
+              <div className="text-xs tabular-nums text-neutral-400">
                 {fmtUSD(d.cost)}
               </div>
               <div
-                className={`w-full rounded-t transition-all ${
-                  isPeak
-                    ? "bg-gradient-to-t from-brand-700 to-brand-400 shadow-[0_0_18px_-4px_rgba(248,113,113,0.55)]"
-                    : "bg-gradient-to-t from-brand-800/80 to-brand-600/80 group-hover/bar:from-brand-700 group-hover/bar:to-brand-500"
-                }`}
+                className="w-full rounded-t bg-sky-600/80"
                 style={{ height: h }}
                 title={`${d.day} · ${d.turns} ${d.turns === 1 ? "turn" : "turns"} · ${fmtUSD(d.cost)}`}
               />
-              <div className="font-mono text-[12px] tabular-nums text-neutral-500">{d.day.slice(5)}</div>
+              <div className="text-xs tabular-nums text-neutral-500">{d.day.slice(5)}</div>
             </div>
           );
         })}
@@ -298,12 +227,12 @@ function SimpleTable({
   rows: Array<Array<React.ReactNode>>;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-neutral-800 bg-neutral-950/40">
-      <table className="w-full text-left text-[15px]">
-        <thead className="border-b border-brand-900/40 bg-gradient-to-b from-neutral-900 to-neutral-950 text-[13px] text-neutral-400">
+    <div className="overflow-x-auto rounded-xl border border-neutral-800">
+      <table className="w-full text-left text-sm">
+        <thead className="text-[13px] text-neutral-400">
           <tr>
             {headers.map((h, i) => (
-              <th key={i} className="px-4 py-3 font-semibold">
+              <th key={i} className="px-4 py-3 font-medium">
                 {h}
               </th>
             ))}
@@ -311,7 +240,7 @@ function SimpleTable({
         </thead>
         <tbody>
           {rows.map((row, ri) => (
-            <tr key={ri} className={`border-t border-neutral-800/80 ${ri % 2 === 1 ? "bg-neutral-950/40" : ""}`}>
+            <tr key={ri} className="border-t border-neutral-800">
               {row.map((cell, ci) => (
                 <td key={ci} className="px-4 py-2.5 text-neutral-200">
                   {cell}
@@ -331,11 +260,11 @@ function pctBar(value: number, total: number): React.ReactNode {
     <div className="flex items-center gap-2">
       <div className="h-2 w-32 overflow-hidden rounded-full bg-neutral-900">
         <div
-          className="h-full bg-gradient-to-r from-brand-700 to-brand-500"
+          className="h-full bg-sky-600/80"
           style={{ width: `${Math.min(100, pct)}%` }}
         />
       </div>
-      <span className="font-mono text-sm text-neutral-400">{pct.toFixed(1)}%</span>
+      <span className="tabular-nums text-neutral-400">{pct.toFixed(1)}%</span>
     </div>
   );
 }
@@ -347,7 +276,7 @@ function BudgetBanner({ today, budget }: { today: number; budget: number }) {
     tier === "over"
       ? {
           ring: "border-red-900/70 bg-red-950/40",
-          icon: "text-oxblood-300",
+          icon: "text-red-300",
           bar: "from-red-700 to-red-500",
           headline: "text-red-200",
           label: "Over today's budget",
@@ -376,7 +305,7 @@ function BudgetBanner({ today, budget }: { today: number; budget: number }) {
             <div className={` text-[13px] font-semibold ${palette.headline}`}>
               {palette.label}
             </div>
-            <div className="font-mono text-sm tabular-nums text-neutral-300">
+            <div className="tabular-nums text-neutral-300">
               <span className={palette.headline}>{fmtUSD(today)}</span>
               <span className="text-neutral-500"> / {fmtUSD(budget)}</span>
               <span className="text-neutral-500"> · {pct.toFixed(0)}%</span>
@@ -389,8 +318,7 @@ function BudgetBanner({ today, budget }: { today: number; budget: number }) {
             />
           </div>
           <div className="mt-1.5 text-xs text-neutral-500">
-            Soft cap (UTC day). Visual only — does not throttle. Configure via{" "}
-            <span className="font-mono text-neutral-400">DAILY_COST_BUDGET_USD</span>.
+            A reminder only. Nothing is stopped when you go over.
           </div>
         </div>
       </div>

@@ -56,9 +56,9 @@ export default function PendingActionCard({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="rounded-lg border border-brand-900/60 bg-gradient-to-b from-brand-950/30 to-neutral-950 p-4 shadow-[0_0_28px_-12px_rgba(220,38,38,0.4)]">
+      <div className="rounded-lg border border-neutral-700 bg-neutral-900/50 p-4">
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-brand-900/60 bg-brand-950/50 text-oxblood-300">
+          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-neutral-800 text-neutral-300">
             <Icon className="h-4.5 w-4.5" strokeWidth={1.75} />
           </div>
           <div className="min-w-0 flex-1">

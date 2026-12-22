@@ -117,10 +117,10 @@ export default function DiscoverPage() {
           {!loading && summary && !scopePending && (
             <>
               <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <StatTile label="Assets" value={summary.assets.total} sub={`${summary.assets.managed} managed`} />
-                <StatTile label="Unmanaged" value={summary.assets.unmanaged} tone="warn" sub="no Falcon sensor" />
-                <StatTile label="Admin accounts" value={summary.accounts.privileged} tone="warn" sub={`of ${summary.accounts.total} total`} />
-                <StatTile label="Suspicious apps" value={summary.applications.suspicious.length} tone="bad" sub={`of ${summary.applications.total} apps`} />
+                <StatTile label="Assets" value={summary.assets.total.toLocaleString()} sub={`${summary.assets.managed.toLocaleString()} managed`} />
+                <StatTile label="Without a sensor" value={summary.assets.unmanaged.toLocaleString()} tone="warn" sub="Unmanaged devices" />
+                <StatTile label="Admin accounts" value={summary.accounts.privileged.toLocaleString()} tone="warn" sub={`of ${summary.accounts.total.toLocaleString()} total`} />
+                <StatTile label="Suspicious apps" value={summary.applications.suspicious.length.toLocaleString()} tone={summary.applications.suspicious.length ? "bad" : undefined} sub={`of ${summary.applications.total.toLocaleString()} apps`} />
               </section>
 
               {empty ? (
@@ -142,7 +142,7 @@ export default function DiscoverPage() {
                   {summary.assets.unmanagedList.length > 0 && (
                     <section className="overflow-hidden rounded-xl border border-neutral-800">
                       <div className="border-b border-neutral-800 px-4 py-3 text-[15px] font-semibold text-neutral-50">
-                        Unmanaged endpoints — no Falcon sensor
+                        Devices without a sensor
                       </div>
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm">

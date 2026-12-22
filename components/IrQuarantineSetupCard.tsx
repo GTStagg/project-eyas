@@ -54,40 +54,36 @@ function primerFor(a: SetupAction): string | null {
 
 const config: SetupCardConfig<Diagnostic> = {
   icon: ShieldAlert,
-  title: "IR quarantine setup",
+  title: "Incident response",
   intro: (
     <>
-      The agentic IR workflow needs a dedicated host group with three
-      platform-specific prevention policies (Windows, macOS, Linux), all set to
-      AGGRESSIVE, plus an IOA exclusion that lets cleanup tooling run on
-      quarantined hosts. This card stands them up — or detects what you already
-      have and standardizes around it.
+      A quarantine group with strict prevention policies for Windows, macOS and Linux, and one exclusion so cleanup scripts can run on isolated hosts.
     </>
   ),
   diagnoseEndpoint: "/api/ir-quarantine/diagnose",
   adoptEndpoint: "/api/ir-quarantine/adopt",
   applyEndpoint: "/api/environments/active/ir-quarantine-group",
   defaultGroupName: "Project Eyas - IR Quarantine",
-  applyLabel: "Or paste the IR quarantine group id",
+  applyLabel: "Or paste the group ID",
   noGroupText:
-    "No host group is set on the active environment. Adopt an existing one by name below, paste its id, or click the action further down to create one with the canonical naming.",
+    "No quarantine group is set yet. Create one below, or use one you already have.",
   casePill: {
-    no_group_id: { label: "Not configured", cls: "border-amber-800/60 bg-amber-950/30 text-amber-200" },
-    group_missing: { label: "Group missing", cls: "border-red-800/60 bg-red-950/30 text-oxblood-200" },
-    A_no_policy: { label: "Group only — no policy", cls: "border-amber-800/60 bg-amber-950/30 text-amber-200" },
-    B_dedicated_single_group: { label: "Adopt + standardize", cls: "border-sky-800/60 bg-sky-950/30 text-sky-200" },
-    C_shared_policy: { label: "Shared policy — needs dedicated", cls: "border-amber-800/60 bg-amber-950/30 text-amber-200" },
+    no_group_id: { label: "Not set up", cls: "border-amber-800/60 bg-amber-950/30 text-amber-200" },
+    group_missing: { label: "Group missing", cls: "border-red-800/60 bg-red-950/30 text-red-200" },
+    A_no_policy: { label: "Needs a policy", cls: "border-amber-800/60 bg-amber-950/30 text-amber-200" },
+    B_dedicated_single_group: { label: "Needs a stricter policy", cls: "border-sky-800/60 bg-sky-950/30 text-sky-200" },
+    C_shared_policy: { label: "Needs its own policy", cls: "border-amber-800/60 bg-amber-950/30 text-amber-200" },
     ready: { label: "Ready", cls: "border-emerald-800/60 bg-emerald-950/30 text-emerald-200" },
   },
   primerFor,
   statusPanel: (data) => (
-    <StatusPanel title="IR-readiness IOA exclusion">
+    <StatusPanel title="Cleanup exclusion">
       {data.ir_readiness_exclusion_present
-        ? "Present — RTR runscript preamble is excluded on this group's policies."
-        : "Not present — Phase 2 cleanup will be sensor-blocked until the exclusion is created. The provision action below will compose the call shape; firing extras_create_ioa_exclusion is its own approval."}
+        ? "In place. Cleanup scripts can run on isolated hosts."
+        : "Missing. Falcon will block cleanup scripts until it's added. You'll approve it separately."}
     </StatusPanel>
   ),
-  readyText: "IR quarantine is fully provisioned on this tenant. The IR workflow can run cleanly.",
+  readyText: "Everything is in place.",
 };
 
 export default function IrQuarantineSetupCard() {

@@ -1,5 +1,6 @@
 "use client";
 
+import { NeedsAccess, Notice, SkeletonRows, StatTile } from "@/components/ui";
 import { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
 import PageHero from "@/components/PageHero";
@@ -29,15 +30,9 @@ type PostureResp = {
 };
 
 const FLAG_LABEL: Record<string, string> = {
-  disabled: "Disabled",
-  ml_detect_only: "ML detect-only",
-  cloud_av_detect_only: "Cloud AV detect-only",
-};
-
-const FLAG_TONE: Record<string, string> = {
-  disabled: "border-red-800/60 bg-red-950/40 text-red-200",
-  ml_detect_only: "border-amber-800/60 bg-amber-950/40 text-amber-200",
-  cloud_av_detect_only: "border-amber-800/60 bg-amber-950/40 text-amber-200",
+  disabled: "Switched off",
+  ml_detect_only: "Machine learning only detects",
+  cloud_av_detect_only: "Cloud antivirus only detects",
 };
 
 export default function PreventionPage() {
@@ -68,114 +63,68 @@ export default function PreventionPage() {
         <div className="mx-auto max-w-6xl space-y-8">
           <PageHero eyebrow="Prevention policies" title="Which policies block, which only detect, and which are off." />
 
-          {loading && (
-            <div className="border border-dashed border-neutral-800 bg-neutral-950/60 p-8 text-center text-neutral-400">
-              Loading prevention policy posture…
-            </div>
-          )}
+          {loading && <SkeletonRows rows={6} />}
 
           {!loading && data && !data.ok && (
-            <div className="rounded-lg border border-red-900 bg-red-950/40 px-4 py-3 text-sm text-red-200">
-              <div className="font-semibold">Failed to load prevention policies</div>
-              <div className="mt-1 font-mono text-xs">{data.error}</div>
-            </div>
+            <Notice tone="error">Falcon didn&apos;t return prevention policies. Refresh to try again. ({data.error})</Notice>
           )}
 
-          {!loading && data?.ok && data.scope_pending && (
-            <div className="rounded-lg border border-amber-900 bg-amber-950/40 px-4 py-3 text-sm text-amber-100">
-              <div className="font-semibold">Scope pending</div>
-              <div className="mt-1">
-                {data.note ?? "Prevention Policies API scope is not granted on this tenant."}
-              </div>
-              <div className="mt-2 text-amber-200/70">
-                Add the <span className="font-mono">Prevention Policies (Read)</span> scope to your Falcon API client and the surface lights up automatically.
-              </div>
-            </div>
-          )}
+          {!loading && data?.ok && data.scope_pending && <NeedsAccess what="Prevention Policies (Read)" />}
 
           {!loading && data?.ok && !data.scope_pending && data.items && (
             <>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <SummaryTile label="Total policies" value={data.summary?.total ?? data.items.length} />
-                <SummaryTile
-                  label="Detect-only"
+              <div className="grid gap-3 sm:grid-cols-3">
+                <StatTile label="Switched off" value={data.summary?.disabled ?? 0} tone={data.summary?.disabled ? "warn" : undefined} />
+                <StatTile
+                  label="Only detecting"
                   value={data.summary?.detect_only ?? 0}
-                  tone={data.summary?.detect_only ? "warn" : "neutral"}
+                  tone={data.summary?.detect_only ? "warn" : undefined}
+                  sub="They report threats but don't block them"
                 />
-                <SummaryTile
-                  label="Disabled"
-                  value={data.summary?.disabled ?? 0}
-                  tone={data.summary?.disabled ? "danger" : "neutral"}
+                <StatTile
+                  label="All policies"
+                  value={data.summary?.total ?? data.items.length}
+                  sub={Object.entries(data.platform_counts ?? {})
+                    .map(([p, n]) => `${p.replace(/_/g, " ")} ${n}`)
+                    .join(", ")}
                 />
               </div>
-
-              {data.platform_counts && Object.keys(data.platform_counts).length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 text-sm text-neutral-400">
-                  <span className="text-xs text-neutral-500">
-                    by platform:
-                  </span>
-                  {Object.entries(data.platform_counts).map(([platform, count]) => (
-                    <span
-                      key={platform}
-                      className="rounded-sm border border-neutral-800 bg-neutral-950 px-2 py-0.5 text-xs text-neutral-300"
-                    >
-                      {platform} · {count}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <div className="overflow-hidden rounded-md border border-neutral-800 bg-neutral-950">
-                <table className="w-full text-left">
-                  <thead className="border-b border-neutral-800 bg-neutral-950/80 text-xs text-neutral-500">
+              <div className="overflow-x-auto rounded-xl border border-neutral-800">
+                <table className="w-full min-w-[720px] text-left text-sm">
+                  <thead className="text-[13px] text-neutral-400">
                     <tr>
-                      <th className="px-4 py-2 font-mono">Policy</th>
-                      <th className="px-4 py-2 font-mono">Platform</th>
-                      <th className="px-4 py-2 font-mono">Posture flags</th>
-                      <th className="px-4 py-2 font-mono">ML det/prev</th>
-                      <th className="px-4 py-2 font-mono">Cloud AV det/prev</th>
+                      {["Policy", "Status", "Machine learning", "Cloud antivirus"].map((h) => (
+                        <th key={h} className="px-4 py-2.5 font-medium">
+                          {h}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {data.items.map((p) => (
-                      <tr key={p.id} className="border-b border-neutral-900 last:border-b-0 hover:bg-neutral-900/40">
-                        <td className="px-4 py-2.5">
-                          <div className="text-sm font-semibold text-neutral-100">{p.name}</div>
-                          {p.description && (
-                            <div className="mt-0.5 text-[12px] text-neutral-500">
-                              {p.description}
-                            </div>
-                          )}
+                    {sorted(data.items).map((p) => (
+                      <tr key={p.id} className="border-t border-neutral-800 align-top">
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-neutral-50">{p.name}</div>
+                          <div className="mt-0.5 text-[13px] text-neutral-500">
+                            {[p.platform.replace(/_/g, " "), p.description].filter(Boolean).join(" · ")}
+                          </div>
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-[12px] text-neutral-400">
-                          {p.platform}
-                        </td>
-                        <td className="px-4 py-2.5">
+                        <td className="px-4 py-3">
                           {p.flags.length === 0 ? (
-                            <span className="text-xs text-emerald-400/80">
-                              ok
-                            </span>
+                            <span className="text-neutral-400">Blocking</span>
                           ) : (
-                            <div className="flex flex-wrap gap-1">
-                              {p.flags.map((f) => (
-                                <span
-                                  key={f}
-                                  className={`rounded border px-1.5 py-0.5 text-xs ${
-                                    FLAG_TONE[f] ?? "border-neutral-700 bg-neutral-900 text-neutral-300"
-                                  }`}
-                                >
-                                  {FLAG_LABEL[f] ?? f}
-                                </span>
-                              ))}
-                            </div>
+                            p.flags.map((f) => (
+                              <div key={f} className="text-amber-300">
+                                {FLAG_LABEL[f] ?? f}
+                              </div>
+                            ))
                           )}
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-[12px] text-neutral-400">
-                          {p.settings.ml_detection ?? "—"} / {p.settings.ml_prevention ?? "—"}
+                        <td className="px-4 py-3 text-neutral-400">
+                          <Levels detect={p.settings.ml_detection} prevent={p.settings.ml_prevention} />
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-[12px] text-neutral-400">
-                          {p.settings.cloud_anti_malware_detection ?? "—"} /{" "}
-                          {p.settings.cloud_anti_malware_prevention ?? "—"}
+                        <td className="px-4 py-3 text-neutral-400">
+                          <Levels detect={p.settings.cloud_anti_malware_detection} prevent={p.settings.cloud_anti_malware_prevention} />
                         </td>
                       </tr>
                     ))}
@@ -190,35 +139,26 @@ export default function PreventionPage() {
   );
 }
 
-function SummaryTile({
-  label,
-  value,
-  tone = "neutral",
-}: {
-  label: string;
-  value: number;
-  tone?: "neutral" | "warn" | "danger";
-}) {
-  const ring =
-    tone === "danger"
-      ? "border-red-800/60 bg-red-950/30"
-      : tone === "warn"
-        ? "border-amber-800/60 bg-amber-950/30"
-        : "border-neutral-800 bg-neutral-950";
-  const valueColor =
-    tone === "danger"
-      ? "text-oxblood-300"
-      : tone === "warn"
-        ? "text-amber-300"
-        : "text-neutral-100";
+/** Policies that are on but not blocking first, then the ones switched off. */
+function sorted(items: Policy[]): Policy[] {
+  const rank = (p: Policy) => (p.flags.length === 0 ? 2 : p.flags.includes("disabled") ? 1 : 0);
+  return [...items].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}
+
+function level(v: string | boolean | undefined): string | null {
+  if (v === undefined) return null;
+  const words = String(v).replace(/_/g, " ").toLowerCase();
+  return words === "disabled" ? "off" : words;
+}
+
+function Levels({ detect, prevent }: { detect?: string | boolean; prevent?: string | boolean }) {
+  const d = level(detect);
+  const p = level(prevent);
+  if (!d && !p) return <>—</>;
   return (
-    <div className={`rounded-md border ${ring} px-4 py-3`}>
-      <div className="text-xs text-neutral-500">
-        {label}
-      </div>
-      <div className={`mt-1 text-2xl font-bold tracking-tight ${valueColor}`}>
-        {value}
-      </div>
-    </div>
+    <>
+      <div>Detect: {d ?? "unknown"}</div>
+      <div>Block: {p ?? "unknown"}</div>
+    </>
   );
 }

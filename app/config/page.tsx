@@ -1,5 +1,5 @@
-import { Settings2 } from "lucide-react";
 import AppShell from "@/components/AppShell";
+import PageHero from "@/components/PageHero";
 import AnthropicConfigCard from "@/components/AnthropicConfigCard";
 import AidrConfigCard from "@/components/AidrConfigCard";
 import KnowledgeBaseCard from "@/components/KnowledgeBaseCard";
@@ -22,32 +22,10 @@ export default async function ConfigPage() {
   const gatewayOnly = process.env.ANTHROPIC_GATEWAY_ONLY === "true";
 
   return (
-    <AppShell title="Config">
-      <main className="flex-1 px-6 py-12">
+    <AppShell title="Settings">
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mx-auto max-w-4xl space-y-6">
-          {/* Header */}
-          <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
-            <div className="flex items-start gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-brand-900/40 bg-brand-950/40 text-oxblood-400">
-                <Settings2 className="h-5 w-5" strokeWidth={1.75} />
-              </div>
-              <div className="flex-1">
-                <div className="text-xs font-semibold text-neutral-400">
-                  Config
-                </div>
-                <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-white">
-                  Tenant configuration
-                </h1>
-                <p className="mt-1.5 text-base text-neutral-400">
-                  Credentials, tenant environments, and one-time provisioning
-                  for the agentic surfaces (IR quarantine, Shadow-AI). All
-                  changes are stored on this device and recorded in the
-                  activity log below. Connection health and probe results
-                  live on /status.
-                </p>
-              </div>
-            </div>
-          </div>
+          <PageHero eyebrow="Settings" title="Connections, incident response setup and what the agent knows. Everything stays on this device." />
 
           {/* Anthropic */}
           <AnthropicConfigCard gatewayOnly={gatewayOnly} />

@@ -1,8 +1,9 @@
 "use client";
 
+import { EmptyRow, Notice, Section, SkeletonRows, smallButton } from "@/components/ui";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Radar, RefreshCw, AlertTriangle, ArrowRight, MessageSquare } from "lucide-react";
+import { RefreshCw, MessageSquare } from "lucide-react";
 import type { IntelHuntMatch } from "@/lib/intel/hunt";
 import { buildPrimerHref } from "@/components/primerHandoff";
 
@@ -75,7 +76,7 @@ function MatchCard({ m }: { m: IntelHuntMatch }) {
               </span>
             )}
             {m.detection_hits > 0 && (
-              <span className="rounded border border-red-900 bg-red-950/40 px-1.5 py-0.5 text-xs text-oxblood-300">
+              <span className="rounded border border-red-900 bg-red-950/40 px-1.5 py-0.5 text-xs text-red-300">
                 {m.detection_hits} det · {m.detection_hosts.length} host
                 {m.detection_hosts.length === 1 ? "" : "s"}
               </span>
@@ -174,86 +175,37 @@ export default function IntelHuntPanel() {
       : matches.filter((m) => m.verdict === "active_in_tenant")
     : null;
 
+  const other = meta ? meta.covered_by_intel + meta.watchlist_only : 0;
+
   return (
-    <section className="rounded-md border border-orange-900/40 bg-gradient-to-br from-neutral-950 via-neutral-950 to-orange-950/15 p-4 shadow-[0_18px_45px_-30px_rgba(251,146,60,0.4)]">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-400">
-          <Radar className="h-3.5 w-3.5" strokeWidth={1.75} />
-          intel // tenant hunt
-          {meta && (
-            <>
-              <span className="text-neutral-600">·</span>
-              <span className="text-oxblood-300">{meta.active_in_tenant} active</span>
-              <span className="text-neutral-600">·</span>
-              <span className="text-teal-300">{meta.covered_by_intel} covered</span>
-              <span className="text-neutral-600">·</span>
-              <span className="text-neutral-400">
-                {meta.indicators_pulled} indicators × {meta.detections_pulled}{" "}
-                detections, last {meta.intel_window_days}d
-              </span>
-            </>
-          )}
-        </div>
-        <button
-          onClick={refresh}
-          disabled={loading}
-          className="flex h-7 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
-        >
-          <RefreshCw
-            className={`h-3 w-3 ${loading ? "animate-spin" : ""}`}
-            strokeWidth={1.75}
-          />
-          Refresh
+    <Section
+      title="Seen in your tenant this week"
+      count={meta?.active_in_tenant}
+      hint="Falcon's latest threat indicators, checked against your last 30 days of detections and custom indicators."
+      right={
+        <button type="button" onClick={refresh} disabled={loading} aria-label="Refresh" className={smallButton}>
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
         </button>
-      </div>
-      <p className="mb-3 text-[12px] text-neutral-400">
-        This week&rsquo;s top Falcon Intel indicators cross-referenced against
-        your tenant&rsquo;s last 30 days of detections + custom IOC list. Active
-        hits are ranked first; covered-by-intel and watchlist tiers hidden by
-        default.
-      </p>
-
-      {error && (
-        <div className="mb-3 flex items-start gap-2 rounded-md border border-red-900 bg-red-950/40 px-3 py-2 font-mono text-xs text-red-200">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {!error && visible && visible.length === 0 && !loading && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border border-neutral-800 bg-neutral-950/60 px-4 py-3 text-[12px] text-neutral-500">
-          No active intel hits in your tenant.
-          {meta && meta.covered_by_intel > 0 && (
-            <button
-              onClick={() => setShowWatchlist(true)}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white"
-            >
-              Show {meta.covered_by_intel + meta.watchlist_only} covered/watchlist
-              <ArrowRight className="h-3 w-3" strokeWidth={2} />
-            </button>
-          )}
-        </div>
-      )}
-
-      {visible && visible.length > 0 && (
+      }
+    >
+      {error ? (
+        <Notice tone="error">{error}</Notice>
+      ) : !visible ? (
+        <SkeletonRows rows={2} />
+      ) : visible.length === 0 ? (
+        <EmptyRow>None of this week&apos;s indicators showed up in your tenant.</EmptyRow>
+      ) : (
         <div className="space-y-2.5">
           {visible.map((m) => (
             <MatchCard key={`${m.indicator_type}:${m.indicator}`} m={m} />
           ))}
         </div>
       )}
-
-      {meta && (meta.covered_by_intel + meta.watchlist_only) > 0 && (
-        <div className="mt-3">
-          <button
-            onClick={() => setShowWatchlist((s) => !s)}
-            className="text-xs text-neutral-500 hover:text-white"
-          >
-            {showWatchlist ? "hide" : "show"} watchlist tiers (
-            {meta.covered_by_intel + meta.watchlist_only})
-          </button>
-        </div>
+      {other > 0 && (
+        <button type="button" onClick={() => setShowWatchlist((s) => !s)} className="mt-2.5 text-sm text-neutral-400 hover:text-neutral-100">
+          {showWatchlist ? "Hide the ones not seen here" : `Show ${other} not seen here`}
+        </button>
       )}
-    </section>
+    </Section>
   );
 }

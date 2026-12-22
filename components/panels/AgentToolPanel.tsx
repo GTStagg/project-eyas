@@ -68,7 +68,7 @@ export function AgentToolPanel({ tool }: { tool: AgentToolConfig }) {
             placeholder={tool.input.placeholder}
             className="w-full resize-y rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-600 focus:border-brand-700 focus:outline-none"
           />
-          {err ? <div className="mt-1.5 text-[12px] text-oxblood-300">{err}</div> : null}
+          {err ? <div className="mt-1.5 text-[12px] text-red-300">{err}</div> : null}
           <div className="mt-2 flex items-center justify-between">
             <span className="text-xs text-neutral-600">⌘/Ctrl + Enter</span>
             <button

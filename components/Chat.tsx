@@ -571,7 +571,7 @@ export default function Chat() {
           onClick={() => setRailOpen(true)}
           title="Show conversations"
           aria-label="Show conversations"
-          className="flex h-8 w-8 items-center justify-center rounded-md border border-neutral-800 bg-neutral-950/40 text-neutral-400 transition-[border-color,background-color,color] duration-150 hover:border-brand-700/60 hover:bg-neutral-900 hover:text-oxblood-200"
+          className="flex h-8 w-8 items-center justify-center rounded-md border border-neutral-800 bg-neutral-950/40 text-neutral-400 transition-[border-color,background-color,color] duration-150 hover:border-neutral-600 hover:bg-neutral-900 hover:text-neutral-50"
         >
           <PanelLeft className="h-4 w-4" strokeWidth={2} />
         </button>
@@ -592,7 +592,7 @@ export default function Chat() {
       </div>
 
       {activity && (
-        <div className="relative border-t border-neutral-800 bg-gradient-to-b from-neutral-950 to-brand-950/20 px-6 py-2.5">
+        <div className="relative border-t border-neutral-800 px-6 py-2.5">
           <div className="mx-auto flex max-w-3xl items-center gap-2.5 text-sm text-neutral-200">
             <span className="live-dot" />
             <span className="text-[13px] text-neutral-400">
@@ -602,7 +602,7 @@ export default function Chat() {
               {activity.phase === "starting"
                 ? "Connecting to Falcon…"
                 : activity.phase === "running-tool"
-                  ? <>Running tool: <span className="font-mono text-oxblood-300">{activity.toolName}</span></>
+                  ? <>Running tool: <span className="font-mono text-neutral-200">{activity.toolName}</span></>
                   : "Eyas is thinking…"}
             </span>
             <button
@@ -648,7 +648,7 @@ export default function Chat() {
               }
             }}
             placeholder="Eyas…"
-            className="max-h-[240px] min-h-[48px] flex-1 resize-none overflow-y-auto rounded-md border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-base text-neutral-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.02)] placeholder:text-neutral-600 focus:border-brand-700 focus:outline-none focus:ring-1 focus:ring-brand-700/40"
+            className="max-h-[240px] min-h-[48px] flex-1 resize-none overflow-y-auto rounded-md border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-base text-neutral-100 placeholder:text-neutral-600 focus:border-brand-700 focus:outline-none focus:ring-1 focus:ring-brand-700/40"
             rows={1}
             disabled={busy}
           />
@@ -682,7 +682,7 @@ function EmptyState({ onPick }: { onPick: (prompt: string) => void }) {
   return (
     <div className="font-mono text-[13px] leading-relaxed text-neutral-400">
       <div className="text-neutral-500">
-        <span className="text-oxblood-400">$</span> agent --ready
+        <span className="text-neutral-500">$</span> agent --ready
       </div>
       <p className="mt-3 max-w-2xl text-neutral-300">
         Conversational access to your Falcon tenant. Ask across detections,
@@ -695,7 +695,7 @@ function EmptyState({ onPick }: { onPick: (prompt: string) => void }) {
             key={p}
             type="button"
             onClick={() => onPick(p)}
-            className="block w-full text-left text-neutral-500 transition-colors hover:text-oxblood-300"
+            className="block w-full text-left text-neutral-500 transition-colors hover:text-neutral-50"
           >
             <span className="text-neutral-700">›</span> {p}
           </button>
@@ -747,11 +747,9 @@ function AidrStatusBanner() {
     <div className="flex items-start gap-3 rounded-md border border-neutral-800 bg-neutral-950 px-4 py-3 text-sm text-neutral-300">
       <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-neutral-500" strokeWidth={1.75} />
       <div className="flex-1">
-        <span className="text-neutral-200">CrowdStrike AIDR isn&apos;t configured</span>{" "}
-        for this environment — chat will run without guardrails on prompt
-        injection, sensitive data, and policy violations. Configure it on{" "}
-        <a href="/config" className="text-oxblood-300 underline-offset-2 hover:underline">
-          /config
+        Chats here aren&apos;t checked for prompt injection or sensitive data. Turn on CrowdStrike AIDR in{" "}
+        <a href="/config" className="text-neutral-100 underline underline-offset-2">
+          Settings
         </a>
         .
       </div>
@@ -784,7 +782,7 @@ function AidrBlockBubble({ block }: { block: AidrBlock }) {
     <div className="rounded-lg border border-oxblood-400/40 bg-oxblood-950/30 px-5 py-4">
       <div className="flex items-start gap-3">
         <ShieldAlert
-          className="mt-0.5 h-5 w-5 shrink-0 text-oxblood-300"
+          className="mt-0.5 h-5 w-5 shrink-0 text-red-300"
           strokeWidth={1.75}
         />
         <div className="flex-1 space-y-2">
@@ -809,7 +807,7 @@ function AidrBlockBubble({ block }: { block: AidrBlock }) {
               {block.detectors.map((d) => (
                 <span
                   key={d}
-                  className="rounded border border-oxblood-400/30 bg-oxblood-950/40 px-2 py-0.5 text-xs text-oxblood-200"
+                  className="rounded border border-oxblood-400/30 bg-oxblood-950/40 px-2 py-0.5 text-xs text-red-300"
                 >
                   {d.replace(/_/g, " ")}
                 </span>
@@ -848,7 +846,7 @@ function UserBubble({ text }: { text: string }) {
           type="button"
           onClick={() => setShowDetails((v) => !v)}
           aria-expanded={showDetails}
-          className="mt-1 text-xs text-oxblood-300/70 transition hover:text-white"
+          className="mt-1 text-xs text-red-300 transition hover:text-white"
         >
           {showDetails ? "Hide instructions" : "Show instructions"}
         </button>
@@ -1026,13 +1024,13 @@ function AssistantBubble({ turn }: { turn: AssistantTurn }) {
       {turn.done && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-neutral-400">
           <span className="inline-flex items-center gap-1.5 border border-neutral-800 bg-neutral-950 px-2.5 py-1 text-[13px]">
-            <span className="font-semibold tabular-nums text-oxblood-300">{turn.done.iterations}</span>
+            <span className="font-semibold tabular-nums text-neutral-200">{turn.done.iterations}</span>
             <span className="text-neutral-500">
               iter{turn.done.iterations === 1 ? "" : "s"}
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5 border border-neutral-800 bg-neutral-950 px-2.5 py-1 text-[13px]">
-            <span className="font-semibold tabular-nums text-oxblood-300">{turn.toolUses.length}</span>
+            <span className="font-semibold tabular-nums text-neutral-200">{turn.toolUses.length}</span>
             <span className="text-neutral-500">
               tool{turn.toolUses.length === 1 ? "" : "s"}
             </span>
@@ -1125,7 +1123,7 @@ function ToolCall({
       : status === "running"
         ? "border-sky-900 bg-sky-950/40 text-sky-300"
         : status === "error" || status === "denied" || status === "timeout"
-          ? "border-red-900 bg-red-950/30 text-oxblood-300"
+          ? "border-red-900 bg-red-950/30 text-red-300"
           : "border-neutral-800 bg-neutral-950 text-neutral-400";
 
   const statusLabel =
@@ -1163,7 +1161,7 @@ function ToolCall({
       >
         <span className="flex min-w-0 items-center gap-2 truncate">
           {index !== undefined && (
-            <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center bg-neutral-900 px-1.5 text-xs font-bold text-oxblood-300">
+            <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center bg-neutral-900 px-1.5 text-xs font-medium text-neutral-300">
               {index}
             </span>
           )}
@@ -1674,7 +1672,7 @@ function ApprovalSummary({ tool }: { tool: ToolUse }) {
       { label: "Type", value: "static" },
     ];
     whatHappens = "Creates a new empty static host group on this tenant with the canonical app-managed naming. After this, save the returned id as the IR quarantine group on the active environment, then run extras_provision_quarantine_policy to attach the prevention policies.";
-    ifDenied = "No new host group is created. You can paste an existing group id into /config instead and skip directly to provisioning.";
+    ifDenied = "No new host group is created. You can paste an existing group id in Settings instead and skip directly to provisioning.";
   } else if (tool.name === "extras_teardown_project_eyas_managed") {
     const live = input.dry_run === false;
     title = live ? "Tear down every Project Eyas object on this tenant" : "Preview a Project Eyas teardown (no changes)";
@@ -1711,7 +1709,7 @@ function ApprovalSummary({ tool }: { tool: ToolUse }) {
       { label: "Type", value: "static" },
     ];
     whatHappens = "Creates a new empty static host group with the canonical app-managed naming. After this, save the returned id as the Shadow-AI banned group on the active environment, then run extras_provision_shadow_ai_banned_policy to attach the prevention policies + Shadow-AI rule group.";
-    ifDenied = "No new host group is created. You can paste an existing group id into /config instead and skip directly to provisioning.";
+    ifDenied = "No new host group is created. You can paste an existing group id in Settings instead and skip directly to provisioning.";
   } else if (tool.name === "extras_provision_shadow_ai_banned_policy") {
     const mode = get("mode") ?? "adopt";
     title = mode === "create_dedicated"

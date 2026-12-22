@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { History, RefreshCw, Loader2 } from "lucide-react";
+import { RefreshCw, Loader2 } from "lucide-react";
 
 type AuditEntry = {
   ts: string;
@@ -61,22 +61,14 @@ export default function AuditLogViewer({ initial }: { initial: AuditEntry[] }) {
   }, [refresh]);
 
   return (
-    <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
-      <div className="flex items-start gap-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-brand-900/40 bg-brand-950/40 text-oxblood-400">
-          <History className="h-5 w-5" strokeWidth={1.75} />
-        </div>
+    <div className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
-          <div className="text-xs font-semibold text-neutral-400">
-            Activity
-          </div>
-          <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white">
+          <h2 className="text-lg font-semibold tracking-tight text-neutral-50">
             Recent setting changes
           </h2>
-          <p className="mt-1.5 text-sm text-neutral-400">
-            A timeline of every change to your connections. Only the names
-            of the fields that changed are recorded — secret values never
-            appear here. Refreshes automatically.
+          <p className="mt-1 text-sm leading-relaxed text-neutral-400">
+            Which settings changed and when. Secret values are never recorded.
           </p>
         </div>
         <button

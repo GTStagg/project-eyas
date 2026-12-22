@@ -193,20 +193,6 @@ body {
     radial-gradient(ellipse 100% 60% at 50% 100%, rgba(0, 0, 0, 0.85), transparent 70%);
 }
 
-/* Base body typography — lighter, more comfortable line-height across the
-   product. Headlines pure white, body light gray, subheadings medium gray.
-   Matches the on-dark contrast ratios CS uses. */
-.body-text {
-  font-size: 1rem; /* 16px */
-  line-height: 1.6;
-  color: #d4d4d4;
-}
-.subheading-text {
-  font-size: 1rem;
-  line-height: 1.55;
-  color: #a3a3a3;
-}
-
 /* Markdown rendering — bigger body text (the "text was small" complaint),
    tighter rounded blocks, stronger hierarchy. */
 .markdown {
@@ -382,10 +368,6 @@ body {
   border-color: rgba(220, 38, 38, 0.55);
   color: #ffffff;
 }
-.citation--highlighted {
-  outline: 2px solid var(--color-brand-500);
-  outline-offset: 2px;
-}
 
 /* Inline-code spans whose text matches a known entity pattern (hostname,
    CVE id) get wrapped in an <a>/<Link> with this class. We override the
@@ -407,17 +389,6 @@ body {
   border-color: var(--color-brand-400);
 }
 
-/* Brand wordmark — custom radar-reticle SVG mark. Replaces the older
-   plain dot. Trademark-safe (not a falcon, not a shield, not a logo). */
-.brand-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: #ffffff;
-}
-
 .brand-glow {
   filter: drop-shadow(0 0 6px rgba(220, 38, 38, 0.55));
   animation: pulse-brand 2.4s ease-in-out infinite;
@@ -426,26 +397,6 @@ body {
 @keyframes pulse-brand {
   0%, 100% { filter: drop-shadow(0 0 6px rgba(220, 38, 38, 0.55)); }
   50%      { filter: drop-shadow(0 0 12px rgba(220, 38, 38, 0.90)); }
-}
-
-/* Section heading with red underline accent — the CS section-heading idiom. */
-.section-heading {
-  position: relative;
-  font-size: 1.625rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  color: #ffffff;
-  padding-bottom: 0.65rem;
-}
-.section-heading::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 2.5rem;
-  height: 3px;
-  background: var(--color-brand-600);
 }
 
 /* Eyebrow label — small quiet line above a heading. */
@@ -473,28 +424,6 @@ body {
   0%   { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
   70%  { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
   100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-}
-
-/* Operator pill — terminal-grade label rendered in mono with a hairline
-   border. Used in headers, status rows, dashboard chrome. */
-.op-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.18rem 0.55rem;
-  border: 1px solid #262626;
-  background: rgba(10, 10, 10, 0.6);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #a3a3a3;
-}
-.op-pill--brand {
-  border-color: rgba(220, 38, 38, 0.35);
-  color: var(--color-brand-300);
-  background: rgba(127, 29, 29, 0.18);
 }
 
 /* Light-theme overrides for the atmospheric layers + markdown hex literals.
@@ -626,64 +555,11 @@ a:focus-visible {
   .live-dot,
   .brand-glow,
   .activity-bar::after,
-  .cc-sweep,
   .spin-slow {
     animation: none !important;
   }
 }
 
-/* Control-center radar sweep — a slow rotating conic wedge behind the
-   "Control Center" header graphic. */
-@keyframes cc-sweep {
-  to { transform: rotate(360deg); }
-}
-.cc-sweep {
-  animation: cc-sweep 6s linear infinite;
-}
-
-/* Hero treatment for agentic pages — bold, confident headlines on
-   pure-black. Generous whitespace; section transitions are
-   whitespace-driven, not lines. */
-.hero-title {
-  position: relative;
-  font-size: clamp(2.1rem, 3vw, 3rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.0;
-  color: #ffffff;
-  text-wrap: balance;
-  padding-bottom: 0.85rem;
-}
-/* Red accent rule under hero titles — the CrowdStrike section-heading idiom
-   applied at the top-of-page level. Short, sharp, brand-anchored. */
-.hero-title::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 3rem;
-  height: 3px;
-  background: linear-gradient(
-    90deg,
-    var(--color-brand-500) 0%,
-    var(--color-brand-700) 80%,
-    transparent 100%
-  );
-  box-shadow: 0 0 12px -2px rgba(220, 38, 38, 0.5);
-}
-.hero-subtitle {
-  margin-top: 0.85rem;
-  font-size: 1.0625rem; /* 17px — more readable */
-  line-height: 1.55;
-  color: #b8b8b8;
-  max-width: 60rem;
-}
-
-/* Hero ambient glow — subtle red wash anchored at top-left. */
-.hero-frame {
-  position: relative;
-  isolation: isolate;
-}
 /* Streaming activity bar — used at the top of AgentRun while a request
    is in flight. Animated red shimmer to communicate "the agent is
    working" beyond just a tiny "running" tag. */

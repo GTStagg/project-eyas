@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MessagesSquare } from "lucide-react";
 
 type Stats = {
   sessionCount: number;
@@ -57,18 +56,12 @@ export default function SessionsCard() {
   }
 
   return (
-    <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
-      <div className="flex items-start gap-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-brand-900/40 bg-brand-950/40 text-oxblood-400">
-          <MessagesSquare className="h-5 w-5" strokeWidth={1.75} />
-        </div>
+    <div className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
-          <div className="text-xs font-semibold text-neutral-400">
-            Sessions
-          </div>
-          <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-white">Chat memory</h1>
-          <p className="mt-1.5 text-base text-neutral-400">
-            In-memory conversation history per <code className="font-mono text-neutral-200">sessionId</code>. Idle sessions evict after 1 hour.
+          <h2 className="text-lg font-semibold tracking-tight text-neutral-50">Chat memory</h2>
+          <p className="mt-1 text-sm leading-relaxed text-neutral-400">
+            Conversations held in memory right now.
           </p>
         </div>
       </div>
@@ -83,7 +76,7 @@ export default function SessionsCard() {
         <button
           onClick={clearAll}
           disabled={busy || (stats?.sessionCount ?? 0) === 0}
-          className="rounded-lg border border-red-900/60 bg-red-950/30 px-4 py-2 text-sm font-medium text-oxblood-300 transition-colors hover:bg-red-950/50 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-lg border border-red-900/60 bg-red-950/30 px-4 py-2 text-sm font-medium text-red-300 transition-colors hover:bg-red-950/50 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {busy ? "Clearing…" : "Clear all sessions"}
         </button>

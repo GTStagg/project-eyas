@@ -126,7 +126,7 @@ export function RegisterForm({
           />
         </div>
         {stepOneError ? (
-          <p className="text-sm text-oxblood-400" role="alert">{stepOneError}</p>
+          <p className="text-sm text-red-300" role="alert">{stepOneError}</p>
         ) : null}
         <button
           type="submit"
@@ -273,8 +273,8 @@ export function RegisterForm({
           label={<span>IR quarantine group ID <SourceBadge source={status.irQuarantineGroupId.source} /></span>}
           name="irQuarantineGroupId"
           type="text"
-          placeholder="(optional — leave blank to provision in /config after registration)"
-          hint="If you already have a Falcon host group set aside for incident response, paste its id. Otherwise leave blank — you'll be guided to create one from /config after registration."
+          placeholder="Optional"
+          hint="The ID of a Falcon host group you use for isolating hosts. You can set one up later in Settings."
           value={irGroupId}
           onChange={setIrGroupId}
         />
@@ -283,12 +283,12 @@ export function RegisterForm({
       {(testState.anthropic || testState.falcon) ? (
         <div className="space-y-2 rounded-md border border-neutral-800 bg-neutral-950 p-4 text-sm">
           {testState.anthropic ? (
-            <div className={testState.anthropic.ok ? "text-emerald-400" : "text-oxblood-400"}>
+            <div className={testState.anthropic.ok ? "text-emerald-400" : "text-red-300"}>
               Anthropic: {testState.anthropic.message}
             </div>
           ) : null}
           {testState.falcon ? (
-            <div className={testState.falcon.ok ? "text-emerald-400" : "text-oxblood-400"}>
+            <div className={testState.falcon.ok ? "text-emerald-400" : "text-red-300"}>
               Falcon: {testState.falcon.message}
             </div>
           ) : null}
@@ -296,7 +296,7 @@ export function RegisterForm({
       ) : null}
 
       {registerState.error ? (
-        <p className="text-sm text-oxblood-400" role="alert">{registerState.error}</p>
+        <p className="text-sm text-red-300" role="alert">{registerState.error}</p>
       ) : null}
 
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">

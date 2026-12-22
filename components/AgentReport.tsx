@@ -34,7 +34,7 @@ export default function AgentReport({
   const [report, setReport] = useState<string | null>(null);
 
   return (
-    <section className="space-y-4 rounded-xl border border-neutral-800 bg-neutral-900/30 p-5">
+    <section className="flex flex-col gap-4 rounded-xl border border-neutral-800 bg-neutral-900/30 p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="max-w-2xl">
           <h2 className="text-base font-semibold text-neutral-50">{title}</h2>

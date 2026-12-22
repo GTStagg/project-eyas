@@ -1,5 +1,6 @@
 "use client";
 
+import { quietButton } from "@/components/ui";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -15,6 +16,7 @@ import {
   Activity,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import PageHero from "./PageHero";
 
 // Post-wizard activation checklist. Reads state from existing diagnostic
 // endpoints, renders one row per step with a CTA pointing at the
@@ -61,50 +63,27 @@ export default function GettingStartedChecklist() {
     };
   }, []);
 
-  const remaining = rows.filter((r) => r.status === "needs-action").length;
   const total = rows.length;
   const ready = rows.every((r) => r.status === "ok");
 
   return (
     <section className="space-y-5">
-      <header className="flex flex-col gap-2 rounded-lg border border-neutral-800 bg-neutral-950 p-6 shadow-lg shadow-black/40 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
-        <div>
-          <div className="text-xs text-neutral-400">
-            Welcome
-          </div>
-          <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-white">
-            Activate full functionality
-          </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-neutral-400">
-            The wizard saved your credentials. The rest of the platform's
-            value — agentic incident response, Shadow-AI enforcement, full
-            Falcon scope coverage — depends on a few one-time tenant
-            provisioning steps. Each row below probes its current state and
-            points you at the right surface to complete it.
-          </p>
-        </div>
-        <div className="shrink-0 text-right">
-          {ready ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-800/60 bg-emerald-950/30 px-3 py-1 text-xs text-emerald-200">
-              <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2} />
-              All steps complete
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-800/60 bg-amber-950/30 px-3 py-1 text-xs text-amber-200">
-              {remaining} of {total} pending
-            </span>
-          )}
-          <div className="mt-2">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-300"
-            >
-              Skip to app
-              <ArrowRight className="h-3 w-3" strokeWidth={2} />
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PageHero
+        eyebrow="Setup checklist"
+        title="What's ready, and what's left to finish."
+        right={
+          <Link href="/inbox" className={quietButton}>
+            Go to Today
+          </Link>
+        }
+      />
+      <p role="status" className="text-sm text-neutral-400">
+        {rows.some((r) => r.status === "loading")
+          ? "Checking your setup."
+          : ready
+            ? "Everything is set up."
+            : `${total - rows.filter((r) => r.status === "ok").length} of ${total} left to do.`}
+      </p>
 
       <ol className="space-y-3">
         {rows.map((r) => (
@@ -117,7 +96,7 @@ export default function GettingStartedChecklist() {
 
 function ChecklistRow({ row }: { row: Row }) {
   return (
-    <li className="rounded-lg border border-neutral-800 bg-neutral-950 p-5">
+    <li className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-4">
       <div className="flex items-start gap-4">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-neutral-800 bg-neutral-900 text-neutral-300">
           <row.icon className="h-4 w-4" strokeWidth={1.75} />
@@ -129,7 +108,7 @@ function ChecklistRow({ row }: { row: Row }) {
           </div>
           <p className="mt-1 text-sm text-neutral-400">{row.description}</p>
           {row.detail && (
-            <p className="mt-1.5 font-mono text-[11px] text-neutral-500">{row.detail}</p>
+            <p className="mt-1 text-sm text-amber-300">{row.detail}</p>
           )}
         </div>
         {row.status !== "ok" && (
@@ -151,7 +130,7 @@ function StatusPill({ status }: { status: Status }) {
     return (
       <span className="inline-flex items-center gap-1 text-xs text-neutral-500">
         <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2} />
-        checking
+        Checking
       </span>
     );
   }
@@ -159,7 +138,7 @@ function StatusPill({ status }: { status: Status }) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full border border-emerald-800/60 bg-emerald-950/30 px-2 py-0.5 text-xs text-emerald-200">
         <CheckCircle2 className="h-3 w-3" strokeWidth={2} />
-        ready
+        Ready
       </span>
     );
   }
@@ -167,14 +146,14 @@ function StatusPill({ status }: { status: Status }) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full border border-amber-800/60 bg-amber-950/30 px-2 py-0.5 text-xs text-amber-200">
         <Circle className="h-3 w-3" strokeWidth={2} />
-        action needed
+        To do
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-red-800/60 bg-red-950/30 px-2 py-0.5 text-xs text-oxblood-200">
+    <span className="inline-flex items-center gap-1 rounded-full border border-red-800/60 bg-red-950/30 px-2 py-0.5 text-xs text-red-300">
       <AlertTriangle className="h-3 w-3" strokeWidth={2} />
-      probe failed
+      Couldn&apos;t check
     </span>
   );
 }
@@ -187,52 +166,52 @@ function initialRows(): Row[] {
   return [
     {
       key: "anthropic",
-      title: "Anthropic API",
+      title: "Claude",
       description:
-        "The LLM that powers every agentic surface. Saved during registration; we just confirm the credentials authenticate.",
+        "Your Anthropic key works.",
       icon: KeyRound,
       href: "/config",
-      ctaLabel: "Open /config",
+      ctaLabel: "Open Settings",
       status: "loading",
     },
     {
       key: "falcon",
-      title: "CrowdStrike Falcon API",
+      title: "CrowdStrike Falcon",
       description:
-        "The data source for every detection, host, vulnerability, and IOC. Saved during registration; we confirm the OAuth client authenticates.",
+        "Your Falcon API client signs in.",
       icon: ShieldCheck,
       href: "/config",
-      ctaLabel: "Open /config",
+      ctaLabel: "Open Settings",
       status: "loading",
     },
     {
       key: "scopes",
-      title: "Falcon API scope coverage",
+      title: "Falcon permissions",
       description:
-        "Surfaces light up automatically as scopes are granted. Pages whose required scope isn't yet on your API client appear staged with a 'scope pending' note.",
+        "Each page appears once your API client has the permission it needs.",
       icon: Activity,
       href: "/status",
-      ctaLabel: "Review on /status",
+      ctaLabel: "See permissions",
       status: "loading",
     },
     {
       key: "ir-quarantine",
-      title: "IR quarantine setup",
+      title: "Incident response",
       description:
-        "The agentic incident-response workflow needs a dedicated host group, three platform prevention policies, and an IOA exclusion. /config has a setup card that detects what you have and provisions what you don't.",
+        "Needs a quarantine group with strict prevention policies. Settings can create them for you.",
       icon: ShieldAlert,
       href: "/config",
-      ctaLabel: "Set up in /config",
+      ctaLabel: "Finish setup",
       status: "loading",
     },
     {
       key: "shadow-ai",
-      title: "Shadow-AI prevention",
+      title: "Blocking unapproved AI tools",
       description:
-        "Custom IOA rule group that blocks unsanctioned AI tooling at the sensor — Claude Desktop, Cursor, Ollama, LM Studio, MCP-host runtimes, etc. Configured from /shadow-ai.",
+        "Stops tools you haven't approved from running on your hosts.",
       icon: Sparkles,
       href: "/shadow-ai",
-      ctaLabel: "Open /shadow-ai",
+      ctaLabel: "Set up",
       status: "loading",
     },
   ];
@@ -274,16 +253,16 @@ async function probeShadowAi(): Promise<{ ok?: boolean; ready?: boolean; missing
 }
 
 function mergeHealthRow(row: Row, h: HealthLite | null, which: "anthropic" | "falcon"): Row {
-  if (!h) return { ...row, status: "error", detail: "Couldn't reach /api/health." };
+  if (!h) return { ...row, status: "error", detail: "The check didn't answer. Reload to try again." };
   const probe = which === "anthropic" ? h.anthropic : h.falconMcp;
   const status = probe?.status;
   if (status === "ok") return { ...row, status: "ok" };
   if (status === "disabled") return { ...row, status: "needs-action", detail: probe?.message };
-  return { ...row, status: "needs-action", detail: probe?.message ?? "Probe didn't return ok." };
+  return { ...row, status: "needs-action", detail: probe?.message ?? "The check failed." };
 }
 
 function mergeScopesRow(row: Row, h: HealthLite | null): Row {
-  if (!h) return { ...row, status: "error", detail: "Couldn't reach /api/health." };
+  if (!h) return { ...row, status: "error", detail: "The check didn't answer. Reload to try again." };
   // A surface's flag is false only on a confirmed scope denial.
   const caps = h.falconMcp?.capabilities ?? {};
   const pending = Object.entries(caps).filter(([, v]) => v === false);
@@ -291,31 +270,31 @@ function mergeScopesRow(row: Row, h: HealthLite | null): Row {
   return {
     ...row,
     status: "needs-action",
-    detail: `${pending.length} surface${pending.length === 1 ? "" : "s"} pending scope grant: ${pending.map(([k]) => k).join(", ")}`,
+    detail: `${pending.length} ${pending.length === 1 ? "area is" : "areas are"} missing a permission.`,
   };
 }
 
 function mergeIrRow(row: Row, ir: { ok?: boolean; case?: string } | null): Row {
-  if (!ir || ir.ok === false) return { ...row, status: "error", detail: "IR diagnostic returned an error." };
+  if (!ir || ir.ok === false) return { ...row, status: "error", detail: "The check failed. Reload to try again." };
   if (ir.case === "ready") return { ...row, status: "ok" };
-  if (ir.case === "no_group_id") return { ...row, status: "needs-action", detail: "No quarantine host group is set." };
+  if (ir.case === "no_group_id") return { ...row, status: "needs-action", detail: "No quarantine group is set." };
   if (ir.case === "group_missing")
-    return { ...row, status: "needs-action", detail: "Configured group id doesn't exist in Falcon." };
+    return { ...row, status: "needs-action", detail: "The quarantine group no longer exists in Falcon." };
   if (ir.case === "A_no_policy")
-    return { ...row, status: "needs-action", detail: "Group has no dedicated prevention policy attached." };
+    return { ...row, status: "needs-action", detail: "The quarantine group has no prevention policy of its own." };
   if (ir.case === "B_dedicated_single_group")
-    return { ...row, status: "needs-action", detail: "Quarantine policy needs to be standardized to AGGRESSIVE + IR exclusions." };
+    return { ...row, status: "needs-action", detail: "The quarantine policy isn't strict enough yet." };
   if (ir.case === "C_shared_policy")
-    return { ...row, status: "needs-action", detail: "Quarantine policy is shared with other groups — needs a dedicated one." };
+    return { ...row, status: "needs-action", detail: "The quarantine policy is shared with other groups." };
   return { ...row, status: "needs-action", detail: ir.case ?? "Unknown state" };
 }
 
 function mergeShadowAiRow(row: Row, s: { ok?: boolean; ready?: boolean; missing_steps?: string[] } | null): Row {
-  if (!s) return { ...row, status: "error", detail: "Shadow-AI diagnostic unreachable." };
-  if (s.ok === false) return { ...row, status: "error", detail: "Shadow-AI diagnostic returned an error." };
+  if (!s) return { ...row, status: "error", detail: "The check didn't answer. Reload to try again." };
+  if (s.ok === false) return { ...row, status: "error", detail: "The check failed. Reload to try again." };
   if (s.ready) return { ...row, status: "ok" };
   const detail = s.missing_steps && s.missing_steps.length
     ? s.missing_steps.join("; ")
-    : "Prevention bundle not yet adopted on this tenant.";
+    : "Not set up on this tenant yet.";
   return { ...row, status: "needs-action", detail };
 }

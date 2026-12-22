@@ -188,7 +188,7 @@ export default function BlueprintAdvisor() {
               >
                 <span className="text-[15px] text-neutral-200">{seed.label}</span>
                 <ArrowRight
-                  className="h-4 w-4 shrink-0 text-neutral-600 transition-colors group-hover:text-oxblood-300"
+                  className="h-4 w-4 shrink-0 text-neutral-600 transition-colors group-hover:text-neutral-50"
                   strokeWidth={2}
                 />
               </button>
@@ -207,7 +207,7 @@ export default function BlueprintAdvisor() {
         )}
 
         {(busy || phase === "cancelled" || phase === "error") && (
-          <div className="flex items-center justify-between gap-3 border border-neutral-800 bg-gradient-to-br from-neutral-950 via-neutral-950 to-brand-950/20 px-4 py-2.5">
+          <div className="flex items-center justify-between gap-3 border border-neutral-800 px-4 py-2.5">
             <div className="flex items-center gap-2.5">
               {phase === "error" ? (
                 <span className="inline-block h-2 w-2 rounded-full bg-red-500" />
@@ -228,7 +228,7 @@ export default function BlueprintAdvisor() {
               </span>
             </div>
             {busy && (
-              <Loader2 className="spin-slow h-3.5 w-3.5 shrink-0 text-oxblood-400" strokeWidth={2.5} />
+              <Loader2 className="spin-slow h-3.5 w-3.5 shrink-0 text-neutral-400" strokeWidth={2.5} />
             )}
           </div>
         )}
@@ -243,7 +243,7 @@ export default function BlueprintAdvisor() {
 
         {error && (
           <div className="flex items-start gap-3 rounded-md border border-red-900/70 bg-red-950/30 px-4 py-3.5 text-base text-red-200">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-oxblood-400" strokeWidth={2} />
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-300" strokeWidth={2} />
             <div className="min-w-0 flex-1">
               <div className="font-semibold text-red-100">Couldn&apos;t generate the blueprint</div>
               <div className="mt-1 break-words font-mono text-sm text-red-200/90">{error}</div>
@@ -280,7 +280,7 @@ export default function BlueprintAdvisor() {
               <span className="flex items-center gap-1.5 font-mono text-[13px] font-semibold text-neutral-200">
                 {link.topic}
                 <ExternalLink
-                  className="h-3 w-3 text-neutral-600 transition-colors group-hover:text-oxblood-300"
+                  className="h-3 w-3 text-neutral-600 transition-colors group-hover:text-neutral-50"
                   strokeWidth={2}
                 />
               </span>

@@ -112,7 +112,7 @@ export function WebhookSendButton({
         )}
       </button>
       {state === "error" && error && (
-        <span className="font-mono text-xs text-oxblood-400">{error}</span>
+        <span className="font-mono text-xs text-red-300">{error}</span>
       )}
     </div>
   );

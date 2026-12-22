@@ -78,41 +78,36 @@ function primerFor(a: NonNullable<Diagnostic["recommended_action"]>): string | n
 
 const config: SetupCardConfig<Diagnostic> = {
   icon: Sparkles,
-  title: "Shadow-AI Banned setup",
+  title: "Blocking AI tools",
   intro: (
     <>
-      Default-allow tenant: AI tooling is permitted everywhere unless an
-      operator drops a host into the Shadow-AI Banned group. This card stands up
-      the host group, three platform-specific prevention policies, and the
-      Shadow-AI Custom IOA rule group that fires on banned hosts. Posture stays
-      untouched on non-banned hosts; precedence ensures the banned policy wins
-      when applied.
+      AI tools are allowed everywhere except on hosts you put in the banned group. This sets up that group, its policies and the blocking rules.
     </>
   ),
   diagnoseEndpoint: "/api/shadow-ai-banned/diagnose",
   adoptEndpoint: "/api/shadow-ai-banned/adopt",
   applyEndpoint: "/api/environments/active/shadow-ai-banned-group",
   defaultGroupName: "Project Eyas - Shadow-AI Banned",
-  applyLabel: "Or paste the Shadow-AI Banned group id",
+  applyLabel: "Or paste the group ID",
   noGroupText:
-    "No Shadow-AI Banned host group is set on the active environment. Adopt an existing one by name below, paste its id, or click the action further down to create one with the canonical naming.",
+    "No banned group is set yet. Create one below, or use one you already have.",
   casePill: {
-    no_group_id: { label: "Not configured", cls: "border-amber-800/60 bg-amber-950/30 text-amber-200" },
-    group_missing: { label: "Group missing", cls: "border-red-800/60 bg-red-950/30 text-oxblood-200" },
-    A_no_policy: { label: "Group only — no policy", cls: "border-amber-800/60 bg-amber-950/30 text-amber-200" },
-    B_dedicated_single_group: { label: "Adopt + standardize", cls: "border-sky-800/60 bg-sky-950/30 text-sky-200" },
-    C_shared_policy: { label: "Shared policy — needs dedicated", cls: "border-amber-800/60 bg-amber-950/30 text-amber-200" },
-    rules_incomplete: { label: "Rule corpus incomplete", cls: "border-amber-800/60 bg-amber-950/30 text-amber-200" },
+    no_group_id: { label: "Not set up", cls: "border-amber-800/60 bg-amber-950/30 text-amber-200" },
+    group_missing: { label: "Group missing", cls: "border-red-800/60 bg-red-950/30 text-red-200" },
+    A_no_policy: { label: "Needs a policy", cls: "border-amber-800/60 bg-amber-950/30 text-amber-200" },
+    B_dedicated_single_group: { label: "Needs a stricter policy", cls: "border-sky-800/60 bg-sky-950/30 text-sky-200" },
+    C_shared_policy: { label: "Needs its own policy", cls: "border-amber-800/60 bg-amber-950/30 text-amber-200" },
+    rules_incomplete: { label: "Some rules missing", cls: "border-amber-800/60 bg-amber-950/30 text-amber-200" },
     ready: { label: "Ready", cls: "border-emerald-800/60 bg-emerald-950/30 text-emerald-200" },
   },
   primerFor,
   policyBadges: (p) => (
     <>
-      {p.rule_group_bound && <PolicyBadge tone="emerald">rule group attached</PolicyBadge>}
+      {p.rule_group_bound && <PolicyBadge tone="emerald">Rules in place</PolicyBadge>}
       {p.rules_in_group !== undefined && p.rules_expected !== undefined && (
         <PolicyBadge
           tone={p.rules_missing && p.rules_missing.length > 0 ? "amber" : "neutral"}
-          title={p.rules_missing?.length ? `missing: ${p.rules_missing.join(", ")}` : undefined}
+          title={p.rules_missing?.length ? `Missing: ${p.rules_missing.join(", ")}` : undefined}
         >
           {p.rules_in_group}/{p.rules_expected} rules
         </PolicyBadge>
@@ -120,13 +115,13 @@ const config: SetupCardConfig<Diagnostic> = {
     </>
   ),
   statusPanel: (data) => (
-    <StatusPanel title="Shadow-AI Custom IOA rule group">
+    <StatusPanel title="Blocking rules">
       {data.rule_group_attached
-        ? "Attached — the Shadow-AI rule corpus fires for hosts in the banned group."
-        : "Not attached — banned-group hosts won't actually have AI tooling blocked until the rule group is bound. The provisioning action below returns the follow-up calls to attach it (one separate approval per policy)."}
+        ? "In place for hosts in the banned group."
+        : "Missing. AI tools won't be blocked on banned hosts until they're added. You'll approve each one."}
     </StatusPanel>
   ),
-  readyText: "Shadow-AI Banned is fully provisioned. Drop hosts into the banned group from /hosts to enforce.",
+  readyText: "Everything is in place. Add a host to the banned group from Hosts to block AI tools on it.",
 };
 
 export default function ShadowAiBannedSetupCard() {

@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, ShieldAlert } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import PageHero from "@/components/PageHero";
-import { NeedsAccess, Notice, SkeletonRows, StatTile } from "@/components/ui";
+import { EmptyRow, NeedsAccess, Notice, SkeletonRows, StatTile, smallButton } from "@/components/ui";
 import AgentReport from "@/components/AgentReport";
 import { buildPrimerHref } from "@/components/primerHandoff";
 
@@ -92,29 +91,17 @@ export default function QuarantinePage() {
           {!loading && summary && (
             <>
               {/* Deterministic summary */}
-              <section className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                <StatTile label="Total" value={summary.total} />
-                <StatTile label="Quarantined" value={summary.byState.quarantined} tone="warn" />
-                <StatTile label="Released" value={summary.byState.released} tone="good" />
+              <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <StatTile label="Held now" value={summary.byState.quarantined} />
+                <StatTile label="Released" value={summary.byState.released} />
                 <StatTile label="Hosts" value={summary.hostCount} />
-                <StatTile label="Distinct files" value={summary.hashCount} />
+                <StatTile label="Different files" value={summary.hashCount} />
               </section>
 
               {summary.total === 0 ? (
-                <div className="rounded-md border border-neutral-800 bg-neutral-950/60 px-4 py-6 text-center text-sm text-neutral-500">
-                  Nothing is in quarantine on this tenant right now.
-                </div>
+                <EmptyRow>Nothing is in quarantine.</EmptyRow>
               ) : (
                 <>
-                  <AgentReport
-                    title="Quarantine review"
-                    description="What to release, what to delete, and why."
-                    action="Write review"
-                    endpoint="/api/quarantine"
-                    webhookTitle="Quarantine review"
-                    webhookSource="quarantine"
-                  />
-
                   {/* Record table with gated-write hand-off */}
                   <section className="overflow-hidden rounded-xl border border-neutral-800">
                     <div className="border-b border-neutral-800 px-4 py-3 text-[15px] font-semibold text-neutral-50">
@@ -139,24 +126,24 @@ export default function QuarantinePage() {
                                 {shortHash(r.sha256)}
                               </td>
                               <td className="px-4 py-2">
-                                <span className="text-xs text-neutral-300">{r.state ?? "—"}</span>
+                                <span className="capitalize text-neutral-300">{r.state ?? "—"}</span>
                               </td>
-                              <td className="px-4 py-2 text-xs text-neutral-500">
+                              <td className="px-4 py-2 text-neutral-400">
                                 {r.dateUpdated ? r.dateUpdated.slice(0, 10) : "—"}
                               </td>
                               <td className="px-4 py-2">
                                 <div className="flex justify-end gap-1">
                                   <a
                                     href={releaseHref(r)}
-                                    className="inline-flex items-center gap-1 rounded-md border border-emerald-900/60 px-2 py-1 text-xs text-emerald-300 hover:bg-emerald-950/40"
+                                    title="Opens in chat. Nothing changes until you approve it." className={smallButton}
                                   >
-                                    Release <ArrowUpRight className="h-3 w-3" />
+                                    Release
                                   </a>
                                   <a
                                     href={deleteHref(r)}
-                                    className="inline-flex items-center gap-1 rounded-md border border-rose-900/60 px-2 py-1 text-xs text-rose-300 hover:bg-rose-950/40"
+                                    title="Opens in chat. Nothing changes until you approve it." className={smallButton}
                                   >
-                                    Delete <ArrowUpRight className="h-3 w-3" />
+                                    Delete
                                   </a>
                                 </div>
                               </td>
@@ -167,15 +154,19 @@ export default function QuarantinePage() {
                     </div>
                     {summary.records.length > 100 && (
                       <div className="border-t border-neutral-800 px-4 py-2 text-xs text-neutral-500">
-                        Showing 100 of {summary.records.length}. Use the assessment for prioritized actions.
+                        Showing 100 of {summary.records.length}.
                       </div>
                     )}
                   </section>
 
-                  <p className="flex items-center gap-1.5 text-xs text-neutral-600">
-                    <ShieldAlert className="h-3.5 w-3.5" /> Release and delete open in chat for review
-                    before anything is applied.
-                  </p>
+                  <AgentReport
+                    title="Quarantine review"
+                    description="What to release, what to delete, and why."
+                    action="Write review"
+                    endpoint="/api/quarantine"
+                    webhookTitle="Quarantine review"
+                    webhookSource="quarantine"
+                  />
                 </>
               )}
             </>

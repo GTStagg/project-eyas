@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { Library, Trash2, FileText, Upload, Eye, X } from "lucide-react";
+import { Trash2, FileText, Upload, Eye, X } from "lucide-react";
 
 type DocMeta = {
   id: string;
@@ -137,18 +137,13 @@ export default function KnowledgeBaseCard() {
   };
 
   return (
-    <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
-      <div className="flex items-start gap-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-brand-900/40 bg-brand-950/40 text-oxblood-400">
-          <Library className="h-5 w-5" strokeWidth={1.75} />
-        </div>
+    <div className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
           <h2 className="text-lg font-semibold text-white">Knowledge base</h2>
           <p className="mt-1 text-sm text-neutral-400">
-            Reference documents the agent draws on when answering for{" "}
-            <span className="text-neutral-200">{envName ?? "this environment"}</span>. Add your
-            runbooks, escalation procedures, and internal context — the agent cites them when they
-            apply. Each environment keeps its own set.
+            Runbooks, escalation steps and other documents the agent uses for{" "}
+            <span className="text-neutral-200">{envName ?? "this environment"}</span>.
           </p>
         </div>
       </div>
@@ -189,7 +184,7 @@ export default function KnowledgeBaseCard() {
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={pending}
-            className="ml-1 text-oxblood-300 underline-offset-2 hover:underline disabled:opacity-50"
+            className="ml-1 text-red-300 underline-offset-2 hover:underline disabled:opacity-50"
           >
             choose a file
           </button>
