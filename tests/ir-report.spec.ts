@@ -14,7 +14,6 @@ import path from "node:path";
 const AID = "abad1deaabad1deaabad1deaabad1dea";
 const START = 1739111222000;
 const KEY = `${AID}-${START}.json`;
-const ACTIVE_ENV = "env_d79dcb4445ed";
 const DB_PATH = path.join(process.cwd(), "data", "eyas.db");
 
 function openDb() {
@@ -72,10 +71,12 @@ test.beforeAll(() => {
   ];
 
   clearSeed(db);
+  // The report is only offered for the environment the run belongs to.
+  const { active_env_id } = db.prepare("SELECT active_env_id FROM settings").get() as { active_env_id: string };
   db.prepare(
     `INSERT INTO ir_runs (aid, started_at, session_id, last_touched, campaign_scope_json, playbook_ok, playbook_error, playbook_text_length, schema_version, env_id)
      VALUES (?, ?, ?, ?, ?, 1, NULL, 4096, 1, ?)`,
-  ).run(AID, START, "spec-session", START + 360000, JSON.stringify({ summary: "single-host engagement" }), ACTIVE_ENV);
+  ).run(AID, START, "spec-session", START + 360000, JSON.stringify({ summary: "single-host engagement" }), active_env_id);
   db.prepare(
     `INSERT INTO ir_run_turns (aid, run_started_at, turn_index, started_at, ended_at, user_input, tool_calls_json, status, usage_json, iterations)
      VALUES (?, ?, 0, ?, ?, ?, ?, 'completed', ?, ?)`,
@@ -122,7 +123,7 @@ test("generates a layered incident report from an IR engagement", async ({ page 
   await expect(page.getByText(AID, { exact: true }).first()).toBeVisible({ timeout: 30_000 });
 
   // The report CTA card is present, collapsed: heading + Generate button.
-  await expect(page.getByRole("heading", { name: "Generate incident report" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Incident report", exact: true })).toBeVisible();
   const generate = page.getByRole("button", { name: "Generate report" });
   await expect(generate).toBeVisible();
 
@@ -146,8 +147,16 @@ test("generates a layered incident report from an IR engagement", async ({ page 
     timeout: 30_000,
   });
 
+  // Printing marks the report alone, not the follow-up box or the Ask panel.
+  await page.evaluate(() => {
+    window.print = () => {};
+  });
+  await page.getByRole("button", { name: /Print \/ PDF/i }).click();
+  await expect(page.locator("[data-printing]")).toHaveCount(1);
+  await expect(page.locator("[data-printing]")).toContainText(/executive summary/i);
+
   // No raw tool identifiers leaked into the rendered report (plain-operator copy).
-  const reportText = await page.locator("[data-print-target]").innerText();
+  const reportText = await page.locator("[data-print-target]").first().innerText();
   expect(reportText).not.toMatch(/extras_|falcon_add_ioc|script_id|device_id/);
 
   const realErrors = consoleErrors.filter(filterDevModeNoise);

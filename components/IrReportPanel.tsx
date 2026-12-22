@@ -41,19 +41,13 @@ export default function IrReportPanel({
   }
 
   return (
-    <section className="rounded-lg border border-neutral-800 p-6">
+    <section className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5 sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3.5">
           <div>
-            <div className="text-[13px] font-semibold text-neutral-400">
-              Incident report
-            </div>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white">
-              Generate incident report
-            </h2>
-            <p className="mt-1.5 max-w-2xl text-base text-neutral-400">
-              A leadership-ready summary on top, full technical detail below — ready to share or
-              attach to the case file.
+            <h2 className="text-lg font-semibold text-white">Incident report</h2>
+            <p className="mt-1.5 max-w-2xl text-sm text-neutral-400">
+              A summary for leadership, then the full technical detail.
             </p>
           </div>
         </div>

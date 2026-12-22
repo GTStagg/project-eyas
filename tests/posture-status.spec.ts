@@ -14,13 +14,19 @@ test("status page shows the posture-history card with a latest capture", async (
   await page.goto("/status", { waitUntil: "domcontentloaded", timeout: 60_000 });
 
   // Eyebrow + headline.
-  await expect(page.getByText("Posture history", { exact: true })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: "Trend snapshots" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Daily record" })).toBeVisible({ timeout: 30_000 });
+
+  // A new install has no captures yet, and says so.
+  const none = page.getByText(/No snapshots captured yet/);
+  if (await none.isVisible()) {
+    expect(consoleErrors).toEqual([]);
+    return;
+  }
 
   // Populated state: the "Latest capture" group with its three readouts.
-  // The outer card is the `p-8` div; the Group is a sibling inside it.
-  const card = page.locator("div.p-8", {
-    has: page.getByRole("heading", { name: "Trend snapshots" }),
+  // The outer card is the rounded div; the Group is a sibling inside it.
+  const card = page.locator("div.rounded-xl", {
+    has: page.getByRole("heading", { name: "Daily record" }),
   });
   await expect(card.getByText("Latest capture", { exact: true })).toBeVisible();
   await expect(card.getByText("Captured", { exact: true })).toBeVisible();

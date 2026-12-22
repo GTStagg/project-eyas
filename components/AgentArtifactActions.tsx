@@ -1,16 +1,33 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { Check, Loader2, Printer, Send } from "lucide-react";
+
+/** The report this button belongs to: the first one in its nearest container. */
+function printTargetOf(button: HTMLElement): Element | null {
+  for (let el = button.parentElement; el; el = el.parentElement) {
+    const target = el.querySelector("[data-print-target]");
+    if (target) return target;
+  }
+  return null;
+}
 
 export function PrintReportButton() {
   useEffect(() => {
-    const onAfter = () => document.body.classList.remove("print-mode");
+    const onAfter = () => {
+      document.body.classList.remove("print-mode");
+      document.querySelectorAll("[data-printing]").forEach((el) => el.removeAttribute("data-printing"));
+    };
     window.addEventListener("afterprint", onAfter);
     return () => window.removeEventListener("afterprint", onAfter);
   }, []);
 
-  const print = () => {
+  // A page can hold several printable parts (the report, its follow-up chat,
+  // the Ask panel), so mark the one to print.
+  const print = (e: MouseEvent<HTMLButtonElement>) => {
+    const target = printTargetOf(e.currentTarget);
+    if (!target) return;
+    target.setAttribute("data-printing", "");
     document.body.classList.add("print-mode");
     requestAnimationFrame(() => window.print());
   };

@@ -51,7 +51,7 @@ test("cases: page renders cleanly and matches scope state", async ({ page }) => 
   // The page resolves its /api/cases fetch into exactly one definite state:
   // the scope-pending banner OR the cases table header. Wait for whichever
   // (web-first, generous) instead of sleeping a fixed interval.
-  const banner = page.getByText("Scope pending", { exact: false });
+  const banner = page.getByText(/needs the .* permission/i);
   const tableHeader = page.getByRole("columnheader", { name: /Severity/i });
   await expect(
     banner.or(tableHeader),
@@ -88,15 +88,15 @@ test("cases: required scopes are surfaced on /status", async ({ page }) => {
   await page.goto("/status", { waitUntil: "domcontentloaded", timeout: UPSTREAM_TIMEOUT });
 
   await expect(
-    page.getByText(/Case management .* light up \/cases/i),
-    "the Case-management scope tier must be shown",
+    page.getByRole("main").getByText("Creating cases from a template"),
+    "the Cases permissions must be shown",
   ).toBeVisible({ timeout: 15_000 });
 
   // The two console scope rows the operator ticks in the Falcon console.
   // Scope to <main> — "Cases" also appears as a sidebar nav link until the
   // capability probe resolves and hides it.
   const main = page.getByRole("main");
-  await expect(main.getByText("Cases", { exact: true })).toBeVisible();
+  await expect(main.getByText("Cases, and creating or updating them")).toBeVisible();
   await expect(main.getByText("Case Templates", { exact: true })).toBeVisible();
 
   // Cloud + SaaS Security scopes are surfaced as concrete rows + the
@@ -110,7 +110,7 @@ test("cases: required scopes are surfaced on /status", async ({ page }) => {
     "Falcon Shield scope row must be shown",
   ).toBeVisible();
   await expect(
-    page.getByText(/agent-only in chat; no page; entirely optional/i),
+    page.getByText(/optional, used only in chat/i),
   ).toBeVisible();
 });
 
@@ -118,9 +118,10 @@ test("cases: capability gate hides the nav item when scope denied", async ({ pag
   const casesCap = await casesCapability(page);
 
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: /open menu/i }).click();
 
-  const casesLink = page.getByRole("link", { name: "Cases", exact: true });
+  const casesLink = page
+    .getByRole("complementary", { name: "Primary navigation" })
+    .getByRole("link", { name: "Cases", exact: true });
   if (casesCap === false) {
     // The Sidebar fetches /api/health then filters. toHaveCount auto-retries,
     // so this waits out the probe instead of sleeping.

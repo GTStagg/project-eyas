@@ -3,9 +3,11 @@
 ## Unreleased
 
 ### Added
-- **Inbox (`/inbox`), now the page you land on after signing in.** Open detections are
-  grouped by the host or person they belong to, and sorted into what needs your decision,
-  what is being investigated, what hasn't been looked at, and what you've decided.
+- **Today (`/inbox`), the first screen after signing in.** Open detections are grouped by
+  the host or person they belong to. The ones that need you come first, one is already
+  open beside the list with what was detected and what to do, and low-priority ones are
+  folded away. When the same file, command or account shows up on another host, Today
+  says so.
 - **Investigations.** One click starts a read-only investigation that keeps going if you
   leave the page, and is saved for good. It proposes a verdict, says what would change it
   and what it saw but couldn't explain, and quotes what Falcon returned for each finding. Eyas checks every quote against the
@@ -16,7 +18,7 @@
   affects and how to undo it, and runs exactly the steps you approve, once. Each step is
   read back from Falcon, and the plan stops if one doesn't complete.
 - **Precedent and track record.** Your decisions on matching command lines and files show
-  up on later investigations, and the inbox shows how often you agreed with the proposal.
+  up on later investigations, and Today shows how often you agreed with the proposal.
 - **Command palette.** Ctrl+K (Cmd+K) finds pages and investigations, looks up hosts and
   indicators, and hands questions to the agent.
 
@@ -24,9 +26,21 @@
 - **Claude Opus 5.6 and Claude Sonnet 5.6** get the same handling as the 5.5 models: a
   declined request is retried on the model Anthropic recommends, and costs use their
   listed prices. The defaults haven't changed.
-- **Calmer look on every page.** Neutral surfaces, plain page titles and a search bar in
-  the header. Red is mostly kept for things that need attention. Chat moved from the
-  Triage menu to the top of the navigation, next to Inbox and Home.
+- **A simpler Eyas, page by page.** Every page now opens with its data: a plain title, one
+  sentence, the few numbers that matter, then the list. Report buttons moved below the
+  data. Red is kept for things that need attention, wording is plain, and pages work on
+  a phone and in the light theme.
+- **A menu you can read.** Pages have names instead of icons that open on hover, in six
+  groups: Respond, Look up, Threats, Protection, Reports and Settings. The menu
+  remembers what you leave open and can shrink to icons. Pages your Falcon access
+  doesn't cover stay out of it.
+- **Home is now Today.** `/home` still works and opens Today. Its widgets repeated what
+  other pages show.
+- **"Being exploited" means known attacks.** On Vulnerabilities it now counts only CVEs on
+  CISA's list or marked as actively used by Falcon. A high predicted risk no longer counts
+  as exploited; it has its own filter.
+- **Quarantined files shows what's held now.** Older records are one click away, and
+  Release and Delete appear only on files that are still held.
 - **MCP server pinned to eyas-mcp 0.25.0 (06eed4e).** New read-only tools gather
   everything needed to triage one detection in a single call, show what changed on a host
   as one timeline, and report which tenant and scopes the server is using. Investigations
@@ -59,6 +73,13 @@
   text only; the setting and its image code are removed.
 
 ### Fixed
+- **Vulnerability totals cover the whole tenant.** The tiles counted a sample of the
+  newest rows, so they were far too low on larger tenants. They are now exact.
+- **Held files are no longer missed.** The quarantine page read only the newest records, so
+  purged ones could push out files still being held.
+- **"No fix available" isn't a fix.** Those entries no longer count as having a patch.
+- **Printing a report prints only that report.** The empty follow-up box used to print over
+  its first lines.
 - **The "adopt existing group" form shows the real error.** On the IR quarantine and
   Shadow-AI banned setup cards, any failure to look up a group (a busy agent,
   a permission error, a network fault) was reported as "No host group named

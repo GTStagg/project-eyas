@@ -573,7 +573,7 @@ a:focus-visible {
 }
 
 /* Print styling. When body has the .print-mode class (set transiently by
-   the briefing's "Download PDF" button), only the [data-print-target]
+   the briefing's "Download PDF" button), only the [data-printing]
    subtree is shown — everything else (sidebar, topbar, hero, tool-call
    trace, activity banners, buttons) is hidden. Colors flip to black-on-
    white for paper. */
@@ -587,11 +587,11 @@ a:focus-visible {
     box-shadow: none !important;
     text-shadow: none !important;
   }
-  body.print-mode [data-print-target],
-  body.print-mode [data-print-target] * {
+  body.print-mode [data-printing],
+  body.print-mode [data-printing] * {
     visibility: visible;
   }
-  body.print-mode [data-print-target] {
+  body.print-mode [data-printing] {
     position: absolute;
     left: 0;
     top: 0;
@@ -607,60 +607,60 @@ a:focus-visible {
   }
   /* Chat transcript print: drop the dark user-bubble fill (unreadable on paper)
      and render it as a plain right-aligned quote; hide tool-call status chrome. */
-  body.print-mode [data-print-target] .chat-print-user {
+  body.print-mode [data-printing] .chat-print-user {
     background: transparent !important;
     color: #111111 !important;
     border: 1px solid #d4d4d4;
     border-radius: 4px;
   }
-  body.print-mode [data-print-target] .chat-print-tool {
+  body.print-mode [data-printing] .chat-print-tool {
     display: none !important;
   }
-  body.print-mode [data-print-target] .markdown {
+  body.print-mode [data-printing] .markdown {
     color: #111111;
     font-size: 11pt;
     line-height: 1.55;
   }
-  body.print-mode [data-print-target] .markdown h1,
-  body.print-mode [data-print-target] .markdown h2,
-  body.print-mode [data-print-target] .markdown h3,
-  body.print-mode [data-print-target] .markdown h4,
-  body.print-mode [data-print-target] .markdown strong {
+  body.print-mode [data-printing] .markdown h1,
+  body.print-mode [data-printing] .markdown h2,
+  body.print-mode [data-printing] .markdown h3,
+  body.print-mode [data-printing] .markdown h4,
+  body.print-mode [data-printing] .markdown strong {
     color: #000000;
   }
-  body.print-mode [data-print-target] .markdown h2 {
+  body.print-mode [data-printing] .markdown h2 {
     border-bottom: 1px solid #999;
   }
-  body.print-mode [data-print-target] .markdown a,
-  body.print-mode [data-print-target] .markdown a:hover {
+  body.print-mode [data-printing] .markdown a,
+  body.print-mode [data-printing] .markdown a:hover {
     color: #1a3aa8;
     text-decoration: underline;
   }
-  body.print-mode [data-print-target] .markdown code {
+  body.print-mode [data-printing] .markdown code {
     background: #f4f4f4;
     border: 1px solid #d4d4d4;
     color: #5a3700;
   }
-  body.print-mode [data-print-target] .markdown pre {
+  body.print-mode [data-printing] .markdown pre {
     background: #f8f8f8;
     border: 1px solid #d4d4d4;
   }
-  body.print-mode [data-print-target] .markdown blockquote {
+  body.print-mode [data-printing] .markdown blockquote {
     background: transparent;
     border-left-color: #999;
     color: #333;
   }
-  body.print-mode [data-print-target] .markdown table {
+  body.print-mode [data-printing] .markdown table {
     border-collapse: collapse;
   }
-  body.print-mode [data-print-target] .markdown th,
-  body.print-mode [data-print-target] .markdown td {
+  body.print-mode [data-printing] .markdown th,
+  body.print-mode [data-printing] .markdown td {
     border: 1px solid #ccc;
   }
-  body.print-mode [data-print-target] .markdown tr:nth-child(even) td {
+  body.print-mode [data-printing] .markdown tr:nth-child(even) td {
     background: #f8f8f8;
   }
-  body.print-mode [data-print-target] .citation {
+  body.print-mode [data-printing] .citation {
     /* Citations reference tool calls hidden in print; render the [N] as
        plain text rather than a clickable badge. */
     background: transparent !important;
@@ -669,7 +669,7 @@ a:focus-visible {
     padding: 0 !important;
     font-size: 0.85em;
   }
-  body.print-mode [data-print-target] .entity-link code {
+  body.print-mode [data-printing] .entity-link code {
     border-bottom: none;
   }
   @page {

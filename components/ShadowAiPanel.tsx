@@ -567,9 +567,9 @@ function HostScanDetail({
   // a host with zero observed Shadow-AI signal shouldn't be moved to
   // the banned group from this surface.
   const banDisabledReason = !bannedGroupId
-    ? "Shadow-AI banned host group is not set on the active environment (/config)"
+    ? "Set up the banned group in Settings first"
     : empty
-      ? "no Shadow-AI artifacts to clean on this host"
+      ? "Nothing to remove on this host"
       : null;
 
   return (
@@ -580,7 +580,7 @@ function HostScanDetail({
           className="flex h-8 items-center gap-1.5 rounded-md border border-orange-900/60 bg-orange-950/40 px-2.5 text-xs font-medium text-orange-200 transition hover:bg-orange-900/40 hover:text-white"
         >
           <MessageSquare className="h-3 w-3" strokeWidth={1.75} />
-          Ask agent
+          Ask about this host
         </a>
         {banDisabledReason ? (
           <span
@@ -588,21 +588,21 @@ function HostScanDetail({
             className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950/60 px-2.5 text-xs font-semibold text-neutral-600"
           >
             <Shield className="h-3 w-3" strokeWidth={1.75} />
-            Ban + Clean (workflow) unavailable
+            Block and remove
           </span>
         ) : (
           <a
             href={buildPrimerHref(banPrimer!)}
-            title="Move host into AI-Banned group, fire per-product uninstalls, add detect-only IOCs for SaaS endpoints. Each write step prompts for approval."
+            title="Moves the host to the banned group, uninstalls the tools and watches for the services. You approve each step."
             className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-transparent px-2.5 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 hover:text-white"
           >
             <Shield className="h-3 w-3" strokeWidth={1.75} />
-            Ban + Clean (workflow)
+            Block and remove
           </a>
         )}
         {scan.partial && (
           <span className="text-xs text-amber-300">
-            Partial result — at least one NGSIEM pass returned an error
+            Part of this search failed, so something may be missing
           </span>
         )}
         {scan.events_scanned !== undefined && (
@@ -615,10 +615,7 @@ function HostScanDetail({
 
       {empty && (
         <div className="rounded-md border border-dashed border-neutral-800 bg-neutral-950/60 px-3 py-4 text-center text-sm text-neutral-500">
-          Egress observed at the fleet layer, but no app, MCP, or DNS catalog
-          match on this host within the deeper window. The egress may be from
-          a process the catalog doesn&apos;t enumerate (e.g. a background
-          browser tab); widen <code>hours</code> or inspect manually.
+          This host looked up an AI service, but no known AI app, agent or tool server was seen on it. It may be a browser tab.
         </div>
       )}
 
@@ -643,7 +640,7 @@ function HostScanDetail({
 
       {mcp.length > 0 && (
         <DetailList
-          title="MCP / agentic-framework processes"
+          title="AI agents and tool servers"
           onToggleSanction={onToggleSanction}
           rows={mcp.map((m) => ({
             tool: m.tool,
@@ -658,7 +655,7 @@ function HostScanDetail({
 
       {egress.length > 0 && (
         <DetailList
-          title="DNS egress to AI endpoints"
+          title="AI services it looked up"
           onToggleSanction={onToggleSanction}
           rows={egress.map((e) => ({
             tool: e.tool,
@@ -673,7 +670,7 @@ function HostScanDetail({
 
       {localInference.length > 0 && (
         <DetailList
-          title="Local-inference connections (loopback = host serves a model · peer = host consumes a peer's model)"
+          title="Models running locally or on a nearby host"
           onToggleSanction={onToggleSanction}
           rows={localInference.map((li) => {
             const remote =
@@ -684,7 +681,7 @@ function HostScanDetail({
                     : "")
                 : "127.0.0.0/8";
             const headTag =
-              li.scope === "peer" ? "PEER" : "LOOPBACK";
+              li.scope === "peer" ? "Another host" : "This host";
             return {
               tool: li.tool,
               head: `${headTag} · ${li.tool}:${li.port}`,

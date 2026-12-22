@@ -35,7 +35,7 @@ const check = (label, ok, detail) => {
   if (!ok) failed++;
 };
 
-const { groupSubjects, fingerprints, MAX_DETECTIONS_PER_SUBJECT } = await imp("lib/investigations/subjects.ts");
+const { groupSubjects, fingerprints, relatedCampaign, MAX_DETECTIONS_PER_SUBJECT } = await imp("lib/investigations/subjects.ts");
 const { parseReport, groundReport, describeRunError } = await imp("lib/investigations/report.ts");
 const { compilePlan, executePlan, planHash, PLAN_TTL_MS } = await imp("lib/investigations/plan.ts");
 const { INVESTIGATION_TOOLS, investigationPrompt } = await imp("lib/investigations/prompt.ts");
@@ -257,6 +257,21 @@ console.log("store");
   store.markInterrupted(() => false);
   check("a restart fails a cut-off run", store.getInvestigation("envA", run).status === "failed");
   check("a failed re-run doesn't hide the last result", store.latestBySubject("envA")[0].summary.id === id3);
+}
+{
+  const host = (aid, hostname) => ({ aid, hostname, detection_count: 1 });
+  const campaign = (over) => ({
+    id: "c", type: "shared_binary", shared_artifact: "a".repeat(64), artifact_label: "file", severity_max: 50,
+    detection_count: 2, host_count: 2, hosts: [host("aid1", "HOST-1"), host("aid2", "HOST-2")], composite_ids: ["x"],
+    uncontained_count: 2, techniques: [], reasons: [], ...over,
+  });
+  const mine = { key: "host:aid1", kind: "host", aid: "aid1", title: "HOST-1" };
+  const all = [campaign({ artifact_label: "minor" }), campaign({ artifact_label: "major", severity_max: 90 })];
+  const r = relatedCampaign(mine, all);
+  check("a host is linked to its most severe shared activity", r?.label === "major", r);
+  check("the link names the other hosts only", r?.others.join() === "HOST-2", r?.others);
+  check("a host outside every campaign has no link", relatedCampaign({ ...mine, aid: "aid9" }, all) === undefined);
+  check("a person has no host link", relatedCampaign({ key: "user:x", kind: "user", title: "x" }, all) === undefined);
 }
 console.log(`\n::result:: failed=${failed}`);
 process.exit(0);

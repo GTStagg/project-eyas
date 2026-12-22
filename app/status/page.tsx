@@ -133,7 +133,7 @@ export default async function Status() {
                   <KV label="Node (build host)" value={buildInfo.bundle.nodeVersion} />
                   <KV label="Node (runtime)" value={buildInfo.runtime.node} />
                 </Group>
-                <Group title="Pinned upstream">
+                <Group title="Included versions">
                   <KV
                     label={buildInfo.bundle.mcpServer?.package ?? "MCP server"}
                     value={buildInfo.bundle.pins["mcp-server"]}
@@ -146,7 +146,7 @@ export default async function Status() {
                   )}
                 </Group>
                 {buildInfo.bundle.wheelTarget && (
-                  <Group title="Wheel target">
+                  <Group title="Built for">
                     <KV label="Python" value={buildInfo.bundle.wheelTarget.pythonVersion} />
                     <KV label="Platform" value={buildInfo.bundle.wheelTarget.platform} />
                   </Group>

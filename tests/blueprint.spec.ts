@@ -22,10 +22,9 @@ test("blueprint renders and streams a build-analysis decision document", async (
   await page.goto("/blueprint", { waitUntil: "domcontentloaded", timeout: 60_000 });
 
   // (1) Hero — labeled as a reference build guide.
-  await expect(page.getByText("build guide")).toBeVisible({ timeout: 30_000 });
   await expect(
-    page.getByRole("heading", { name: "Build your own agentic SOC." }),
-  ).toBeVisible();
+    page.getByRole("heading", { name: "Blueprint" }),
+  ).toBeVisible({ timeout: 30_000 });
 
   // (2) Seed blueprints render (empty state), and the authoritative-sources
   // panel renders the outbound dev-portal links.
@@ -43,18 +42,13 @@ test("blueprint renders and streams a build-analysis decision document", async (
   );
   expect(await sourceLinks.count()).toBeGreaterThanOrEqual(8);
 
-  // (3) Sidebar Reference group exposes Blueprint alongside Agent toolbox.
-  await page.getByRole("button", { name: "Open menu" }).click();
+  // (3) The menu shows Blueprint under Settings.
   const sidebar = page.getByRole("complementary", { name: "Primary navigation" });
-  await expect(sidebar.getByText("Reference", { exact: true })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Blueprint" })).toBeVisible();
-  // Close the menu so it doesn't intercept the seed click.
-  await page.keyboard.press("Escape");
 
-  // (4) Clicking a seed starts a real Claude stream: the activity banner appears
-  // and streamed markdown paints into the output panel.
+  // (4) Clicking a seed starts a real Claude stream: streamed
+  // markdown paints into the output panel.
   await page.getByRole("button", { name: "Approval-gating writes" }).click();
-  await expect(page.getByText("blueprint //")).toBeVisible({ timeout: 15_000 });
 
   const output = page.locator(".markdown").first();
   await expect(output).toBeVisible({ timeout: 45_000 });

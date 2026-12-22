@@ -13,9 +13,9 @@ test("Intel Hunt button surfaces a primer on /intel when matches exist", async (
     test.skip(true, "Tenant has no intel hunt matches — nothing to assert.");
   }
 
-  // Active hits render by default; covered/watchlist tiers are behind two
-  // disclosure buttons. Click both if present so a MatchCard is in the DOM.
-  for (const re of [/Show \d+ covered\/watchlist/i, /show watchlist tiers/i]) {
+  // Active hits render by default; covered/watchlist tiers are behind a
+  // button. Click it if present so a MatchCard is in the DOM.
+  for (const re of [/Show \d+ not seen here/]) {
     const btn = page.getByRole("button", { name: re });
     await btn
       .first()

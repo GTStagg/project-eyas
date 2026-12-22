@@ -17,6 +17,14 @@ function cardByHeading(page: import("@playwright/test").Page, heading: string): 
   return page.locator("section").filter({ has: page.getByRole("heading", { name: heading }) });
 }
 
+// The forms sit behind "Use a different group", open only when no group is set.
+async function openGroupForms(card: Locator) {
+  const summary = card.getByText("Use a different group");
+  await expect(summary).toBeVisible({ timeout: 30_000 });
+  const open = await summary.locator("..").evaluate((d) => (d as HTMLDetailsElement).open);
+  if (!open) await summary.click();
+}
+
 test("config setup cards render Adopt-by-name above the paste-id form", async ({ page }) => {
   const consoleErrors: string[] = [];
   page.on("console", (msg) => {
@@ -27,9 +35,10 @@ test("config setup cards render Adopt-by-name above the paste-id form", async ({
   await page.goto("/config", { waitUntil: "domcontentloaded" });
 
   // --- IR quarantine card ---
-  const irCard = cardByHeading(page, "IR quarantine setup");
+  const irCard = cardByHeading(page, "Incident response");
   await expect(irCard).toBeVisible();
 
+  await openGroupForms(irCard);
   const irAdoptLabel = irCard.getByText("Adopt existing group by name");
   await expect(irAdoptLabel).toBeVisible({ timeout: 15_000 });
 
@@ -40,7 +49,7 @@ test("config setup cards render Adopt-by-name above the paste-id form", async ({
   await expect(irCard.getByRole("button", { name: "Find & adopt" })).toBeVisible();
 
   // Adopt-by-name sits ABOVE the paste-id form.
-  const irPasteLabel = irCard.getByText("Or paste the IR quarantine group id");
+  const irPasteLabel = irCard.getByText("Or paste the group ID");
   await expect(irPasteLabel).toBeVisible();
   const irAdoptBox = await irAdoptLabel.boundingBox();
   const irPasteBox = await irPasteLabel.boundingBox();
@@ -49,9 +58,10 @@ test("config setup cards render Adopt-by-name above the paste-id form", async ({
   expect(irAdoptBox!.y).toBeLessThan(irPasteBox!.y);
 
   // --- Shadow-AI Banned card ---
-  const shadowCard = cardByHeading(page, "Shadow-AI Banned setup");
+  const shadowCard = cardByHeading(page, "Blocking AI tools");
   await expect(shadowCard).toBeVisible();
 
+  await openGroupForms(shadowCard);
   const shadowAdoptLabel = shadowCard.getByText("Adopt existing group by name");
   await expect(shadowAdoptLabel).toBeVisible({ timeout: 15_000 });
 
@@ -59,7 +69,7 @@ test("config setup cards render Adopt-by-name above the paste-id form", async ({
   await expect(shadowAdoptInput).toHaveValue("Project Eyas - Shadow-AI Banned");
   await expect(shadowCard.getByRole("button", { name: "Find & adopt" })).toBeVisible();
 
-  const shadowPasteLabel = shadowCard.getByText("Or paste the Shadow-AI Banned group id");
+  const shadowPasteLabel = shadowCard.getByText("Or paste the group ID");
   await expect(shadowPasteLabel).toBeVisible();
   const shadowAdoptBox = await shadowAdoptLabel.boundingBox();
   const shadowPasteBox = await shadowPasteLabel.boundingBox();
