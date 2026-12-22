@@ -81,18 +81,17 @@ export function normalizeForMatch(s: string): string {
 
 export type ParseResult = { ok: true; report: Report } | { ok: false; error: string };
 
-export function parseReport(raw: string, subject: Subject): ParseResult {
-  const o = extractJson(raw);
-  if (!o) return { ok: false, error: "No JSON object with a verdict was found." };
-  if (!VERDICTS.includes(o.verdict as Verdict)) {
-    return { ok: false, error: `verdict must be one of ${VERDICTS.join(", ")}.` };
-  }
-  const headline = text(o.headline, 200);
-  const summary = text(o.summary, 3000);
-  if (!headline || !summary) return { ok: false, error: "headline and summary are required." };
-  const findings: Finding[] = list(o.findings)
+/** Cut at a word, so a long headline never stops mid-word. */
+function shorten(s: string, max: number): string {
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max - 1);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > 0 ? cut.lastIndexOf(" ") : cut.length).replace(/[\s,;:.]+$/, "")}…`;
+}
+
+function claims(v: unknown, max: number): Finding[] {
+  return list(v)
     .filter(isObj)
-    .slice(0, 12)
+    .slice(0, max)
     .map((f) => ({
       claim: text(f.claim, 600),
       weight: WEIGHTS.includes(f.weight as (typeof WEIGHTS)[number]) ? (f.weight as Finding["weight"]) : "context",
@@ -107,6 +106,18 @@ export function parseReport(raw: string, subject: Subject): ParseResult {
         })),
     }))
     .filter((f) => f.claim);
+}
+
+export function parseReport(raw: string, subject: Subject): ParseResult {
+  const o = extractJson(raw);
+  if (!o) return { ok: false, error: "No JSON object with a verdict was found." };
+  if (!VERDICTS.includes(o.verdict as Verdict)) {
+    return { ok: false, error: `verdict must be one of ${VERDICTS.join(", ")}.` };
+  }
+  const headline = shorten(text(o.headline, 1000), 240);
+  const summary = text(o.summary, 3000);
+  if (!headline || !summary) return { ok: false, error: "headline and summary are required." };
+  const findings = claims(o.findings, 12);
   if (findings.length === 0) return { ok: false, error: "At least one finding with a claim is required." };
 
   const known = new Set(subject.detections.map((d) => d.label));
@@ -128,6 +139,7 @@ export function parseReport(raw: string, subject: Subject): ParseResult {
       verdict: o.verdict as Verdict,
       confidence: CONFIDENCES.includes(o.confidence as Confidence) ? (o.confidence as Confidence) : "low",
       findings,
+      openLeads: claims(o.open_leads, 6).map((f) => ({ ...f, weight: "context" })),
       wouldChange: list(o.would_change).map((w) => text(w, 300)).filter(Boolean).slice(0, 6),
       covers,
       actions,
@@ -141,7 +153,7 @@ const RANK = { checked: 2, cited: 1, missing: 0 } as const;
  *  the evidence doesn't carry. The detections themselves are always E1. */
 export function groundReport(report: Report, evidence: EvidenceItem[]): Report {
   const byRef = new Map(evidence.map((e) => [e.ref, { isError: e.isError, body: normalizeForMatch(e.output) }]));
-  const findings = report.findings.map((f): Finding => {
+  const checkQuotes = (f: Finding): Finding => {
     const citations = f.citations.map((c): Citation => {
       const e = byRef.get(c.ref);
       if (!e || e.isError) return { ...c, status: "missing" };
@@ -150,7 +162,9 @@ export function groundReport(report: Report, evidence: EvidenceItem[]): Report {
     });
     const best = Math.max(0, ...citations.map((c) => RANK[c.status]));
     return { ...f, citations, status: best === 2 ? "checked" : best === 1 ? "cited" : "unsupported" };
-  });
+  };
+  const findings = report.findings.map(checkQuotes);
+  const openLeads = report.openLeads?.map(checkQuotes);
 
   const checkedSupport = findings.filter((f) => f.weight === "supports" && f.status === "checked");
   let reason: string | undefined;
@@ -167,10 +181,11 @@ export function groundReport(report: Report, evidence: EvidenceItem[]): Report {
       reason = "The report didn't say which detections its verdict covers.";
     }
   }
-  if (!reason) return { ...report, findings };
+  if (!reason) return { ...report, findings, openLeads };
   return {
     ...report,
     findings,
+    openLeads,
     // Don't lead with a conclusion the evidence doesn't carry.
     headline: "The evidence doesn't settle this yet.",
     claimedHeadline: report.headline,

@@ -29,7 +29,7 @@ export const FINAL_NUDGE =
   "This is your last turn. Stop gathering and return the JSON report now. Put anything you couldn't check in would_change.";
 
 const SCHEMA = `{
-  "headline": "one plain sentence: what happened and whether it matters",
+  "headline": "one plain sentence of at most 25 words: what happened and whether it matters",
   "summary": "2 to 4 plain sentences a busy analyst can act on",
   "verdict": "true_positive | false_positive | inconclusive",
   "confidence": "high | medium | low",
@@ -39,6 +39,9 @@ const SCHEMA = `{
       "weight": "supports | contradicts | context",
       "evidence": [{ "ref": "E3", "quote": "text copied exactly from that result" }]
     }
+  ],
+  "open_leads": [
+    { "claim": "what you saw, and what you couldn't establish about it", "evidence": [{ "ref": "E4", "quote": "text copied exactly from that result" }] }
   ],
   "would_change": ["what you'd need to see to change the verdict"],
   "covers": ["D1", "D2"],
@@ -59,6 +62,16 @@ Evidence:
 - Every result is labelled [Evidence E#]. The detections are E1.
 - Each finding cites at least one, with a quote copied character for character: a path, hash, user name or command fragment. The quote is checked against the stored result. A finding whose quote isn't there counts for nothing.
 - Report findings that contradict your verdict too, with weight "contradicts".
+
+Naming another machine or account:
+- An IP address doesn't identify a machine. Several hosts can share one, and it can move between them. Before you name a source host, search for every host that used the address, not just the first match.
+- Name one only when its own records show the action within seconds to a few minutes of the effect you're explaining. The same command at another time is a separate event.
+- When several hosts fit, or the times don't line up, give the address, say the machine isn't confirmed, and add it to open_leads. Don't name it in the headline or summary as the source.
+
+Open leads:
+- Before you finish, go back over your results for activity you noticed or followed up but couldn't explain, such as a process with no record, or a connection or sign-in near the time of the detections that you can't tie to anything known.
+- List each one in open_leads with its quote, even when it doesn't change the verdict. An empty follow-up search is not an explanation. Don't call a lead malicious without evidence, and leave out routine system noise.
+- Use an empty list when there are none.
 
 Verdict:
 - true_positive: malicious or unauthorized activity really happened, even if it was blocked.

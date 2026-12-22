@@ -7,8 +7,8 @@
   grouped by the host or person they belong to, and sorted into what needs your decision,
   what is being investigated, what hasn't been looked at, and what you've decided.
 - **Investigations.** One click starts a read-only investigation that keeps going if you
-  leave the page, and is saved for good. It proposes a verdict, says what would change it,
-  and quotes what Falcon returned for each finding. Eyas checks every quote against the
+  leave the page, and is saved for good. It proposes a verdict, says what would change it
+  and what it saw but couldn't explain, and quotes what Falcon returned for each finding. Eyas checks every quote against the
   stored result, flags the ones it can't find, and lowers a verdict that has no matching
   evidence to inconclusive. Nothing starts on its own.
 - **Plan approval.** An investigation can propose containing the host and recording the

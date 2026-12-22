@@ -78,6 +78,8 @@ export type Report = {
   verdict: Verdict;
   confidence: Confidence;
   findings: Finding[];
+  /** Things the agent saw and couldn't explain. They never count as support. */
+  openLeads?: Finding[];
   wouldChange: string[];
   /** Labels of the detections this verdict covers. */
   covers: string[];

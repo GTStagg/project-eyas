@@ -96,6 +96,13 @@ console.log("evidence check");
   check("the detection alone can't dismiss itself", ground({ ...e1, verdict: "false_positive" }).verdict === "inconclusive");
   check("the detection alone can support a threat", ground(e1).verdict === "true_positive");
   check("a verdict must say what it covers", ground({ covers: ["D9"] }).verdict === "inconclusive");
+  const lead = { claim: "l", weight: "supports", evidence: [{ ref: "E2", quote: "Program Files" }] };
+  const led = ground({ open_leads: [lead, { claim: "m", evidence: [{ ref: "E2", quote: "not in there" }] }] });
+  check("open leads get the same quote check", led.openLeads.map((l) => l.status).join() === "checked,cited", led.openLeads);
+  check("an open lead can't carry a verdict", ground({ ...cite("E9", "nothing here"), open_leads: [lead] }).verdict === "inconclusive" && led.openLeads[0].weight === "context");
+  check("a report without leads still parses", ground().openLeads.length === 0);
+  const long = ground({ headline: "word ".repeat(80) }).headline;
+  check("a long headline is cut at a word", long.length <= 240 && long.endsWith("word…"), long.slice(-12));
   check("text without JSON is rejected", parseReport("I think it's fine", subject).ok === false);
   check("braces inside strings don't break parsing", parseReport(JSON.stringify(rep({ summary: 'a "}" b {' })), subject).ok === true);
 }

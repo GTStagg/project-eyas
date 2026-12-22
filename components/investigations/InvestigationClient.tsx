@@ -257,6 +257,43 @@ const WEIGHT: Record<Finding["weight"], string> = {
   context: "Context",
 };
 
+function ClaimEvidence({ f, label, inv, onOpen }: { f: Finding; label: string; inv: InvestigationDetail; onOpen: (f: Focus) => void }) {
+  return (
+    <>
+      <p className="mt-1 text-xs text-neutral-500">
+        {label}
+        {f.status === "unsupported" && <span className="text-amber-300"> · No evidence behind this</span>}
+        {f.status === "cited" && <span className="text-amber-300"> · Quote not found in the evidence</span>}
+      </p>
+      <div className="mt-2 space-y-1.5">
+        {f.citations.filter((c) => c.status !== "missing").map((c, j) => {
+          const ev = inv.evidence.find((e) => e.ref === c.ref);
+          return (
+            <button
+              key={j}
+              type="button"
+              onClick={() => onOpen({ ref: c.ref, quote: c.status === "checked" ? c.quote : undefined })}
+              className="group flex w-full items-start gap-2.5 rounded-lg border border-neutral-800 bg-neutral-900/40 px-3 py-2 text-left transition-colors hover:border-neutral-600"
+            >
+              {c.status === "checked" ? (
+                <Quote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-400" aria-label="Quote matched" />
+              ) : (
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" aria-label="Quote not found" />
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block break-words font-mono text-[13px] text-neutral-300">{c.quote || "No quote given"}</span>
+                <span className="mt-0.5 block text-xs text-neutral-500 group-hover:text-neutral-300">
+                  {ev ? evidenceName(ev.tool) : "Evidence"} · {c.ref}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 function Findings({ inv, onOpen }: { inv: InvestigationDetail; onOpen: (f: Focus) => void }) {
   const { report } = inv;
   if (!report) return <p className="text-sm text-neutral-500">Findings appear here when the investigation finishes.</p>;
@@ -272,40 +309,24 @@ function Findings({ inv, onOpen }: { inv: InvestigationDetail; onOpen: (f: Focus
             />
             <div className="min-w-0 flex-1">
               <p className="text-[15px] leading-relaxed text-neutral-100">{f.claim}</p>
-              <p className="mt-1 text-xs text-neutral-500">
-                {WEIGHT[f.weight]}
-                {f.status === "unsupported" && <span className="text-amber-300"> · No evidence behind this</span>}
-                {f.status === "cited" && <span className="text-amber-300"> · Quote not found in the evidence</span>}
-              </p>
-              <div className="mt-2 space-y-1.5">
-                {f.citations.filter((c) => c.status !== "missing").map((c, j) => {
-                  const ev = inv.evidence.find((e) => e.ref === c.ref);
-                  return (
-                    <button
-                      key={j}
-                      type="button"
-                      onClick={() => onOpen({ ref: c.ref, quote: c.status === "checked" ? c.quote : undefined })}
-                      className="group flex w-full items-start gap-2.5 rounded-lg border border-neutral-800 bg-neutral-900/40 px-3 py-2 text-left transition-colors hover:border-neutral-600"
-                    >
-                      {c.status === "checked" ? (
-                        <Quote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-400" aria-label="Quote matched" />
-                      ) : (
-                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" aria-label="Quote not found" />
-                      )}
-                      <span className="min-w-0 flex-1">
-                        <span className="block break-words font-mono text-[13px] text-neutral-300">{c.quote || "No quote given"}</span>
-                        <span className="mt-0.5 block text-xs text-neutral-500 group-hover:text-neutral-300">
-                          {ev ? evidenceName(ev.tool) : "Evidence"} · {c.ref}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <ClaimEvidence f={f} label={WEIGHT[f.weight]} inv={inv} onOpen={onOpen} />
             </div>
           </li>
         ))}
       </ol>
+      {report.openLeads && report.openLeads.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-sm font-medium text-neutral-200">Not explained yet</h2>
+          <ul className="mt-4 space-y-6">
+            {report.openLeads.map((f, i) => (
+              <li key={i}>
+                <p className="text-[15px] leading-relaxed text-neutral-100">{f.claim}</p>
+                <ClaimEvidence f={f} label="Doesn't count toward the verdict" inv={inv} onOpen={onOpen} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {report.wouldChange.length > 0 && (
         <section className="mt-10">
           <h2 className="text-sm font-medium text-neutral-200">What would change this</h2>
