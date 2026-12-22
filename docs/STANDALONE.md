@@ -193,7 +193,7 @@ Two steps. Everything you enter persists in `data/eyas.db` (mode 0600) so a new 
 
 The **Test connection** button probes both Anthropic and Falcon with an OAuth2 round-trip before save. Don't skip it — a typo here means the chat fails on every turn until you re-edit.
 
-On save, the browser routes to the home page. You're signed in.
+On save, the browser opens Today. You're signed in.
 
 **Adding more Falcon tenants later:** the TopBar environment chip lists every saved environment and switches in one click. Add via *+ Add environment*; each has its own Client ID/Secret/Base URL/Member CID/IR group/Shadow-AI group. Switching is refused while an agent run is in flight so credentials never rotate mid-tool-call.
 
@@ -203,15 +203,15 @@ On save, the browser routes to the home page. You're signed in.
 
 ## Part 5 — The Getting Started checklist
 
-Browse to the home page. The Getting Started checklist runs five live probes and renders one row per step. Each row turns green as its prerequisite is satisfied.
+Open **Setup checklist** in the Settings menu. It runs five live probes and renders one row per step. Each row turns green as its prerequisite is satisfied.
 
 | # | Row | What it checks | How to satisfy |
 |---|---|---|---|
-| 1 | **Anthropic API** | Saved Anthropic credential authenticates against `/v1/messages`. | Completed in Part 4. |
-| 2 | **CrowdStrike Falcon API** | Saved Falcon client authenticates against the OAuth2 token endpoint. | Completed in Part 4. |
-| 3 | **Falcon API scope coverage** | Which surfaces are unlocked by your currently-granted scopes. | Grant more scopes in the Falcon console (Part 2.2), then refresh. Open `/status` to see per-module detail. |
-| 4 | **IR quarantine setup** | The IR quarantine host group + per-platform prevention policies + IR-readiness IOA exclusion exist on your tenant. | Part 6 below. |
-| 5 | **Shadow-AI prevention** | The Shadow-AI Banned host group + per-platform prevention policies + per-platform Custom IOA rule groups exist on your tenant. | Part 7 below. |
+| 1 | **Claude** | Saved Anthropic credential authenticates against `/v1/messages`. | Completed in Part 4. |
+| 2 | **CrowdStrike Falcon** | Saved Falcon client authenticates against the OAuth2 token endpoint. | Completed in Part 4. |
+| 3 | **Falcon permissions** | Which surfaces are unlocked by your currently-granted scopes. | Grant more scopes in the Falcon console (Part 2.2), then refresh. Open `/status` to see per-module detail. |
+| 4 | **Incident response** | The IR quarantine host group + per-platform prevention policies + IR-readiness IOA exclusion exist on your tenant. | Part 6 below. |
+| 5 | **Blocking unapproved AI tools** | The Shadow-AI Banned host group + per-platform prevention policies + per-platform Custom IOA rule groups exist on your tenant. | Part 7 below. |
 
 You can start using the read-only surfaces (Detections, Hosts, Vulnerabilities, Queue, NGSIEM playground, chat) immediately after Part 4. Parts 6 and 7 unlock the write-side agentic workflows (agentic IR, Shadow-AI Ban+Clean).
 
@@ -225,11 +225,11 @@ The agentic IR workflow assumes three Falcon-side artifacts:
 2. **Three platform-specific prevention policies** (Windows / macOS / Linux), all attached to the group, all sliders pushed to `AGGRESSIVE`, all behavioral toggles enabled.
 3. An **IOA exclusion** (`Project Eyas IR — RTR runscript preamble`) scoped to the group, so the aggressive prevention policy doesn't block the RTR runscript preamble during cleanup.
 
-**To provision:** open `/config` → scroll to the **IR quarantine setup** card. The card probes your tenant and surfaces one of these CTAs:
+**To provision:** open `/config` → scroll to the **Incident response** card. The card probes your tenant and offers the next step:
 
-- **Create everything** — no existing artifacts. The card composes a primer that hands off to chat; you approve `extras_create_quarantine_host_group` then `extras_provision_quarantine_policy` (which also installs the IOA exclusion). Two clicks total.
-- **Adopt + standardize** — you already have a quarantine group (id pasted into the active environment). The card renames the attached policies to canonical naming, pushes the AGGRESSIVE settings, and installs the exclusion.
-- **Create dedicated** — your group's policy is shared with other groups. The card creates new policies bound only to your IR group, leaving the shared policy untouched.
+- **Create the quarantine group** — no existing artifacts. The card composes a primer that hands off to chat; you approve `extras_create_quarantine_host_group` then `extras_provision_quarantine_policy` (which also installs the IOA exclusion). Two clicks total.
+- **Set up the quarantine policies** — you already have a quarantine group (id pasted into the active environment). The card renames the attached policies to canonical naming, pushes the AGGRESSIVE settings, and installs the exclusion.
+- The same step when your group's policy is shared with other groups. It creates new policies bound only to your IR group, leaving the shared policy untouched.
 
 Each `extras_*` write tool fires an explicit approval gate in the chat UI. Nothing happens without you clicking **Approve**.
 
@@ -248,9 +248,9 @@ The Shadow-AI Banned enforcement assumes four artifacts:
 1. A static **host group** (`Project Eyas - Shadow-AI Banned`), empty by default. Operators add hosts on a per-user basis.
 2. **Three platform-specific prevention policies** (Windows / macOS / Linux), all set to AGGRESSIVE.
 3. **Three platform-specific Custom IOA rule groups** (per-platform corpora — Cursor, Ollama, LM Studio, Claude Desktop, ComfyUI, MCP-host runtimes, Aider, Open Interpreter, DeepSeek model loads, plus installer-shape rules on Windows).
-4. **Operator-managed membership** in the Banned host group, driven by the `/shadow-ai` page's Ban+Clean action.
+4. **Operator-managed membership** in the Banned host group, driven by the `/shadow-ai` page's **Block and remove** action.
 
-**To provision:** `/config` → **Shadow-AI Banned setup** card. Same shape as the IR card — *Create everything* / *Adopt + standardize* / *Create dedicated* / *rules_incomplete* CTAs depending on tenant state. Each platform's rule-group adoption is a separate approval.
+**To provision:** `/config` → **Blocking AI tools** card. Same shape as the incident response card: *Create the banned group*, *Set up the banned group's policies* or *Add the missing rules*, depending on tenant state. Each platform's rule-group adoption is a separate approval.
 
 **Default-allow, opt-in to enforcement.** Standard prevention policies do NOT have the Shadow-AI rule group attached. Users CAN install AI tools by default. The operator only intervenes when a specific user needs to be blocked — they add the host to the Banned group via `/shadow-ai`, the banned policy wins by precedence, and the rule group fires for that host only.
 
@@ -258,7 +258,7 @@ The Shadow-AI Banned enforcement assumes four artifacts:
 
 **For the deep reference** (per-platform regex constraints, MSIX vs Squirrel handling, decommissioning): [`SHADOW-AI-SETUP.md`](./SHADOW-AI-SETUP.md).
 
-Once row 5 turns green, the `/shadow-ai` page's per-host **Ban+Clean** chip works end-to-end.
+Once row 5 turns green, the `/shadow-ai` page's per-host **Block and remove** button works end-to-end.
 
 ---
 
@@ -373,7 +373,7 @@ Many gateways forward only `/v1/messages` and 404 the `/v1/models` endpoint that
 Expected on the first launch after a fresh install or an upgrade. The console builds its bundled offline components before it's fully ready; while that runs (usually under a minute), the CrowdStrike Falcon row shows an amber **setup** badge rather than green. Wait a moment and reload — it turns green once setup finishes. If the row is still amber after a couple of minutes, check the terminal/logs (`eyas logs`) for an install error.
 
 **IR row stays red even after running the setup card**
-Open `/config`, click *Re-detect* on the IR quarantine setup card. If it still reports missing artifacts, check the chat transcript from the provisioning run — every `extras_provision_quarantine_policy` call returns a structured result that names which step failed. Common cause: the API client is missing `Prevention Policies:write` or `IOA Exclusions:write`. Grant the scope, then re-fire.
+Open `/config`, click *Refresh* on the **Incident response** card. If it still reports missing artifacts, check the chat transcript from the provisioning run — every `extras_provision_quarantine_policy` call returns a structured result that names which step failed. Common cause: the API client is missing `Prevention Policies:write` or `IOA Exclusions:write`. Grant the scope, then re-fire.
 
 **Port 3000 is already in use**
 Set `PORT=3100` (or any free port) in `.env` and re-run `start.sh`.

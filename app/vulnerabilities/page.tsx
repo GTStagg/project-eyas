@@ -4,6 +4,7 @@ import { withFalconMcpClient } from "@/lib/mcp/falcon-client";
 import { detectFalconError, parseConcatenatedJson } from "@/lib/mcp/parse";
 import { onlyAids } from "@/lib/falcon-ids";
 import { classifyPatchCoverage } from "@/lib/eyas-tools/rtr-tools";
+import { getActiveEnvironmentId } from "@/lib/config/environments";
 import AppShell from "@/components/AppShell";
 import VulnerabilitiesTable, {
   type Vulnerability,
@@ -430,7 +431,8 @@ async function cachedFetchAndEnrich(
 ): Promise<FetchResult> {
   // cap > 0 → per-host fan-out path (fleet-spread). cap = 0 → original
   // global Spotlight fetch (raw set, can saturate to 1-2 hosts).
-  const key = cap > 0 ? `fanout::${filter}::cap=${cap}` : `global::${filter}::limit=${limit}`;
+  // Keyed by environment: a switch must never show the last tenant's rows.
+  const key = `${getActiveEnvironmentId()}::${cap > 0 ? `fanout::${filter}::cap=${cap}` : `global::${filter}::limit=${limit}`}`;
   const now = Date.now();
   const cached = FETCH_CACHE.get(key);
   if (cached && cached.expiresAt > now) return cached.result;
@@ -458,11 +460,13 @@ async function cachedFetchAndEnrich(
 // The tiles' numbers: exact tenant totals, one small counted search each.
 type Totals = { exploited: number | null; critical: number | null; high: number | null; open: number | null };
 const TOTALS_TTL_MS = 5 * 60_000;
-let TOTALS_CACHE: { expiresAt: number; result: Totals } | null = null;
+const TOTALS_CACHE = new Map<string, { expiresAt: number; result: Totals }>(); // by environment
 
 async function fetchTotals(): Promise<Totals> {
   const now = Date.now();
-  if (TOTALS_CACHE && TOTALS_CACHE.expiresAt > now) return TOTALS_CACHE.result;
+  const env = getActiveEnvironmentId();
+  const cached = TOTALS_CACHE.get(env);
+  if (cached && cached.expiresAt > now) return cached.result;
   const result = await withFalconMcpClient(async (client) => {
     const count = async (filter: string): Promise<number | null> => {
       try {
@@ -485,7 +489,9 @@ async function fetchTotals(): Promise<Totals> {
     return { exploited, critical, high, open };
   }).catch((): Totals => ({ exploited: null, critical: null, high: null, open: null }));
   // A count that failed is asked for again next time.
-  if (Object.values(result).every((n) => n !== null)) TOTALS_CACHE = { expiresAt: now + TOTALS_TTL_MS, result };
+  if (Object.values(result).every((n) => n !== null)) {
+    TOTALS_CACHE.set(env, { expiresAt: now + TOTALS_TTL_MS, result });
+  }
   return result;
 }
 

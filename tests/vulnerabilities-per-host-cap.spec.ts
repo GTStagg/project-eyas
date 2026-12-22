@@ -42,3 +42,17 @@ test("the cap can be turned off", async ({ page }) => {
   await expect(summary).toBeVisible({ timeout: 90_000 });
   await expect(page.getByText(/lower-risk rows are left out/)).toHaveCount(0);
 });
+
+test("the exploited tile opens a list of only those", async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto(URL, { waitUntil: "domcontentloaded", timeout: 90_000 });
+  const tile = page.getByRole("main").getByRole("link", { name: /Being exploited/ });
+  await expect(tile).toBeVisible({ timeout: 90_000 });
+  const total = (await tile.innerText()).match(/[\d,]+/)![0];
+  test.skip(total === "0", "Nothing here is known to be exploited.");
+  await tile.click();
+  await expect(page).toHaveURL(/mode=exploited/, { timeout: 90_000 });
+  await expect(page.getByText(/^Showing [1-9][\d,]* on [1-9][\d,]* hosts?/)).toBeVisible({ timeout: 90_000 });
+  const tab = page.getByRole("button", { name: /By patch \(\d+\)/ });
+  expect(Number((await tab.innerText()).match(/\((\d+)\)/)![1])).toBeGreaterThan(0);
+});

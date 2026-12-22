@@ -1,6 +1,6 @@
 # IR quarantine prerequisites
 
-The agentic IR workflow assumes three Falcon-side artifacts exist before a host can be IR'd cleanly. The /config "IR quarantine setup" card stands them up automatically; this document is the reference for what gets created, why, and how to verify it manually.
+The agentic IR workflow assumes three Falcon-side artifacts exist before a host can be IR'd cleanly. The /config "Incident response" card stands them up automatically; this document is the reference for what gets created, why, and how to verify it manually.
 
 The workflow does **not** audit these artifacts at runtime. The contract is set up once, then trusted. If the workflow misbehaves silently, the cause is almost always one of the three artifacts being misconfigured — re-run the /config card to re-detect and re-provision.
 

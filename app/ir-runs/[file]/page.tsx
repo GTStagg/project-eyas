@@ -289,7 +289,7 @@ function OutcomePanel({ outcome }: { outcome: Outcome }) {
   if (outcome.detectionsLeftOpen > 0) {
     rows.push({
       icon: AlertTriangle,
-      label: "Detections left open — no Phase 2 action touched their evidence",
+      label: "Detections left open — nothing done here touched their evidence",
       value: String(outcome.detectionsLeftOpen),
       tone: "warn",
     });
@@ -352,19 +352,19 @@ function OutcomePanel({ outcome }: { outcome: Outcome }) {
 
 const GUARDRAIL_TONE: Record<Guardrail["kind"], { label: string; cls: string }> = {
   approval_denied: {
-    label: "Operator gate",
+    label: "Denied",
     cls: "border-red-800/60 bg-red-950/30 text-red-300",
   },
   approval_timeout: {
-    label: "Approval timeout",
+    label: "Approval timed out",
     cls: "border-amber-800/60 bg-amber-950/30 text-amber-200",
   },
   tool_errored: {
-    label: "Upstream error",
+    label: "Falcon error",
     cls: "border-red-800/60 bg-red-950/30 text-red-300",
   },
   scope_pending: {
-    label: "Staged build",
+    label: "Permission missing",
     cls: "border-sky-800/60 bg-sky-950/30 text-sky-200",
   },
   anchor_recovered: {
@@ -384,7 +384,7 @@ const GUARDRAIL_TONE: Record<Guardrail["kind"], { label: string; cls: string }> 
     cls: "border-amber-800/60 bg-amber-950/30 text-amber-200",
   },
   cql_lint_blocked: {
-    label: "CQL lint",
+    label: "Search corrected",
     cls: "border-emerald-800/60 bg-emerald-950/30 text-emerald-200",
   },
 };
@@ -397,12 +397,12 @@ function GuardrailsPanel({ guardrails }: { guardrails: Guardrail[] }) {
           What the system caught
         </h2>
         <p className="mt-1 text-xs text-neutral-500">
-          Guardrails that fired during the run — denied writes, timed-out approvals, deterministic classifiers, and pre-flight filters that prevented bad actions from reaching the tenant.
+          Denied or timed-out approvals, errors, and the safety checks that stepped in.
         </p>
       </div>
       {guardrails.length === 0 ? (
         <div className="rounded border border-dashed border-neutral-800 bg-neutral-950/50 px-4 py-4 text-sm text-neutral-500">
-          No guardrails fired. Every approval was granted, no tool errored, and no deterministic classifier needed to flag a result.
+          Nothing to report. Every approval was granted and nothing failed.
         </div>
       ) : (
         <ul className="space-y-2">
@@ -513,12 +513,12 @@ export default async function IrRunDetailPage({
             className="inline-flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-300"
           >
             <ChevronLeft className="h-3 w-3" strokeWidth={2} />
-            All IR runs
+            Response history
           </Link>
 
           <PageHero
             icon={ShieldAlert}
-            eyebrow="IR engagement"
+            eyebrow="Incident response"
             title={
               <span className="font-mono">
                 {record.aid}
@@ -557,14 +557,14 @@ export default async function IrRunDetailPage({
               }
             />
             <MetricCard
-              label="Guardrails fired"
+              label="Checks triggered"
               value={String(guardrails.length)}
               hint={errored ? "includes errored tools" : undefined}
             />
             <MetricCard
               label="Run cost"
               value={fmtUsd(totalUsd)}
-              hint={`projected at ${modelId}`}
+              hint={`estimated for ${modelId}`}
             />
           </div>
 

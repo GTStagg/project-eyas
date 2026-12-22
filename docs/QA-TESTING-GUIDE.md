@@ -291,14 +291,14 @@ Run dev with `npm run dev` (port 3000). Standalone notes live in a dedicated sec
 - `/api/healthz` is a cheap liveness probe; no upstream calls; safe for orchestrator and uptime monitors.
 - `/api/health` cached 30s with in-flight de-dup; `?force=1` skips the cache but still requires auth.
 - Anthropic gateway (when configured) returns "ok with note" instead of failing on `/v1/models` 404.
-- The **Posture history** card shows the latest capture time, the **snapshots stored** count, and coverage ("All areas captured" or "Partial — some areas unavailable"). Before the first run it reads "No snapshots captured yet".
+- The **Daily record** card shows the latest capture time, the **snapshots stored** count, and coverage ("All areas captured" or "Partial — some areas unavailable"). Before the first run it reads "No snapshots captured yet".
 - `GET /api/posture/snapshots` (session-authed) returns `ok: true` with the stored snapshots and a `trend` object; leaf-metric `delta` values are null until a second snapshot exists, then fill in week-over-week. Spec: `tests/posture-status.spec.ts`.
 
 **Broken signals**
 
 - `/api/healthz` answers with full probe data → cheap-probe split regressed (`/healthz` must not call upstream).
 - `/api/health` 200 without a session cookie → middleware regression.
-- The Posture history card throws or blanks the page → it must degrade silently to a zero-state (the `/status` fetch is try/catch-wrapped); a thrown error here is a regression.
+- The Daily record card throws or blanks the page → it must degrade silently to a zero-state (the `/status` fetch is try/catch-wrapped); a thrown error here is a regression.
 
 ---
 

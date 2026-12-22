@@ -125,7 +125,7 @@ const config: SetupCardConfig<Diagnostic> = {
     extras_create_shadow_ai_banned_host_group: { title: "Create the banned group", text: "Makes an empty group in Falcon, then sets up its policies." },
     extras_provision_shadow_ai_banned_policy: {
       title: "Set up the banned group's policies",
-      text: "Gives the group its own policy for Windows, macOS and Linux, then adds the blocking rules.",
+      text: "Renames the group's own policies and sets them to the strictest level. If it has none, or shares them with other groups, new ones are created instead. Then adds the blocking rules.",
     },
     extras_shadow_ai_adopt_prevention: { title: "Add the missing rules", text: "Adds only the blocking rules that aren't there yet." },
   },

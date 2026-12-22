@@ -75,6 +75,8 @@
 ### Fixed
 - **Vulnerability totals cover the whole tenant.** The tiles counted a sample of the
   newest rows, so they were far too low on larger tenants. They are now exact.
+- **Switching environments no longer shows the last tenant's vulnerabilities.** The page
+  kept rows for a minute, and totals longer, without noting which tenant they came from.
 - **Held files are no longer missed.** The quarantine page read only the newest records, so
   purged ones could push out files still being held.
 - **"No fix available" isn't a fix.** Those entries no longer count as having a patch.
