@@ -2,20 +2,12 @@ import { EmptyRow, Section, StatTile } from "@/components/ui";
 import { AlertTriangle } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import PageHero from "@/components/PageHero";
+import { humanizeSurface } from "@/lib/cost/labels";
 import { summarizeCost } from "@/lib/cost/log";
 import { pricingFor } from "@/lib/cost/pricing";
 import { getAnthropicModel } from "@/lib/llm/anthropic";
 
 export const dynamic = "force-dynamic";
-
-const SURFACE_LABEL: Record<string, string> = {
-  chat: "Chat",
-  briefing: "Briefing",
-  investigate: "Investigate",
-  ngsiem: "NGSIEM",
-  "ngsiem-playbook": "NGSIEM playbook",
-  "triage-vulns": "Vuln triage",
-};
 
 function fmtUSD(n: number, dp = 4): string {
   if (n === 0) return "$0.00";
@@ -86,7 +78,7 @@ export default async function CostPage() {
               <Section title="Where it went">
                 <SimpleTable
                   rows={surfaceRows.map((s) => [
-                    SURFACE_LABEL[s.surface] ?? s.surface,
+                    humanizeSurface(s.surface),
                     fmtInt(s.turns),
                     fmtUSD(s.cost),
                     pctBar(s.cost, totals.cost),
@@ -132,7 +124,7 @@ export default async function CostPage() {
                             {fmtTime(r.ts)}
                           </td>
                           <td className="px-4 py-2.5 text-neutral-200">
-                            {SURFACE_LABEL[r.surface] ?? r.surface}
+                            {humanizeSurface(r.surface)}
                           </td>
                           <td className="px-4 py-2.5 font-mono text-sm text-neutral-400">
                             {r.model}

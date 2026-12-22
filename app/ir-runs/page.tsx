@@ -175,6 +175,15 @@ const DISPOSITION_PILL: Record<RunDisposition, { label: string; cls: string; ico
   no_findings: { label: "No action taken", cls: "border-neutral-800 bg-neutral-950/40 text-neutral-300", icon: CheckCircle2 },
 };
 
+/** Runs are started with "on host `NAME` (AID ...)". */
+function hostnameOf(record: IrRunRecord): string | null {
+  for (const t of record.turns) {
+    const m = t.userInput?.match(/on host `([^`]+)`/);
+    if (m) return m[1];
+  }
+  return null;
+}
+
 function RunCard({ record, modelId }: { record: IrRunRecord; modelId: string }) {
   const totalIterations = record.turns.reduce((acc, t) => acc + (t.iterations ?? 0), 0);
   const totalActions = record.turns.reduce((acc, t) => acc + t.toolCalls.length, 0);
@@ -194,7 +203,9 @@ function RunCard({ record, modelId }: { record: IrRunRecord; modelId: string }) 
                 {pill.label}
               </span>
             </div>
-            <div className="truncate font-mono text-sm text-neutral-200">{record.aid}</div>
+            <div className="truncate text-[15px] font-medium text-neutral-50" title={record.aid}>
+              {hostnameOf(record) ?? <span className="font-mono text-sm">{record.aid}</span>}
+            </div>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">

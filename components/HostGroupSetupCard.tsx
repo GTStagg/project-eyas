@@ -70,6 +70,8 @@ export type SetupCardConfig<D extends SetupDiagnostic> = {
   policyBadges?: (policy: NonNullable<D["policies"]>[number]) => ReactNode;
   /** The card-specific status panel under the policy list. */
   statusPanel: (data: D) => ReactNode;
+  /** What each suggested step does, in the reader's words. */
+  actionText: Record<string, { title: string; text: string }>;
   readyText: string;
 };
 
@@ -150,7 +152,7 @@ export default function HostGroupSetupCard<D extends SetupDiagnostic>({
             <button
               type="button"
               onClick={load}
-              className="mt-3 inline-flex items-center gap-1.5 rounded border border-red-800/60 bg-red-950/40 px-3 py-1 text-xs hover:border-red-700"
+              className="mt-3 inline-flex items-center gap-1.5 rounded border border-red-800/60 bg-red-950/40 px-3 py-1 text-xs hover:border-neutral-600"
             >
               <RefreshCw className="h-3 w-3" strokeWidth={2} />
               Retry
@@ -229,8 +231,8 @@ function Body<D extends SetupDiagnostic>({
 
       {action && (
         <div className="rounded-md border border-amber-700/60 bg-amber-950/30 px-3.5 py-3">
-          <div className="text-sm font-semibold text-amber-100">{action.label}</div>
-          <p className="mt-1 text-sm text-amber-100/85">{action.description}</p>
+          <div className="text-sm font-semibold text-amber-100">{config.actionText[action.tool]?.title ?? action.label}</div>
+          <p className="mt-1 text-sm text-amber-100/85">{config.actionText[action.tool]?.text ?? action.description}</p>
           <button
             type="button"
             onClick={onAction}
@@ -411,7 +413,7 @@ function ApplyGroupId({
           type="button"
           onClick={clear}
           disabled={status === "saving" || status === "clearing"}
-          className="inline-flex items-center justify-center gap-1.5 rounded border border-neutral-800 bg-neutral-950 px-3 py-1.5 text-xs text-neutral-400 hover:border-oxblood-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 rounded border border-neutral-800 bg-neutral-950 px-3 py-1.5 text-xs text-neutral-400 hover:border-neutral-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           title="Clear the saved group id on the active environment"
         >
           {status === "clearing" ? (

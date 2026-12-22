@@ -59,7 +59,7 @@ export default function DataProtectionPage() {
   const scopePending = data?.ok && data?.scope_pending;
 
   return (
-    <AppShell title="Data Protection">
+    <AppShell title="Data protection">
       <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mx-auto max-w-5xl space-y-6">
           <PageHero eyebrow="Data protection" title="Whether your data-loss policies block, watch or do nothing." />
@@ -92,18 +92,16 @@ export default function DataProtectionPage() {
               <section className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <h2 className="text-lg font-semibold text-white">Provision coverage</h2>
+                    <h2 className="text-lg font-semibold text-white">Watch for new sensitive data</h2>
                     <p className="mt-1 text-sm text-neutral-400">
-                      Describe sensitive data to watch for in plain language. The agent drafts and
-                      validates the match patterns, then stands up a monitor-first content pattern,
-                      classification, and policy — each change approved by you before it lands.
+                      Describe the data in your own words. The agent drafts the patterns and a watch-only policy, and you approve each change.
                     </p>
                   </div>
                   <button
                     onClick={() => router.push(buildPrimerHref(PROVISION_PRIMER))}
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-transparent px-4 py-2 text-xs font-medium text-white hover:border-neutral-600 hover:bg-neutral-900"
                   >
-                    <ShieldPlus className="h-3.5 w-3.5" /> Provision coverage
+                    <ShieldPlus className="h-3.5 w-3.5" /> Set up in chat
                   </button>
                 </div>
               </section>

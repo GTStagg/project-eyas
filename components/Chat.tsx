@@ -779,7 +779,7 @@ function AidrBlockBubble({ block }: { block: AidrBlock }) {
   const phaseLabel =
     block.phase === "input" ? "Prompt blocked" : "Response blocked";
   return (
-    <div className="rounded-lg border border-oxblood-400/40 bg-oxblood-950/30 px-5 py-4">
+    <div className="rounded-lg border border-red-800/40 bg-red-950/30 px-5 py-4">
       <div className="flex items-start gap-3">
         <ShieldAlert
           className="mt-0.5 h-5 w-5 shrink-0 text-red-300"
@@ -807,7 +807,7 @@ function AidrBlockBubble({ block }: { block: AidrBlock }) {
               {block.detectors.map((d) => (
                 <span
                   key={d}
-                  className="rounded border border-oxblood-400/30 bg-oxblood-950/40 px-2 py-0.5 text-xs text-red-300"
+                  className="rounded border border-red-800/30 bg-red-950/40 px-2 py-0.5 text-xs text-red-300"
                 >
                   {d.replace(/_/g, " ")}
                 </span>

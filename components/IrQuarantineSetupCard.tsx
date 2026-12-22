@@ -83,6 +83,13 @@ const config: SetupCardConfig<Diagnostic> = {
         : "Missing. Falcon will block cleanup scripts until it's added. You'll approve it separately."}
     </StatusPanel>
   ),
+  actionText: {
+    extras_create_quarantine_host_group: { title: "Create the quarantine group", text: "Makes an empty group in Falcon, then sets up its policies." },
+    extras_provision_quarantine_policy: {
+      title: "Set up the quarantine policies",
+      text: "Gives the group its own policy for Windows, macOS and Linux at the strictest settings, and adds the cleanup exclusion if it's missing.",
+    },
+  },
   readyText: "Everything is in place.",
 };
 

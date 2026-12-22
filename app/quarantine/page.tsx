@@ -17,6 +17,8 @@ type QRecord = {
   dateUpdated?: string;
   paths: string[];
 };
+const isHeld = (r: QRecord) => (r.state ?? "").toLowerCase() === "quarantined";
+
 type Summary = {
   total: number;
   byState: { quarantined: number; released: number; other: number };
@@ -41,6 +43,7 @@ function shortHash(h?: string): string {
 
 export default function QuarantinePage() {
   const [loading, setLoading] = useState(true);
+  const [showAll, setShowAll] = useState(false);
   const [data, setData] = useState<GetResponse | null>(null);
 
   const load = useCallback(async () => {
@@ -76,8 +79,11 @@ export default function QuarantinePage() {
   const summary = data?.summary;
   const scopePending = data?.ok && data?.scope_pending;
 
+  const held = summary?.records.filter(isHeld) ?? [];
+  const rows = showAll ? (summary?.records ?? []) : held;
+
   return (
-    <AppShell title="Quarantine">
+    <AppShell title="Quarantined files">
       <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mx-auto max-w-5xl space-y-6">
           <PageHero eyebrow="Quarantined files" title="Files Falcon is holding, to release or delete." />
@@ -92,10 +98,10 @@ export default function QuarantinePage() {
             <>
               {/* Deterministic summary */}
               <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <StatTile label="Held now" value={summary.byState.quarantined} />
-                <StatTile label="Released" value={summary.byState.released} />
-                <StatTile label="Hosts" value={summary.hostCount} />
-                <StatTile label="Different files" value={summary.hashCount} />
+                <StatTile label="Held now" value={held.length.toLocaleString()} />
+                <StatTile label="On hosts" value={new Set(held.map((r) => r.hostname)).size.toLocaleString()} />
+                <StatTile label="Released" value={summary.byState.released.toLocaleString()} />
+                <StatTile label="Purged or failed" value={summary.byState.other.toLocaleString()} />
               </section>
 
               {summary.total === 0 ? (
@@ -104,8 +110,13 @@ export default function QuarantinePage() {
                 <>
                   {/* Record table with gated-write hand-off */}
                   <section className="overflow-hidden rounded-xl border border-neutral-800">
-                    <div className="border-b border-neutral-800 px-4 py-3 text-[15px] font-semibold text-neutral-50">
-                      Quarantined files
+                    <div className="flex items-center justify-between gap-3 border-b border-neutral-800 px-4 py-3">
+                      <h2 className="text-[15px] font-semibold text-neutral-50">{showAll ? "All records" : "Held now"}</h2>
+                      {summary.records.length > held.length && (
+                        <button type="button" onClick={() => setShowAll((s) => !s)} className="text-sm text-neutral-400 hover:text-neutral-100">
+                          {showAll ? "Show only held files" : `Show ${(summary.records.length - held.length).toLocaleString()} older records`}
+                        </button>
+                      )}
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm">
@@ -119,7 +130,7 @@ export default function QuarantinePage() {
                           </tr>
                         </thead>
                         <tbody>
-                          {summary.records.slice(0, 100).map((r, i) => (
+                          {rows.slice(0, 100).map((r, i) => (
                             <tr key={r.id ?? i} className="border-b border-neutral-800 last:border-0">
                               <td className="px-4 py-2 text-neutral-200">{r.hostname ?? "—"}</td>
                               <td className="px-4 py-2 font-mono text-xs text-neutral-400" title={r.sha256}>
@@ -132,7 +143,8 @@ export default function QuarantinePage() {
                                 {r.dateUpdated ? r.dateUpdated.slice(0, 10) : "—"}
                               </td>
                               <td className="px-4 py-2">
-                                <div className="flex justify-end gap-1">
+                                {isHeld(r) && (
+                                <div className="flex justify-end gap-1.5">
                                   <a
                                     href={releaseHref(r)}
                                     title="Opens in chat. Nothing changes until you approve it." className={smallButton}
@@ -146,15 +158,16 @@ export default function QuarantinePage() {
                                     Delete
                                   </a>
                                 </div>
+                                )}
                               </td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
-                    {summary.records.length > 100 && (
+                    {rows.length > 100 && (
                       <div className="border-t border-neutral-800 px-4 py-2 text-xs text-neutral-500">
-                        Showing 100 of {summary.records.length}.
+                        Showing 100 of {rows.length.toLocaleString()}.
                       </div>
                     )}
                   </section>

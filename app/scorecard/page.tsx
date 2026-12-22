@@ -2,52 +2,14 @@ import { EmptyRow, Section, StatTile } from "@/components/ui";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import PageHero from "@/components/PageHero";
-import { getActiveEnvironment, getActiveEnvironmentId } from "@/lib/config/environments";
+import { getActiveEnvironmentId } from "@/lib/config/environments";
+import { humanizeSurface } from "@/lib/cost/labels";
 import { computeScorecard } from "@/lib/scorecard/compute";
 import type { ActivityMetrics, OperationsMetrics, PostureDigest, PostureHeadline } from "@/lib/scorecard/types";
 
 export const dynamic = "force-dynamic";
 
 const WINDOW_DAYS = 30;
-
-// Plain-language names for the raw agent-activity surfaces. The investigate:*
-// sub-surfaces all roll up to "Host investigation" at render so the list reads
-// in operator terms, not internal slugs.
-const SURFACE_LABEL: Record<string, string> = {
-  chat: "Chat",
-  briefing: "Daily briefing",
-  investigate: "Host investigation",
-  "investigate:fingerprint": "Host investigation",
-  "investigate:threats": "Host investigation",
-  "investigate:posture": "Host investigation",
-  ngsiem: "Threat hunting",
-  "ngsiem-playbook": "Threat hunting",
-  "triage-vulns": "Vulnerability triage",
-  "triage-detections": "Detection triage",
-  "queue-brief": "Queue review",
-  lookup: "Artifact lookup",
-  intel: "Adversary intel",
-  "patch-plan": "Patch planning",
-  "adversary-exposure": "Adversary exposure",
-  recon: "Exposure recon",
-  "host-groups": "Host groups",
-  malquery: "Malware search",
-  workflows: "Workflow review",
-  identity: "Identity posture",
-  "threat-graph": "Threat graph",
-  quarantine: "Quarantine review",
-  correlation: "Correlation rules",
-  "data-protection": "Data protection",
-  discover: "Asset discovery",
-  "incident-report": "Incident report",
-};
-
-function humanizeSurface(slug: string): string {
-  const known = SURFACE_LABEL[slug];
-  if (known) return known;
-  const base = slug.split(":")[0].replace(/[-_]/g, " ");
-  return base.charAt(0).toUpperCase() + base.slice(1);
-}
 
 function fmtInt(n: number): string {
   return n.toLocaleString("en-US");

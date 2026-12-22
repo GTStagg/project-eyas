@@ -121,6 +121,14 @@ const config: SetupCardConfig<Diagnostic> = {
         : "Missing. AI tools won't be blocked on banned hosts until they're added. You'll approve each one."}
     </StatusPanel>
   ),
+  actionText: {
+    extras_create_shadow_ai_banned_host_group: { title: "Create the banned group", text: "Makes an empty group in Falcon, then sets up its policies." },
+    extras_provision_shadow_ai_banned_policy: {
+      title: "Set up the banned group's policies",
+      text: "Gives the group its own policy for Windows, macOS and Linux, then adds the blocking rules.",
+    },
+    extras_shadow_ai_adopt_prevention: { title: "Add the missing rules", text: "Adds only the blocking rules that aren't there yet." },
+  },
   readyText: "Everything is in place. Add a host to the banned group from Hosts to block AI tools on it.",
 };
 

@@ -26,7 +26,7 @@ type Summary = {
 };
 
 function scoreTone(score: number): string {
-  if (score >= 90) return "border-oxblood-800 bg-oxblood-900/50 text-red-200";
+  if (score >= 90) return "border-red-800 bg-red-900/50 text-red-200";
   if (score >= 70) return "border-orange-800 bg-orange-900/50 text-orange-200";
   if (score >= 40) return "border-amber-800 bg-amber-900/40 text-amber-100";
   return "border-sky-800 bg-sky-900/40 text-sky-200";

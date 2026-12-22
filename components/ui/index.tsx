@@ -49,8 +49,8 @@ export function Section({
 }) {
   return (
     <section id={id} className="scroll-mt-20">
-      <div className="mb-2.5 flex items-end justify-between gap-3">
-        <div className="min-w-0">
+      <div className="mb-2.5 flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-60">
           <h2 className="text-lg font-semibold tracking-tight text-neutral-50">
             {title}
             {count !== undefined && <span className="ml-2 text-base font-normal text-neutral-500">{count.toLocaleString()}</span>}

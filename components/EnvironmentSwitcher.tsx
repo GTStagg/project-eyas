@@ -213,7 +213,7 @@ export default function EnvironmentSwitcher() {
             )}
           </div>
           {error ? (
-            <div className="border-t border-neutral-800 bg-oxblood-950/40 px-3 py-2 text-[12px] text-red-300">
+            <div className="border-t border-neutral-800 bg-red-950/40 px-3 py-2 text-[12px] text-red-300">
               {error}
             </div>
           ) : null}

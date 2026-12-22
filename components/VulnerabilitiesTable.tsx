@@ -1,5 +1,6 @@
 "use client";
 
+import { isBeingExploited, isRealFix } from "@/lib/vulnerabilities/signals";
 import { EmptyRow, SeverityBadge, smallButton } from "./ui";
 import HostReportLink from "./HostReportLink";
 import { useMemo, useRef, useState } from "react";
@@ -165,23 +166,6 @@ function daysSince(iso?: string): number | undefined {
   return Math.floor((Date.now() - t) / 86_400_000);
 }
 
-// "Actively exploited" per CrowdStrike — combines all in-record signals so
-// an operator clicking the Exploited filter (or the hero tile) sees the full
-// CrowdStrike-recognized set, not just the ExPRT slice. Components:
-//   - ExPRT rating High/Critical (CrowdStrike's analyst-curated rating);
-//   - exploit_status >= 60 (Easily accessible code; 90+ = actively used);
-//   - CISA KEV flag (US-CERT confirmed in-the-wild exploitation).
-// CISA KEV is included because the catalog occasionally adds CVEs ahead of
-// ExPRT graduating them — leaving them out under-reads the actively-exploited
-// surface this tool is supposed to highlight.
-function isExploited(v: Vulnerability): boolean {
-  const exprt = (pickExprt(v) ?? "").toUpperCase();
-  if (exprt === "HIGH" || exprt === "CRITICAL") return true;
-  const status = v.cve?.exploit_status ?? 0;
-  if (status >= 60) return true;
-  return isCisaKev(v);
-}
-
 function osLabel(v: Vulnerability): string {
   const platform = v.platform ?? v.host_info?.platform;
   const os = v.os_version ?? v.host_info?.os_version;
@@ -227,9 +211,9 @@ function groupByPatch(items: Vulnerability[]): PatchGroup[] {
   const groups = new Map<string, PatchGroup>();
   for (const v of items) {
     const rec = pickRecommendedRemediation(v);
-    const hasFix = !!rec;
-    const key = hasFix ? remediationKey(rec) : "__no_fix";
-    const label = hasFix ? remediationLabel(rec) : "No fix available";
+    const hasFix = isRealFix(rec);
+    const key = rec && hasFix ? remediationKey(rec) : "__no_fix";
+    const label = rec && hasFix ? remediationLabel(rec) : "No fix available";
     let g = groups.get(key);
     if (!g) {
       g = {
@@ -260,7 +244,7 @@ function groupByPatch(items: Vulnerability[]): PatchGroup[] {
     if ((SEV_RANK[sev] ?? 0) > (SEV_RANK[g.maxSev] ?? 0)) g.maxSev = sev;
     const exprt = (pickExprt(v) ?? "").toUpperCase();
     if ((EXPRT_RANK[exprt] ?? -1) > (EXPRT_RANK[g.maxExprt] ?? -1)) g.maxExprt = exprt;
-    if (exprt === "HIGH" || exprt === "CRITICAL") g.exploitedCount += 1;
+    if (isBeingExploited(v)) g.exploitedCount += 1;
   }
   return Array.from(groups.values()).sort((a, b) => {
     // No-fix bucket last; then ExPRT (the risk-adjusted signal that drives
@@ -307,7 +291,7 @@ function groupByHost(items: Vulnerability[]): HostGroup[] {
     if (cve && cve !== "—") g.cves.add(cve);
     const sev = pickSeverity(v);
     if ((SEV_RANK[sev] ?? 0) > (SEV_RANK[g.maxSev] ?? 0)) g.maxSev = sev;
-    if (isExploited(v)) g.exploitedCount += 1;
+    if (isBeingExploited(v)) g.exploitedCount += 1;
     const age = daysSince(v.created_timestamp) ?? 0;
     if (age > g.oldestDays) g.oldestDays = age;
   }
@@ -318,7 +302,7 @@ function groupByHost(items: Vulnerability[]): HostGroup[] {
       const cve = pickCveId(v);
       if (!cve || cve === "—") continue;
       const rec = pickRecommendedRemediation(v);
-      if (!rec) continue;
+      if (!rec || !isRealFix(rec)) continue;
       const k = remediationKey(rec);
       let entry = counts.get(k);
       if (!entry) {
@@ -372,8 +356,8 @@ function applyFilters(items: Vulnerability[], f: ActiveFilters): Vulnerability[]
       const exprt = (pickExprt(v) ?? "").toUpperCase();
       if (exprt !== "CRITICAL" && exprt !== "HIGH") return false;
     }
-    if (f.exploited && !isExploited(v)) return false;
-    if (f.hasFix && pickRemediationEntities(v).length === 0) return false;
+    if (f.exploited && !isBeingExploited(v)) return false;
+    if (f.hasFix && !isRealFix(pickRecommendedRemediation(v))) return false;
     if (f.kev && !isCisaKev(v)) return false;
     if (f.stale) {
       const age = daysSince(v.created_timestamp);
@@ -584,11 +568,11 @@ function HostRow({ g }: { g: HostGroup }) {
         <td className="px-2 py-2.5 text-neutral-500">
           <ChevronRight className={`h-4 w-4 transition-transform ${open ? "rotate-90" : ""}`} strokeWidth={2} />
         </td>
-        <td className="px-4 py-2.5 font-mono text-sm text-neutral-100">
+        <td className="px-4 py-2.5 text-sm text-neutral-100">
           {g.hostname}
         </td>
         <td className="px-4 py-2.5 text-sm text-neutral-300">{g.os}</td>
-        <td className="px-4 py-2.5 font-mono text-sm tabular-nums text-neutral-300">{g.cves.size}</td>
+        <td className="px-4 py-2.5 text-sm tabular-nums text-neutral-300">{g.cves.size}</td>
         <td className="px-4 py-2.5">
           <SeverityBadge name={titleCase(g.maxSev)} />
         </td>
@@ -601,7 +585,7 @@ function HostRow({ g }: { g: HostGroup }) {
             <span className="text-xs text-neutral-600">—</span>
           )}
         </td>
-        <td className="px-4 py-2.5 font-mono text-sm text-neutral-200">
+        <td className="px-4 py-2.5 text-sm text-neutral-200">
           {g.topPatch ? (
             <span>
               {g.topPatch.id}
@@ -611,7 +595,7 @@ function HostRow({ g }: { g: HostGroup }) {
             <span className="text-xs text-neutral-600">no fix</span>
           )}
         </td>
-        <td className={`px-4 py-2.5 font-mono text-sm tabular-nums ${ageTone}`}>
+        <td className={`px-4 py-2.5 text-sm tabular-nums ${ageTone}`}>
           {g.oldestDays}d
         </td>
       </tr>
@@ -895,7 +879,7 @@ function PatchRow({ g }: { g: PatchGroup }) {
             strokeWidth={2}
           />
         </td>
-        <td className="px-4 py-2.5 font-mono text-sm text-neutral-100">
+        <td className="px-4 py-2.5 text-sm text-neutral-100">
           {g.hasFix ? (
             g.label
           ) : (
@@ -910,7 +894,7 @@ function PatchRow({ g }: { g: PatchGroup }) {
             </span>
           )}
         </td>
-        <td className="px-4 py-2.5 font-mono text-sm tabular-nums text-neutral-300">
+        <td className="px-4 py-2.5 text-sm tabular-nums text-neutral-300">
           {g.hosts.size}
           {g.unmanagedHosts.size > 0 && (
             <span
@@ -921,7 +905,7 @@ function PatchRow({ g }: { g: PatchGroup }) {
             </span>
           )}
         </td>
-        <td className="px-4 py-2.5 font-mono text-sm tabular-nums text-neutral-300">{g.cves.size}</td>
+        <td className="px-4 py-2.5 text-sm tabular-nums text-neutral-300">{g.cves.size}</td>
         <td className="px-4 py-2.5">
           <SeverityBadge name={titleCase(g.maxSev)} />
         </td>
@@ -1146,7 +1130,7 @@ function Row({ v }: { v: Vulnerability }) {
           }
         }}
       >
-        <td className="px-4 py-2.5 font-mono text-sm text-neutral-100">
+        <td className="px-4 py-2.5 text-sm text-neutral-100">
           <div className="flex items-center gap-1.5">
             <span>{pickCveId(v)}</span>
             <CveIntentChips v={v} />
@@ -1162,7 +1146,7 @@ function Row({ v }: { v: Vulnerability }) {
         <td className="px-4 py-2.5">
           <SeverityBadge name={titleCase(sev)} />
         </td>
-        <td className="px-4 py-2.5 font-mono text-sm tabular-nums text-neutral-300">
+        <td className="px-4 py-2.5 text-sm tabular-nums text-neutral-300">
           {cvss != null ? cvss.toFixed(1) : "—"}
         </td>
         <td className="px-4 py-2.5 text-neutral-200">
@@ -1185,7 +1169,7 @@ function Row({ v }: { v: Vulnerability }) {
           })()}
         </td>
         <td className="px-4 py-2.5 text-sm text-neutral-300">{pickProduct(v)}</td>
-        <td className="whitespace-nowrap px-4 py-2.5 font-mono text-sm tabular-nums text-neutral-500">
+        <td className="whitespace-nowrap px-4 py-2.5 text-sm tabular-nums text-neutral-500">
           {formatTime(v.created_timestamp)}
           {(() => {
             const age = daysSince(v.created_timestamp);

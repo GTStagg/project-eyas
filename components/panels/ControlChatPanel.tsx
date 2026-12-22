@@ -362,7 +362,7 @@ function ToolLine({
           <button
             type="button"
             onClick={() => onApprove(tool.id, "deny")}
-            className="rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1 text-xs font-medium text-neutral-300 transition hover:border-oxblood-700 hover:text-white"
+            className="rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1 text-xs font-medium text-neutral-300 transition hover:border-neutral-600 hover:text-white"
           >
             Deny
           </button>

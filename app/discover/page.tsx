@@ -103,7 +103,7 @@ export default function DiscoverPage() {
     summary.applications.total === 0;
 
   return (
-    <AppShell title="Discover">
+    <AppShell title="Assets">
       <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mx-auto max-w-5xl space-y-6">
           <PageHero eyebrow="Assets" title="Devices, apps and accounts, starting with what isn't covered." />
