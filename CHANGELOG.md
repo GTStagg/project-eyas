@@ -55,6 +55,13 @@
   a permission error, a network fault) was reported as "No host group named
   ... was found". Only a genuine miss says that now; other failures show their
   own message.
+- **The Cases page loads again on tenants with large cases.** Falcon can take over a
+  minute to return a long list of cases when some carry hundreds of alerts, so the page
+  waited and then failed. It now shows the newest cases that arrive within about 8
+  seconds and says when it stopped early. If none arrive, it says Falcon is too slow.
+- **Case counts cover the whole tenant.** The Cases tiles and the posture history used to
+  count only the newest 200 cases. Posture history will show a jump on tenants with more.
+- **Assigned cases show their assignee.** The Cases page listed every case as unassigned.
 
 ### Security
 - **Browser hardening.** Responses now refuse to be framed (a framing page could
