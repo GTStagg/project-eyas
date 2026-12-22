@@ -1,0 +1,109 @@
+import type { QueueRow } from "@/lib/queue/rank";
+import type { Subject, SubjectDetection } from "./types";
+
+// Group ranked open detections into the things an operator actually decides
+// about: one host, or one identity. Pure (scripts/test-investigations.mjs).
+
+export const MAX_DETECTIONS_PER_SUBJECT = 25;
+const AID = /^[0-9a-f]{32}$/i;
+
+const clean = (v: unknown, max = 2000): string | undefined => {
+  if (typeof v !== "string") return undefined;
+  const t = v.trim();
+  return t ? t.slice(0, max) : undefined;
+};
+
+function toDetection(row: QueueRow, id: string): Omit<SubjectDetection, "label"> {
+  return {
+    id,
+    name: clean(row.display_name, 200) ?? clean(row.name, 200) ?? "Detection",
+    severity: row.severity ?? 0,
+    severityName: clean(row.severity_name, 40) ?? "Unknown",
+    status: clean(row.status, 40) ?? "new",
+    tactic: clean(row.tactic, 100),
+    technique: clean(row.technique, 100),
+    techniqueId: clean(row.technique_id, 40),
+    cmdline: clean(row.cmdline),
+    filename: clean(row.filename, 260),
+    filepath: clean(row.filepath, 1000),
+    sha256: clean(row.sha256, 64),
+    user: clean(row.user_name, 200),
+    disposition: clean(row.pattern_disposition_description, 300),
+    createdAt: clean(row.created_timestamp, 40),
+  };
+}
+
+function identify(row: QueueRow, id: string): Pick<Subject, "key" | "kind" | "title" | "aid" | "hostname" | "user"> {
+  const aid = row.device?.device_id;
+  const hostname = clean(row.device?.hostname, 255);
+  if (row.source === "epp" && aid && AID.test(aid)) {
+    return { key: `host:${aid.toLowerCase()}`, kind: "host", title: hostname ?? "Unnamed host", aid: aid.toLowerCase(), hostname };
+  }
+  const user = clean(row.idp_user_name, 200) ?? clean(row.user_name, 200);
+  if (row.source === "idp" && user) {
+    return { key: `identity:${user.toLowerCase()}`, kind: "identity", title: user, user };
+  }
+  return {
+    key: `detection:${id}`,
+    kind: "detection",
+    title: hostname ?? user ?? clean(row.display_name, 200) ?? "Detection",
+    hostname,
+    user,
+  };
+}
+
+/** Rows must already be ranked, highest score first. */
+export function groupSubjects(rows: QueueRow[]): Subject[] {
+  const byKey = new Map<string, Subject>();
+  const seen = new Set<string>();
+  for (const row of rows) {
+    // Only a composite id can be updated later, so a row without one is
+    // useless here. /queue still lists it.
+    const id = clean(row.composite_id, 500);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const who = identify(row, id);
+    let s = byKey.get(who.key);
+    if (!s) {
+      s = {
+        ...who,
+        platform: clean(row.device?.platform_name, 60),
+        contained: row.contained,
+        score: row.score,
+        severity: 0,
+        severityName: "Unknown",
+        reasons: row.reasons,
+        detections: [],
+        omitted: 0,
+      };
+      byKey.set(who.key, s);
+    }
+    const d = toDetection(row, id);
+    if (d.severity > s.severity || s.severityName === "Unknown") {
+      s.severity = d.severity;
+      s.severityName = d.severityName;
+    }
+    if (d.createdAt && (!s.newestAt || d.createdAt > s.newestAt)) s.newestAt = d.createdAt;
+    if (s.detections.length >= MAX_DETECTIONS_PER_SUBJECT) {
+      s.omitted += 1;
+      continue;
+    }
+    s.detections.push({ label: `D${s.detections.length + 1}`, ...d });
+  }
+  return [...byKey.values()].sort((a, b) => b.score - a.score);
+}
+
+const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+
+/** What makes two investigations comparable. An exact command line is a strong
+ *  match. A file hash alone isn't (every PowerShell attack shares one), so it
+ *  only counts together with the technique. */
+export function fingerprints(subject: Subject): string[] {
+  const out = new Set<string>();
+  for (const d of subject.detections) {
+    if (d.cmdline && d.cmdline.length >= 12) out.add(`cmd:${norm(d.cmdline)}`);
+    const technique = d.techniqueId ?? d.technique;
+    if (d.sha256 && technique) out.add(`file:${d.sha256.toLowerCase()}|${norm(technique)}`);
+  }
+  return [...out].slice(0, 50);
+}

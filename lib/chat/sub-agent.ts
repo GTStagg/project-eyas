@@ -61,6 +61,13 @@ export type SubAgentOptions = {
    *  the parent's signal aborts; subagents check it at iteration boundaries
    *  and exit cleanly. */
   signal?: AbortSignal;
+  /** Fires after each tool call. A returned string is put in front of the
+   *  result the agent sees, outside the untrusted-data fence (investigations
+   *  use it to number their evidence). */
+  onToolCall?: (call: SubAgentToolCall) => string | void;
+  /** Added to the tool results of the second-to-last iteration, so the agent
+   *  spends its last one answering instead of gathering. */
+  finalNudge?: string;
 };
 
 export type SubAgentToolCall = {
@@ -106,6 +113,8 @@ export async function runSubAgent(opts: SubAgentOptions): Promise<SubAgentResult
     maxTokensPerTurn = DEFAULT_MAX_TOKENS,
     surface,
     signal,
+    onToolCall,
+    finalNudge,
   } = opts;
 
   const isCancelled = () => signal?.aborted === true;
@@ -232,38 +241,47 @@ export async function runSubAgent(opts: SubAgentOptions): Promise<SubAgentResult
         // tool_bridge_content_is_string). The prior `Array.isArray` check was
         // always false here, so every trace rendered an empty result body.
         const text = result.content;
-        toolCalls.push({
+        const call: SubAgentToolCall = {
           name: tu.name,
           input,
           output: text,
           is_error: Boolean(result.isError),
           duration_ms: Date.now() - tStart,
-        });
+        };
+        toolCalls.push(call);
+        const label = onToolCall?.(call);
+        const fenced = maybeFenceToolResult(tu.name, result.content);
         toolResults.push({
           type: "tool_result",
           tool_use_id: tu.id,
-          content: maybeFenceToolResult(tu.name, result.content),
+          content: label ? `${label}\n${fenced}` : fenced,
           is_error: result.isError,
         });
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
-        toolCalls.push({
+        const call: SubAgentToolCall = {
           name: tu.name,
           input,
           output: message,
           is_error: true,
           duration_ms: Date.now() - tStart,
-        });
+        };
+        toolCalls.push(call);
+        const label = onToolCall?.(call);
         toolResults.push({
           type: "tool_result",
           tool_use_id: tu.id,
-          content: message,
+          content: label ? `${label}\n${message}` : message,
           is_error: true,
         });
       }
     }
 
-    conversation.push({ role: "user", content: toolResults });
+    const nudge = finalNudge && iter === maxIterations - 2;
+    conversation.push({
+      role: "user",
+      content: nudge ? [...toolResults, { type: "text" as const, text: finalNudge }] : toolResults,
+    });
   }
 
   const result: SubAgentResult = {

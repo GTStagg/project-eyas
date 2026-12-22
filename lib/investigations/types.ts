@@ -1,0 +1,201 @@
+// Shared shapes for investigations. Types only, so client components can import
+// them without pulling in server code.
+
+export type Verdict = "true_positive" | "false_positive" | "inconclusive";
+export type Confidence = "high" | "medium" | "low";
+
+export type SubjectDetection = {
+  /** Short label the agent uses instead of the id: D1, D2, … */
+  label: string;
+  /** Falcon composite id. Never supplied by the agent. */
+  id: string;
+  name: string;
+  severity: number;
+  severityName: string;
+  status: string;
+  tactic?: string;
+  technique?: string;
+  techniqueId?: string;
+  cmdline?: string;
+  filename?: string;
+  filepath?: string;
+  sha256?: string;
+  user?: string;
+  disposition?: string;
+  createdAt?: string;
+};
+
+export type Subject = {
+  /** Stable key for the entity: host:<aid>, identity:<user> or detection:<id>. */
+  key: string;
+  kind: "host" | "identity" | "detection";
+  title: string;
+  aid?: string;
+  hostname?: string;
+  user?: string;
+  platform?: string;
+  contained: boolean;
+  score: number;
+  severity: number;
+  severityName: string;
+  reasons: string[];
+  newestAt?: string;
+  detections: SubjectDetection[];
+  /** Open detections beyond the per-subject cap. The agent doesn't see these
+   *  and no plan can touch them. */
+  omitted: number;
+};
+
+export type HostFacts = {
+  status?: string;
+  role?: string;
+  lastSeen?: string;
+  os?: string;
+};
+
+export type Citation = {
+  ref: string;
+  quote: string;
+  /** checked: the quote is in the stored result. cited: the result exists but
+   *  the quote isn't in it. missing: no such result, or it was an error. */
+  status: "checked" | "cited" | "missing";
+};
+
+export type Finding = {
+  claim: string;
+  weight: "supports" | "contradicts" | "context";
+  citations: Citation[];
+  /** Best status across the citations. */
+  status: "checked" | "cited" | "unsupported";
+};
+
+export type ActionKind = "contain_host" | "resolve_detections";
+
+export type Report = {
+  headline: string;
+  summary: string;
+  verdict: Verdict;
+  confidence: Confidence;
+  findings: Finding[];
+  wouldChange: string[];
+  /** Labels of the detections this verdict covers. */
+  covers: string[];
+  actions: Array<{ kind: ActionKind; why: string }>;
+  /** What the agent proposed, when the evidence check lowered it. */
+  downgradedFrom?: Verdict;
+  downgradeReason?: string;
+  /** The agent's own headline, kept apart once its verdict was lowered. */
+  claimedHeadline?: string;
+};
+
+export type EvidenceItem = {
+  ref: string;
+  tool: string;
+  input: unknown;
+  output: string;
+  isError: boolean;
+  durationMs: number;
+  at: number;
+};
+
+export type PlanStep = {
+  id: string;
+  kind: ActionKind;
+  tool: "falcon_contain_hosts" | "falcon_update_detections";
+  args: Record<string, unknown>;
+  title: string;
+  target: string;
+  why: string;
+  impact: string;
+  undo: string;
+  check: string;
+  warning?: string;
+};
+
+export type StepResult = {
+  stepId: string;
+  /** confirmed: re-read from Falcon after the write. sent: accepted, not yet
+   *  visible. unknown: the call failed in a way that may still have landed. */
+  status: "confirmed" | "sent" | "already_done" | "failed" | "unknown" | "not_run";
+  detail: string;
+  at: number;
+};
+
+export type PlanStatus = "proposed" | "executing" | "done" | "failed" | "superseded" | "interrupted";
+
+export type PlanView = {
+  id: string;
+  hash: string;
+  status: PlanStatus;
+  steps: PlanStep[];
+  approvedStepIds: string[] | null;
+  results: StepResult[];
+  createdAt: number;
+  approvedAt: number | null;
+  expiresAt: number;
+};
+
+export type Precedent = {
+  /** What matched: the exact command line, or the same file with the same technique. */
+  basis: "command" | "file_technique";
+  total: number;
+  truePositive: number;
+  falsePositive: number;
+  inconclusive: number;
+  latestId: string;
+  latestTitle: string;
+};
+
+export type InvestigationStatus = "running" | "ready" | "failed" | "stopped";
+
+export type InvestigationSummary = {
+  id: string;
+  subjectKey: string;
+  kind: Subject["kind"];
+  title: string;
+  status: InvestigationStatus;
+  phase: string;
+  headline: string | null;
+  verdict: Verdict | null;
+  confidence: Confidence | null;
+  severity: number;
+  detectionCount: number;
+  decision: Verdict | null;
+  decidedAt: number | null;
+  planStatus: PlanStatus | null;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type InvestigationEvent = {
+  id: number;
+  at: number;
+  kind: string;
+  detail: Record<string, unknown>;
+};
+
+export type InvestigationDetail = InvestigationSummary & {
+  subject: Subject;
+  host: HostFacts | null;
+  report: Report | null;
+  error: string | null;
+  decisionNote: string | null;
+  evidence: EvidenceItem[];
+  plan: PlanView | null;
+  events: InvestigationEvent[];
+  precedents: Precedent[];
+};
+
+export type TrackRecord = {
+  decided: number;
+  agreed: number;
+  /** Proposed false positive, operator decided true positive. */
+  missedThreats: number;
+};
+
+export type InboxItem = {
+  subject: Subject;
+  investigation: InvestigationSummary | null;
+  /** Open detections that arrived after the latest investigation started. */
+  newSince: number;
+};

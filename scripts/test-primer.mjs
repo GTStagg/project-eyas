@@ -38,6 +38,18 @@ const { describePrimer } = await import(path.join(root, "components/primer.ts"))
 // title + kind we expect. Keep these instructions in sync with the senders.
 const CASES = [
   {
+    name: "continue investigation (host)",
+    instruction: "Continue the investigation of host `HOST7` (AID `deadbeef`). Verdict so far: true positive. Detections: cid:ind:1, cid:ind:2.",
+    kind: "triage",
+    titleIncludes: "HOST7",
+  },
+  {
+    name: "continue investigation (person)",
+    instruction: "Continue the investigation of `Kim`. Detections: cid:ind:1.",
+    kind: "triage",
+    titleIncludes: "Kim",
+  },
+  {
     name: "endpoint IR",
     instruction:
       "Run the agentic IR workflow on host `WIN-ACCT-01` (AID `abc123def456`). Load the playbook with extras_ir_workflow_playbook and proceed.",

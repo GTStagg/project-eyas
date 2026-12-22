@@ -1,0 +1,220 @@
+#!/usr/bin/env node
+// Tests for investigations: grouping, the evidence check, plan compilation and
+// execution (pure), and the store's single-use approval, tenant isolation and
+// append-only record (temp database). Run: npm run test:investigations
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+if (!process.env.INV_TEST_CHILD) {
+  const dir = mkdtempSync(join(tmpdir(), "investigations-"));
+  const res = spawnSync(process.execPath, [join(process.cwd(), "node_modules/tsx/dist/cli.mjs"), import.meta.filename], {
+    env: { ...process.env, INV_TEST_CHILD: "1", FALCON_DATA_DIR: dir, AUTH_SESSION_SECRET: "test-secret-test-secret-test-secret-0123456789" },
+    encoding: "utf8",
+  });
+  process.stdout.write(res.stdout ?? "");
+  if (res.stderr?.trim()) process.stderr.write(res.stderr);
+  rmSync(dir, { recursive: true, force: true });
+  const m = (res.stdout ?? "").match(/::result:: failed=(\d+)/);
+  process.exit(m && m[1] === "0" ? 0 : 1);
+}
+
+const Module = (await import("node:module")).default;
+const stub = join(process.cwd(), "node_modules/next/dist/compiled/server-only/empty.js");
+const orig = Module._resolveFilename;
+Module._resolveFilename = function (r, ...rest) {
+  return r === "server-only" ? stub : orig.call(this, r, ...rest);
+};
+const imp = (rel) => import(pathToFileURL(join(process.cwd(), rel)).href);
+
+let failed = 0;
+const check = (label, ok, detail) => {
+  console.log(`  ${ok ? "ok  " : "FAIL"} ${label}${ok || detail === undefined ? "" : ` (${JSON.stringify(detail)})`}`);
+  if (!ok) failed++;
+};
+
+const { groupSubjects, fingerprints, MAX_DETECTIONS_PER_SUBJECT } = await imp("lib/investigations/subjects.ts");
+const { parseReport, groundReport } = await imp("lib/investigations/report.ts");
+const { compilePlan, executePlan, planHash, PLAN_TTL_MS } = await imp("lib/investigations/plan.ts");
+const { INVESTIGATION_TOOLS } = await imp("lib/investigations/prompt.ts");
+const { REQUIRES_APPROVAL } = await imp("lib/mcp/write-tools.ts");
+
+const AID = "a".repeat(32);
+const row = (n, over = {}) => ({
+  composite_id: `cid:${n}`, source: "epp", severity: 70, severity_name: "High", status: "new",
+  display_name: "Suspicious script", technique_id: "T1059.001", sha256: "B".repeat(64),
+  cmdline: `powershell.exe -enc ${n}`, created_timestamp: `2026-12-20T10:00:0${n % 10}Z`,
+  device: { device_id: AID, hostname: "HOST-1", platform_name: "Windows" },
+  contained: false, score: 20, bucket: "top", reasons: ["recent"], age_hours: 1, ...over,
+});
+
+console.log("grouping");
+{
+  const s = groupSubjects([
+    row(1), row(2), row(2), row(3, { composite_id: undefined }),
+    row(4, { source: "idp", idp_user_name: "Kim", device: undefined, score: 5 }),
+  ]);
+  check("one subject per host and identity", s.length === 2 && s[0].kind === "host" && s[1].key === "identity:kim", s.map((x) => x.key));
+  check("duplicates and rows without an id are dropped", s[0].detections.length === 2);
+  check("detections get stable labels", s[0].detections.map((d) => d.label).join() === "D1,D2");
+  const big = groupSubjects(Array.from({ length: 30 }, (_, i) => row(i)))[0];
+  check("overflow is counted, not silently lost", big.detections.length === MAX_DETECTIONS_PER_SUBJECT && big.omitted === 5);
+  check("a bare hash is never a fingerprint", fingerprints(s[0]).every((f) => f.startsWith("cmd:") || f.includes("|")));
+}
+
+const subject = groupSubjects([row(1), row(2)])[0];
+const ev = (ref, output, isError = false) => ({ ref, tool: "t", input: {}, output, isError, durationMs: 1, at: 1 });
+const evidence = [
+  ev("E1", JSON.stringify({ cmdline: "powershell.exe -enc 1" })),
+  ev("E2", JSON.stringify({ parent: 'C:\\Program Files\\Deploy\\agent.exe "run"' })),
+  ev("E3", "permission denied for this tool", true),
+];
+const rep = (over = {}) => ({
+  headline: "h", summary: "s", verdict: "true_positive", confidence: "high", covers: ["D1", "D9"], would_change: ["x"],
+  findings: [{ claim: "c", weight: "supports", evidence: [{ ref: "E2", quote: 'C:\\Program Files\\Deploy\\agent.exe "run"' }] }],
+  actions: [{ kind: "contain_host", why: "w" }, { kind: "resolve_detections", why: "w" }, { kind: "delete_host", why: "w" }],
+  ...over,
+});
+const ground = (over) => groundReport(parseReport(`Here you go:\n\`\`\`json\n${JSON.stringify(rep(over))}\n\`\`\``, subject).report, evidence);
+const cite = (ref, quote) => ({ findings: [{ claim: "c", weight: "supports", evidence: [{ ref, quote }] }] });
+
+console.log("evidence check");
+{
+  const ok = ground();
+  check("a real quote is checked, across JSON escaping", ok.findings[0].status === "checked" && ok.verdict === "true_positive", ok.findings);
+  check("unknown labels and actions are dropped", ok.covers.join() === "D1" && ok.actions.length === 2);
+  const fake = ground(cite("E2", "C:\\evil\\made-up.exe"));
+  check("an invented quote is only cited, and the verdict drops", fake.findings[0].status === "cited" && fake.verdict === "inconclusive" && fake.downgradedFrom === "true_positive");
+  check("a downgraded report drops the agent's headline", fake.headline !== "h" && fake.claimedHeadline === "h");
+  check("a downgraded report recommends nothing", fake.actions.length === 0);
+  check("a made-up reference is unsupported", ground(cite("E9", "whatever text")).findings[0].status === "unsupported");
+  check("an error result can't support a finding", ground(cite("E3", "permission denied")).findings[0].status === "unsupported");
+  check("a trivially short quote doesn't count", ground(cite("E2", "C:")).findings[0].status === "cited");
+  const e1 = cite("E1", "powershell.exe -enc 1");
+  check("the detection alone can't dismiss itself", ground({ ...e1, verdict: "false_positive" }).verdict === "inconclusive");
+  check("the detection alone can support a threat", ground(e1).verdict === "true_positive");
+  check("a verdict must say what it covers", ground({ covers: ["D9"] }).verdict === "inconclusive");
+  check("text without JSON is rejected", parseReport("I think it's fine", subject).ok === false);
+  check("braces inside strings don't break parsing", parseReport(JSON.stringify(rep({ summary: 'a "}" b {' })), subject).ok === true);
+}
+
+console.log("plans");
+const plan = (over = {}) => compilePlan({
+  investigationId: "inv_1", subject, host: null, verdict: "true_positive", covers: ["D1"],
+  actions: [{ kind: "contain_host", why: "w" }, { kind: "resolve_detections", why: "w" }], ...over,
+});
+{
+  const tp = plan();
+  check("contains first, then records", tp.map((s) => s.id).join() === "contain,resolve");
+  check("targets come from the subject", tp[0].args.ids[0] === AID && tp[1].args.ids.join() === "cid:1");
+  check("a confirmed threat stays open", tp[1].args.status === "in_progress" && tp[1].args.add_tags[0] === "true_positive");
+  const fp = plan({ verdict: "false_positive" });
+  check("a false positive closes and never contains", fp.length === 1 && fp[0].args.status === "closed");
+  check("inconclusive changes nothing", plan({ verdict: "inconclusive" }).length === 0);
+  check("a contained host isn't contained again", plan({ host: { status: "contained" } }).length === 1);
+  check("a domain controller carries a warning", /domain controller/.test(plan({ host: { role: "Domain Controller" } })[0].warning));
+  check("every plan tool is approval-gated", tp.every((s) => REQUIRES_APPROVAL.has(s.tool)));
+  check("no investigation tool is a write", [...INVESTIGATION_TOOLS].every((t) => !REQUIRES_APPROVAL.has(t)));
+  const h = planHash("inv_1", "env", tp);
+  check("the hash covers arguments", h !== planHash("inv_1", "env", [{ ...tp[0], args: { ids: ["b".repeat(32)] } }, tp[1]]));
+  check("the hash covers the tenant", h !== planHash("inv_1", "other", tp));
+}
+
+console.log("execution");
+const deps = (over = {}) => {
+  const calls = [];
+  const det = { "cid:1": { status: "new", tags: [] } };
+  const host = { status: "normal" };
+  return {
+    calls,
+    det,
+    isRunnable: () => true,
+    call: async (tool, args) => {
+      calls.push(tool);
+      if (tool === "falcon_contain_hosts") { host.status = "containment_pending"; return { obj: { succeeded_ids: args.ids }, error: null }; }
+      for (const id of args.ids) det[id] = { status: args.status, tags: args.add_tags };
+      return { obj: null, error: null };
+    },
+    readHost: async () => host,
+    readDetections: async (ids) => ids.map((i) => det[i]).filter(Boolean),
+    assertTenant: () => {},
+    wait: async () => {},
+    ...over,
+  };
+};
+const status = (r) => r.map((x) => x.status).join();
+{
+  let d = deps();
+  check("runs in order and reads back", status(await executePlan(plan(), d)) === "sent,confirmed" && d.calls.length === 2, d.calls);
+  d = deps({ isRunnable: () => false });
+  check("a hidden tool never runs", status(await executePlan(plan(), d)) === "failed,not_run" && d.calls.length === 0);
+  d = deps({ assertTenant: () => { throw new Error("switched"); } });
+  check("a tenant switch stops it", status(await executePlan(plan(), d)) === "failed,not_run" && d.calls.length === 0);
+  d = deps({ call: async () => ({ obj: null, error: "timeout" }) });
+  check("a failed write is unknown and stops the plan", status(await executePlan(plan(), d)) === "unknown,not_run");
+  d = deps({ readHost: async () => null });
+  check("no write without reading state first", status(await executePlan(plan(), d)) === "failed,not_run" && d.calls.length === 0);
+  d = deps();
+  d.det["cid:1"] = { status: "closed", tags: ["false_positive"] };
+  check("someone else's decision isn't overwritten", status(await executePlan([plan()[1]], d)) === "failed" && d.calls.length === 0);
+  const forged = [{ ...plan()[1], tool: "falcon_delete_hosts" }];
+  d = deps();
+  check("a step can't carry another tool", status(await executePlan(forged, d)) === "failed" && d.calls.length === 0);
+}
+
+console.log("store");
+{
+  const { runMigrations } = await imp("lib/db/migrate.ts");
+  runMigrations();
+  const store = await imp("lib/investigations/store.ts");
+  const { rawDb } = await imp("lib/db/client.ts");
+  const make = (env = "envA") => {
+    const id = store.createInvestigation(env, subject);
+    store.addEvidence(id, evidence[1]);
+    store.finishWithReport(id, env, ground(), plan({ investigationId: id }));
+    return id;
+  };
+  const id = make();
+  const inv = store.getInvestigation("envA", id);
+  check("round-trips", inv.status === "ready" && inv.evidence.length === 1 && inv.plan.steps.length === 2);
+  check("another tenant can't see it", store.getInvestigation("envB", id) === null && store.latestBySubject("envB").length === 0);
+  check("a wrong hash can't be approved", store.claimPlan(id, inv.plan.id, "0".repeat(64), ["resolve"]) === null);
+  check("an unknown step can't be approved", store.claimPlan(id, inv.plan.id, inv.plan.hash, ["resolve", "other"]) === null);
+  const got = store.claimPlan(id, inv.plan.id, inv.plan.hash, ["resolve"]);
+  check("only approved steps are claimed", got?.length === 1 && got[0].id === "resolve");
+  check("a plan can't be approved twice", store.claimPlan(id, inv.plan.id, inv.plan.hash, ["resolve"]) === null);
+  store.markInterrupted(() => false);
+  check("a restart marks a running plan interrupted", store.getInvestigation("envA", id).plan.status === "interrupted");
+  let blocked = 0;
+  for (const q of ["UPDATE investigation_evidence SET output='x'", "DELETE FROM investigation_evidence", "UPDATE investigation_events SET kind='x'", "DELETE FROM investigation_events"]) {
+    try { rawDb().exec(q); } catch { blocked++; }
+  }
+  check("evidence and events are append-only", blocked === 4, blocked);
+
+  store.decide(id, "envA", "false_positive", "", null);
+  const id2 = make();
+  const p = store.getInvestigation("envA", id2).precedents;
+  check("operator decisions become precedent", p.length === 2 && p.every((x) => x.falsePositive === 1), p);
+  check("later decisions aren't shown as precedent", store.findPrecedents("envA", subject, id2, 1).length === 0);
+  check("precedent stays inside the tenant", store.findPrecedents("envB", subject).length === 0);
+  const t = store.trackRecord("envA");
+  check("disagreement is scored", t.decided === 1 && t.agreed === 0 && t.missedThreats === 0, t);
+
+  const old = store.getInvestigation("envA", id2).plan;
+  store.decide(id2, "envA", "false_positive", "", plan({ investigationId: id2, verdict: "false_positive" }));
+  check("changing the verdict retires the old plan", store.claimPlan(id2, old.id, old.hash, ["contain"]) === null);
+  const id3 = make();
+  const p2 = store.getInvestigation("envA", id2).plan;
+  check("a newer investigation retires the older plan", p2 === null);
+  rawDb().prepare("UPDATE investigation_plans SET created_at = ? WHERE investigation_id = ?").run(Date.now() - PLAN_TTL_MS - 1000, id3);
+  const p3 = store.getInvestigation("envA", id3).plan;
+  check("an expired plan can't be approved", store.claimPlan(id3, p3.id, p3.hash, ["resolve"]) === null);
+  const run = store.createInvestigation("envA", subject);
+  store.markInterrupted(() => false);
+  check("a restart fails a cut-off run", store.getInvestigation("envA", run).status === "failed");
+  check("a failed re-run doesn't hide the last result", store.latestBySubject("envA")[0].summary.id === id3);
+}
+console.log(`\n::result:: failed=${failed}`);
+process.exit(0);

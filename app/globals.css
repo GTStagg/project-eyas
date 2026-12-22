@@ -30,6 +30,13 @@
   --color-oxblood-900: #300a0a;
   --color-oxblood-950: #1f0606;
 
+  /* Surfaces: a slightly cool near-black, so panels separate by tone and red
+     is left for things that need attention. */
+  --color-neutral-700: #3a3e45;
+  --color-neutral-800: #24272c;
+  --color-neutral-900: #15171a;
+  --color-neutral-950: #0c0d0f;
+
   --font-sans: var(--font-inter-tight), "Inter Tight", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -40,7 +47,7 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   font-family: var(--font-sans);
-  background-color: #000000;
+  background-color: #0c0d0f;
   color: #f5f5f5;
   font-feature-settings: "ss01", "cv11", "calt";
   font-variant-numeric: tabular-nums;
@@ -172,20 +179,8 @@ body {
   letter-spacing: -0.005em;
 }
 
-/* Dot-grid texture — gives the dark theme depth and subtle "screen" feel
-   without going SOC-cliché. ~24px grid at 1.4% opacity. */
-body {
-  background-image:
-    radial-gradient(rgba(220, 38, 38, 0.04) 1px, transparent 1px),
-    radial-gradient(circle at 25% 0%, rgba(220, 38, 38, 0.06), transparent 50%);
-  background-size:
-    24px 24px,
-    100% 100%;
-  background-attachment: fixed;
-}
-
-/* Atmospheric backdrop — layered radial gradients sit BEHIND the dot grid
-   to give the page real depth without overwhelming. Two anchored hot spots
+/* Atmospheric backdrop — layered radial gradients give the signed-out pages
+   depth without overwhelming. Two anchored hot spots
    (top-left brand wash, bottom-right cool void) plus a subtle vignette. */
 .atmosphere {
   position: fixed;
@@ -196,34 +191,6 @@ body {
     radial-gradient(ellipse 70% 50% at 8% -5%, rgba(127, 29, 29, 0.28), transparent 60%),
     radial-gradient(ellipse 60% 60% at 92% 105%, rgba(15, 23, 42, 0.55), transparent 65%),
     radial-gradient(ellipse 100% 60% at 50% 100%, rgba(0, 0, 0, 0.85), transparent 70%);
-}
-
-/* Dot grid — operations-console motif. Faint single-pixel red dots on a
-   24px lattice, masked toward the center so it reads as ambient texture
-   rather than a wallpaper. Sits above .atmosphere, below .grain. */
-.dot-grid {
-  position: fixed;
-  inset: 0;
-  z-index: -2;
-  pointer-events: none;
-  opacity: 0.4;
-  background-image: radial-gradient(circle, rgba(220, 38, 38, 0.18) 1px, transparent 1.5px);
-  background-size: 24px 24px;
-  background-position: 0 0;
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 30%, transparent 80%);
-  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 30%, transparent 80%);
-}
-
-/* Film grain — ~3% noise overlay locks the dark surfaces from looking flat
-   gray. SVG fractal noise, no asset request. */
-.grain {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.035;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
 /* Base body typography — lighter, more comfortable line-height across the
@@ -481,25 +448,13 @@ body {
   background: var(--color-brand-600);
 }
 
-/* Eyebrow label — small uppercase tag above a heading. Mono-faced now,
-   reads as terminal-style metadata rather than UI chrome. */
+/* Eyebrow label — small quiet line above a heading. */
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--color-brand-400);
-}
-.eyebrow::before {
-  content: "";
-  display: inline-block;
-  width: 1.5rem;
-  height: 1px;
-  background: linear-gradient(90deg, var(--color-brand-500), rgba(220, 38, 38, 0));
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-neutral-400);
 }
 
 /* Live indicator — pulsing dot used in the activity banner and similar
@@ -545,29 +500,11 @@ body {
 /* Light-theme overrides for the atmospheric layers + markdown hex literals.
    Kept in one block so the dark-mode treatment above stays the source of
    truth and light is a documented diff. */
-html[data-theme="light"] body {
-  /* Tone the dot-grid down dramatically — full red on white reads as polka
-     dots. Replace the brand-tinted radial wash with a soft warm gray. */
-  background-image:
-    radial-gradient(rgba(220, 38, 38, 0.05) 1px, transparent 1px),
-    radial-gradient(circle at 25% 0%, rgba(220, 38, 38, 0.04), transparent 50%);
-}
 html[data-theme="light"] .atmosphere {
   background:
     radial-gradient(ellipse 70% 50% at 8% -5%, rgba(220, 38, 38, 0.08), transparent 60%),
     radial-gradient(ellipse 60% 60% at 92% 105%, rgba(15, 23, 42, 0.06), transparent 65%),
     radial-gradient(ellipse 100% 60% at 50% 100%, rgba(0, 0, 0, 0.03), transparent 70%);
-}
-html[data-theme="light"] .dot-grid {
-  opacity: 0.5;
-  background-image: radial-gradient(circle, rgba(60, 60, 60, 0.18) 1px, transparent 1.5px);
-}
-html[data-theme="light"] .grain {
-  /* Overlay blend brightens against dark and darkens against light, but is
-     too aggressive on white. Multiply at low opacity gives the same
-     "screen texture" feel without muddying the page. */
-  opacity: 0.025;
-  mix-blend-mode: multiply;
 }
 html[data-theme="light"] .body-text { color: #404040; }
 html[data-theme="light"] .subheading-text { color: #525252; }
@@ -747,31 +684,6 @@ a:focus-visible {
   position: relative;
   isolation: isolate;
 }
-.hero-frame::before {
-  content: "";
-  position: absolute;
-  inset: -4rem -3rem auto -3rem;
-  height: 22rem;
-  background:
-    radial-gradient(ellipse 55% 75% at 18% 0%, rgba(220, 38, 38, 0.16), transparent 70%),
-    radial-gradient(ellipse 30% 60% at 80% 30%, rgba(127, 29, 29, 0.10), transparent 70%);
-  z-index: -1;
-  pointer-events: none;
-}
-/* Hero crosshair — thin red rule + corner ticks beneath the icon block,
-   evokes the SOC-targeting frame. */
-.hero-frame::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: -1.5rem;
-  width: 5rem;
-  height: 1px;
-  background: linear-gradient(90deg, var(--color-brand-600), transparent);
-  z-index: -1;
-  pointer-events: none;
-}
-
 /* Streaming activity bar — used at the top of AgentRun while a request
    is in flight. Animated red shimmer to communicate "the agent is
    working" beyond just a tiny "running" tag. */

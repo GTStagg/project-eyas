@@ -10,7 +10,7 @@ import BrandMark from "./BrandMark";
  */
 export default function Footer() {
   return (
-    <footer className="mt-auto border-t border-neutral-900 bg-black/80 px-4 py-3 backdrop-blur-sm">
+    <footer className="mt-auto border-t border-neutral-800 bg-neutral-950 px-4 py-3">
       <div className="mx-auto flex max-w-screen-2xl flex-col items-center justify-between gap-2 text-[11px] text-neutral-500 md:flex-row">
         <div className="flex items-center gap-2">
           <BrandMark size={14} className="opacity-80" />

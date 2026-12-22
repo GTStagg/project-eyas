@@ -24,7 +24,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
           Server is missing <span className="font-mono">AUTH_SESSION_SECRET</span>. Set it in the environment and restart.
         </p>
       ) : null}
-      <LoginForm next={params.next ?? "/home"} />
+      <LoginForm next={params.next ?? "/inbox"} />
     </main>
   );
 }

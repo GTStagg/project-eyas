@@ -43,6 +43,14 @@ Short gotchas are inline; deep clusters live in linked memory files — read tho
 - **Annotation approval backstop (v0.8.4)** — the loop gates on `requiresApproval(name) || bridge.annotatedNativeWrites.has(name)`; `annotatedNativeWrites` = visible native tools with `readOnlyHint:false` MINUS `ANNOTATION_GATE_EXEMPT`. **Do NOT gate raw `readOnlyHint:false`** — RTR session/read-only tools set it but are intentionally ungated (they're in the exempt set); gating them re-breaks live-host investigation UX. `/agent-toolbox` shows a drift banner (`catalog.driftWarnings`) if a native write is annotated-but-ungated. See `annotation_approval_backstop`.
 - **IOA exclusion regex** — Falcon's IOA DFA engine rejects zero-width assertions (`^`, `$`, `\b`, `\A`, `\Z`, `\B`). `lib/eyas-tools/exclusions.ts` runs a pre-flight check on every `ifn_regex` / `cl_regex` and fails locally with a useful error before round-tripping to Falcon. Canonical bounding pattern: `r"...(\W.*)?"` not `r"...$"`. IR-readiness exclusion pattern is `r".*\\powershell\.exe(\W.*)?"`. See `ioa_exclusion_regex_pitfalls`.
 
+### Investigations (`lib/investigations/`, `/inbox`, `/investigations/[id]`)
+
+- **Operator-started only.** No scheduler or page load may start a run: it spends tokens and moves the human-in-the-loop line. Runs live in the process (`runner.ts`, globalThis-pinned, max 3), hold the in-flight lock, and poll from SQLite; a restart marks them failed.
+- **Evidence is recorded by the server, never by the agent.** `runSubAgent`'s `onToolCall` numbers and stores each result as the agent saw it (E1 = the detections). `report.ts::groundReport` matches each quote against it. "Checked" means the text is there, not that the claim is true; keep UI copy to that. A verdict without a checked supporting finding becomes inconclusive, and a false positive needs evidence beyond E1.
+- **Plan approval is a second approval path** (see SECURITY.md). The model gives only an action kind and a reason; `compilePlan` fills targets. Don't let model text reach `args`, don't add releases, group changes or deletes (their guards live in the chat route), and keep every `PLAN_TOOLS` entry in `REQUIRES_APPROVAL`.
+- **Precedent enters the prompt as counts only.** Titles and notes can carry attacker text.
+- Every read takes `env_id`. Tests: `test:investigations`.
+
 ### IR workflow + cleanup catalog
 
 Full detail in `ir_workflow_playbook`. The invariants you can't violate without reading it:

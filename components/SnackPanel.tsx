@@ -85,7 +85,7 @@ export default function SnackPanel({
         tabIndex={-1}
         className={`fixed inset-y-0 right-0 z-50 flex ${
           width === "lg" ? "w-[40rem]" : "w-[28rem]"
-        } max-w-[92vw] flex-col border-l border-neutral-800 bg-neutral-950 shadow-2xl shadow-black/50 outline-none transition-transform duration-300 ease-out ${
+        } max-w-[92vw] flex-col border-l border-neutral-800 bg-neutral-950 outline-none transition-transform duration-300 ease-out ${open ? "shadow-2xl shadow-black/50" : ""} ${
           open ? "translate-x-0" : "pointer-events-none translate-x-full"
         }`}
       >
