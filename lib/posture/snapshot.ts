@@ -1,7 +1,9 @@
 import "server-only";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { withFalconMcpClient } from "@/lib/mcp/falcon-client";
-import { parseConcatenatedJson, detectFalconError, isScopeDenied } from "@/lib/mcp/parse";
+import { loadCaseCounts } from "@/lib/cases/load";
+import { caseSearch } from "@/lib/cases/search";
+import { parseConcatenatedJson, detectFalconError } from "@/lib/mcp/parse";
 import { db } from "@/lib/db/client";
 import { postureSnapshots } from "@/lib/db/schema";
 import { getActiveEnvironmentId } from "@/lib/config/environments";
@@ -317,51 +319,13 @@ async function captureDataProtection(
 
 // ---- cases ----------------------------------------------------------------
 
-type RawCase = Record<string, unknown>;
-
 async function captureCases(mcp: Client): Promise<Pick<PostureMetrics, "cases">> {
-  const r = await mcp.callTool({
-    name: "falcon_search_cases",
-    // Sampling metric: caps at 200 most-recent cases. On a tenant with >200
-    // open cases these counts under-report (there is no native case-count
-    // aggregation to lean on) — acceptable for a posture headline, same as the
-    // vulns `truncated` heuristic. Revisit if a case-aggregation read appears.
-    arguments: { limit: 200, sort: "created_timestamp.desc" },
-  });
-  const text = toText(r);
-  if (isScopeDenied(text)) {
+  const { counts, scopePending, errors } = await loadCaseCounts(caseSearch(mcp));
+  if (scopePending) {
     return { cases: { total: null, open: null, unassigned: null, high_sev: null } };
   }
-  const parsed = parseConcatenatedJson<RawCase>(text);
-  const err = detectFalconError(parsed);
-  if (err) throw new Error(err);
-
-  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined);
-  const num = (v: unknown) =>
-    typeof v === "number" && Number.isFinite(v) ? v : undefined;
-
-  const rows = parsed
-    .filter((c) => str(c.id))
-    .map((c) => ({
-      status: str(c.status) ?? "unknown",
-      severity: num(c.severity) ?? 0,
-      assignee:
-        str(c.assigned_to_name) ?? str(c.assigned_to) ?? str(c.assignee),
-    }));
-
-  return {
-    cases: {
-      total: rows.length,
-      open: rows.filter(
-        (c) =>
-          c.status === "new" ||
-          c.status === "in_progress" ||
-          c.status === "reopened",
-      ).length,
-      unassigned: rows.filter((c) => !c.assignee).length,
-      high_sev: rows.filter((c) => c.severity >= 75).length,
-    },
-  };
+  if (Object.values(counts).every((v) => v === null)) throw new Error(errors.join("; "));
+  return { cases: counts };
 }
 
 // ---- orchestration + persistence ------------------------------------------

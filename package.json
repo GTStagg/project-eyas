@@ -39,6 +39,7 @@
     "test:projections": "node ./scripts/test-projections.mjs",
     "test:llm-messages": "node ./scripts/test-llm-messages.mjs",
     "test:prevention-posture": "node ./scripts/test-prevention-posture.mjs",
+    "test:cases": "node ./scripts/test-cases.mjs",
     "test:data-protection": "node ./scripts/test-data-protection.mjs",
     "test:primer": "node ./scripts/test-primer.mjs",
     "test:parse": "node ./scripts/test-parse.mjs",

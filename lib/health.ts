@@ -7,6 +7,7 @@ import { getRuntimeConfig } from "@/lib/config/runtime";
 import { withFalconMcpClient } from "@/lib/mcp/falcon-client";
 import { isScopeDenied } from "@/lib/mcp/parse";
 import { isRegistered } from "@/lib/auth/store";
+import { shapeNativePayload } from "@/lib/mcp/native-shape";
 import { mcpText } from "@/lib/mcp/text";
 
 export type ProbeStatus = "ok" | "error" | "disabled" | "initializing";
@@ -165,18 +166,15 @@ async function probeFalconMcp(): Promise<ProbeResult> {
 
       // Same shape as the intel probe: one cheap falcon_search_cases call
       // (limit 1) tells us whether the API client carries Cases:read.
-      // isScopeDenied handles the {error, details} envelope (isError:false)
-      // via the structured status_code/required_scopes signal; default TRUE
-      // on any ambiguity so a transient blip never hides the nav item.
+      // Judged on the error object only, as the page does (lib/cases/load.ts):
+      // a case's own text can contain "access denied". Default TRUE on any
+      // ambiguity so a transient blip never hides the nav item.
       const casesProbe = client
         .callTool({
           name: "falcon_search_cases",
           arguments: { limit: 1 },
         })
-        .then((r) => {
-          const text = mcpText(r.content);
-          return !isScopeDenied(text);
-        })
+        .then((r) => !shapeNativePayload(mcpText(r.content)).scope_pending)
         .catch(() => true);
 
       // falcon-mcp 0.11.0 module probes. Same shape as the cases probe — one

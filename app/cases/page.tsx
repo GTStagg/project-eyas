@@ -28,7 +28,9 @@ type CasesResp = {
   note?: string;
   error?: string;
   items?: CaseRow[];
-  summary?: { total: number; open: number; unassigned: number; high_sev: number };
+  // Tenant-wide counts; null when Falcon didn't return one.
+  summary?: Record<"total" | "open" | "unassigned" | "high_sev", number | null>;
+  partial?: boolean;
 };
 
 function sevTone(sev: number): { label: string; cls: string } {
@@ -93,7 +95,7 @@ export default function CasesPage() {
             icon={Briefcase}
             eyebrow="Cases"
             title="Filed investigations and their evidence."
-            subtitle="Open cases ranked by severity, with attached alert and event counts."
+            subtitle="The newest cases ranked by severity, with attached alert and event counts."
           />
 
           {loading && (
@@ -127,11 +129,19 @@ export default function CasesPage() {
           {!loading && data?.ok && !data.scope_pending && data.items && (
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <SummaryTile label="Total cases" value={data.summary?.total ?? data.items.length} />
-                <SummaryTile label="Open" value={data.summary?.open ?? 0} tone={data.summary?.open ? "warn" : "neutral"} />
-                <SummaryTile label="Unassigned" value={data.summary?.unassigned ?? 0} tone={data.summary?.unassigned ? "warn" : "neutral"} />
-                <SummaryTile label="High severity" value={data.summary?.high_sev ?? 0} tone={data.summary?.high_sev ? "danger" : "neutral"} />
+                <SummaryTile label="Total cases" value={data.summary?.total ?? null} />
+                <SummaryTile label="Open" value={data.summary?.open ?? null} tone={data.summary?.open ? "warn" : "neutral"} />
+                <SummaryTile label="Unassigned" value={data.summary?.unassigned ?? null} tone={data.summary?.unassigned ? "warn" : "neutral"} />
+                <SummaryTile label="High severity" value={data.summary?.high_sev ?? null} tone={data.summary?.high_sev ? "danger" : "neutral"} />
               </div>
+
+              {data.items.length > 0 && (data.partial || (data.summary?.total ?? 0) > data.items.length) && (
+                <p className="text-sm text-neutral-400">
+                  Showing the newest {data.items.length.toLocaleString()}
+                  {data.summary?.total != null && ` of ${data.summary.total.toLocaleString()}`} cases.
+                  {data.partial && " Falcon was slow to return the rest, so loading stopped there."}
+                </p>
+              )}
 
               {data.items.length === 0 ? (
                 <div className="border border-dashed border-neutral-800 bg-neutral-950/60 p-8 text-center text-neutral-400">
@@ -216,7 +226,7 @@ function SummaryTile({
   tone = "neutral",
 }: {
   label: string;
-  value: number;
+  value: number | null;
   tone?: "neutral" | "warn" | "danger";
 }) {
   const ring =
@@ -236,7 +246,7 @@ function SummaryTile({
       <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500">
         {label}
       </div>
-      <div className={`mt-1 text-2xl font-bold ${valueColor}`}>{value}</div>
+      <div className={`mt-1 text-2xl font-bold ${valueColor}`}>{value === null ? "—" : value.toLocaleString()}</div>
     </div>
   );
 }
