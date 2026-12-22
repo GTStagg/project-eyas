@@ -1,4 +1,3 @@
-import { DraftingCompass } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import PageHero from "@/components/PageHero";
 import BlueprintAdvisor from "@/components/BlueprintAdvisor";
@@ -8,14 +7,9 @@ export const dynamic = "force-dynamic";
 export default function BlueprintPage() {
   return (
     <AppShell title="Blueprint">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-4xl animate-fade-in-up space-y-8">
-          <PageHero
-            icon={DraftingCompass}
-            eyebrow="Reference · build guide"
-            title="Build your own agentic SOC."
-            subtitle="How this console pairs Falcon with Claude, so you can build the same shape in your own organization."
-          />
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-4xl space-y-6">
+          <PageHero eyebrow="Blueprint" title="How to build your own agentic SOC." />
           <BlueprintAdvisor />
         </div>
       </main>

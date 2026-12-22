@@ -14,7 +14,7 @@ test("Discover surface renders inventory cards + tables and nav link", async ({ 
   await page.goto("/discover", { waitUntil: "domcontentloaded", timeout: 90_000 });
 
   // Hero present.
-  await expect(page.getByRole("heading", { name: "Asset inventory" })).toBeVisible({
+  await expect(page.getByRole("heading", { name: "Assets", exact: true })).toBeVisible({
     timeout: 90_000,
   });
 
@@ -23,7 +23,7 @@ test("Discover surface renders inventory cards + tables and nav link", async ({ 
 
   // Stat cards: the four labels must be present, and the Admin-accounts card
   // must show a non-zero count (the SE box has 20 local admins).
-  await expect(page.getByText("Assets", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("main").getByText("Without a sensor", { exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("Admin accounts", { exact: true })).toBeVisible();
 
   // Local administrator accounts table renders at least one row.
@@ -33,7 +33,7 @@ test("Discover surface renders inventory cards + tables and nav link", async ({ 
   expect(await adminRows.count()).toBeGreaterThan(0);
 
   // The assessment generator button is present (agentic layer entry point).
-  await expect(page.getByRole("button", { name: /Generate assessment/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Write review/ })).toBeVisible();
 
   await page.screenshot({ path: "tests/screenshots/discover.png", fullPage: true });
 

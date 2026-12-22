@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Briefcase, MessageSquare } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { buildPrimerHref } from "@/components/primerHandoff";
 import PageHero from "@/components/PageHero";
+import { EmptyRow, NeedsAccess, Notice, SeverityBadge, SkeletonRows, StatTile, severityName, smallButton } from "@/components/ui";
 
 type CaseRow = {
   id: string;
@@ -31,20 +32,6 @@ type CasesResp = {
   // Tenant-wide counts; null when Falcon didn't return one.
   summary?: Record<"total" | "open" | "unassigned" | "high_sev", number | null>;
   partial?: boolean;
-};
-
-function sevTone(sev: number): { label: string; cls: string } {
-  if (sev >= 75) return { label: "Critical", cls: "border-red-800/60 bg-red-950/40 text-red-200" };
-  if (sev >= 50) return { label: "High", cls: "border-amber-800/60 bg-amber-950/40 text-amber-200" };
-  if (sev >= 25) return { label: "Medium", cls: "border-sky-800/60 bg-sky-950/40 text-sky-200" };
-  return { label: "Low", cls: "border-neutral-700 bg-neutral-900 text-neutral-300" };
-}
-
-const STATUS_TONE: Record<string, string> = {
-  new: "border-sky-800/60 bg-sky-950/40 text-sky-200",
-  in_progress: "border-amber-800/60 bg-amber-950/40 text-amber-200",
-  reopened: "border-red-800/60 bg-red-950/40 text-red-200",
-  closed: "border-emerald-800/60 bg-emerald-950/30 text-emerald-300/90",
 };
 
 function age(ts?: string): string {
@@ -89,50 +76,27 @@ export default function CasesPage() {
 
   return (
     <AppShell title="Cases">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-6xl animate-fade-in-up space-y-8">
-          <PageHero
-            icon={Briefcase}
-            eyebrow="Cases"
-            title="Filed investigations and their evidence."
-            subtitle="The newest cases ranked by severity, with attached alert and event counts."
-          />
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-6xl space-y-8">
+          <PageHero eyebrow="Cases" title="Filed cases and their evidence." />
 
-          {loading && (
-            <div className="border border-dashed border-neutral-800 bg-neutral-950/60 p-8 text-center text-neutral-400">
-              Loading cases…
-            </div>
-          )}
+          {loading && <SkeletonRows rows={6} />}
 
           {!loading && data && !data.ok && (
-            <div className="rounded-lg border border-red-900 bg-red-950/40 px-4 py-3 text-sm text-red-200">
-              <div className="font-semibold">Couldn&rsquo;t load cases</div>
-              <div className="mt-1 text-red-200/80">
-                {data.error ??
-                  "Falcon didn't return case data. Refresh to try again; if it persists, check the Falcon connection on the status page."}
-              </div>
-            </div>
+            <Notice tone="error">
+              {data.error ?? "Falcon didn't return cases. Refresh to try again, and check Status if it keeps happening."}
+            </Notice>
           )}
 
-          {!loading && data?.ok && data.scope_pending && (
-            <div className="rounded-lg border border-amber-900 bg-amber-950/40 px-4 py-3 text-sm text-amber-100">
-              <div className="font-semibold">Scope pending</div>
-              <div className="mt-1">
-                {data.note ?? "Cases API scope is not granted on this tenant."}
-              </div>
-              <div className="mt-2 text-amber-200/70">
-                Add the <span className="font-mono">Cases (Read)</span> scope to your Falcon API client and the surface lights up automatically.
-              </div>
-            </div>
-          )}
+          {!loading && data?.ok && data.scope_pending && <NeedsAccess what="Cases (Read)" />}
 
           {!loading && data?.ok && !data.scope_pending && data.items && (
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <SummaryTile label="Total cases" value={data.summary?.total ?? null} />
-                <SummaryTile label="Open" value={data.summary?.open ?? null} tone={data.summary?.open ? "warn" : "neutral"} />
-                <SummaryTile label="Unassigned" value={data.summary?.unassigned ?? null} tone={data.summary?.unassigned ? "warn" : "neutral"} />
-                <SummaryTile label="High severity" value={data.summary?.high_sev ?? null} tone={data.summary?.high_sev ? "danger" : "neutral"} />
+                <StatTile label="Open" value={count(data.summary?.open)} />
+                <StatTile label="Unassigned" value={count(data.summary?.unassigned)} tone={data.summary?.unassigned ? "warn" : undefined} />
+                <StatTile label="High severity" value={count(data.summary?.high_sev)} tone={data.summary?.high_sev ? "bad" : undefined} />
+                <StatTile label="All cases" value={count(data.summary?.total)} />
               </div>
 
               {data.items.length > 0 && (data.partial || (data.summary?.total ?? 0) > data.items.length) && (
@@ -144,70 +108,61 @@ export default function CasesPage() {
               )}
 
               {data.items.length === 0 ? (
-                <div className="border border-dashed border-neutral-800 bg-neutral-950/60 p-8 text-center text-neutral-400">
-                  No cases found.
-                </div>
+                <EmptyRow>No cases yet.</EmptyRow>
               ) : (
-                <div className="overflow-x-auto rounded-md border border-neutral-800 bg-neutral-950">
-                  <table className="w-full min-w-[900px] text-left">
-                    <thead className="border-b border-neutral-800 bg-neutral-950/80 text-[11px] uppercase tracking-[0.14em] text-neutral-500">
+                <div className="overflow-x-auto rounded-xl border border-neutral-800">
+                  <table className="w-full min-w-[820px] text-left text-sm">
+                    <thead className="text-[13px] text-neutral-400">
                       <tr>
-                        <th className="px-3 py-2 font-mono">Case</th>
-                        <th className="px-3 py-2 font-mono">Severity</th>
-                        <th className="px-3 py-2 font-mono">Status</th>
-                        <th className="px-3 py-2 font-mono">Assignee</th>
-                        <th className="px-3 py-2 font-mono">Evidence</th>
-                        <th className="px-3 py-2 font-mono">Age</th>
-                        <th className="px-3 py-2 font-mono"></th>
+                        <th className="px-4 py-2.5 font-medium">Case</th>
+                        <th className="px-4 py-2.5 font-medium">Severity</th>
+                        <th className="px-4 py-2.5 font-medium">Status</th>
+                        <th className="px-4 py-2.5 font-medium">Assignee</th>
+                        <th className="px-4 py-2.5 font-medium">Evidence</th>
+                        <th className="px-4 py-2.5 font-medium">Age</th>
+                        <th className="px-4 py-2.5"><span className="sr-only">Actions</span></th>
                       </tr>
                     </thead>
                     <tbody>
-                      {data.items.map((c) => {
-                        const sev = sevTone(c.severity);
-                        return (
-                          <tr key={c.id} className="border-b border-neutral-900 last:border-b-0 hover:bg-neutral-900/40">
-                            <td className="max-w-[28rem] px-3 py-2.5">
-                              <div className="truncate text-sm font-semibold text-neutral-100" title={c.name}>{c.name}</div>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[12px] text-neutral-500">
+                      {data.items.map((c) => (
+                          <tr key={c.id} className="border-t border-neutral-800">
+                            <td className="max-w-[28rem] px-4 py-3">
+                              <div className="truncate font-medium text-neutral-50" title={c.name}>{c.name}</div>
+                              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[13px] text-neutral-500">
                                 {c.reference_id && (
-                                  <span className="font-mono text-neutral-400">{c.reference_id}</span>
+                                  <span>{c.reference_id}</span>
                                 )}
                                 {c.tags.slice(0, 4).map((t) => (
-                                  <span key={t} className="rounded-sm border border-neutral-800 bg-neutral-900 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-neutral-400">
+                                  <span key={t} className="rounded-md bg-neutral-800 px-1.5 py-0.5 text-xs text-neutral-400">
                                     {t}
                                   </span>
                                 ))}
                               </div>
                             </td>
-                            <td className="whitespace-nowrap px-3 py-2.5">
-                              <span className={`inline-block whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${sev.cls}`}>
-                                {sev.label} · {c.severity}
-                              </span>
+                            <td className="whitespace-nowrap px-4 py-3">
+                              <SeverityBadge name={severityName(c.severity)} />
                             </td>
-                            <td className="whitespace-nowrap px-3 py-2.5">
-                              <span className={`inline-block whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${STATUS_TONE[c.status] ?? "border-neutral-700 bg-neutral-900 text-neutral-300"}`}>
-                                {c.status.replace(/_/g, " ")}
-                              </span>
+                            <td className="whitespace-nowrap px-4 py-3">
+                              <span className="capitalize text-neutral-300">{c.status.replace(/_/g, " ")}</span>
                             </td>
-                            <td className="px-3 py-2.5 font-mono text-[12px] text-neutral-400">
-                              {c.assigned_to_name ?? <span className="text-amber-300/70">unassigned</span>}
+                            <td className="px-4 py-3 text-neutral-400">
+                              {c.assigned_to_name ?? <span className="text-amber-300">Nobody</span>}
                             </td>
-                            <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[12px] text-neutral-400">
+                            <td className="whitespace-nowrap px-4 py-3 text-neutral-400">
                               {c.alert_evidence_count} alert{c.alert_evidence_count === 1 ? "" : "s"} · {c.event_evidence_count} event{c.event_evidence_count === 1 ? "" : "s"}
                             </td>
-                            <td className="px-3 py-2.5 font-mono text-[12px] text-neutral-400">{age(c.created_timestamp)}</td>
-                            <td className="whitespace-nowrap px-3 py-2.5 text-right">
+                            <td className="px-4 py-3 text-neutral-400">{age(c.created_timestamp)}</td>
+                            <td className="whitespace-nowrap px-4 py-3 text-right">
                               <Link
                                 href={buildPrimerHref(casePrimer(c))}
-                                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-neutral-800 bg-neutral-950 px-2 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-neutral-300 transition hover:border-neutral-700 hover:text-white"
+                                className={smallButton}
                               >
-                                <MessageSquare className="h-3 w-3" strokeWidth={1.75} />
+                                <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.75} />
                                 Triage
                               </Link>
                             </td>
                           </tr>
-                        );
-                      })}
+                      ))}
                     </tbody>
                   </table>
                 </div>
@@ -220,33 +175,4 @@ export default function CasesPage() {
   );
 }
 
-function SummaryTile({
-  label,
-  value,
-  tone = "neutral",
-}: {
-  label: string;
-  value: number | null;
-  tone?: "neutral" | "warn" | "danger";
-}) {
-  const ring =
-    tone === "danger"
-      ? "border-red-800/60 bg-red-950/30"
-      : tone === "warn"
-        ? "border-amber-800/60 bg-amber-950/30"
-        : "border-neutral-800 bg-neutral-950";
-  const valueColor =
-    tone === "danger"
-      ? "text-oxblood-300"
-      : tone === "warn"
-        ? "text-amber-300"
-        : "text-neutral-100";
-  return (
-    <div className={`rounded-md border ${ring} px-4 py-3`}>
-      <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500">
-        {label}
-      </div>
-      <div className={`mt-1 text-2xl font-bold ${valueColor}`}>{value === null ? "—" : value.toLocaleString()}</div>
-    </div>
-  );
-}
+const count = (n: number | null | undefined) => (n == null ? "—" : n.toLocaleString());

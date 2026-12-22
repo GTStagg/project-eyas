@@ -103,17 +103,11 @@ export default function NgsiemPipelineHealth() {
     };
   }, []);
 
-  if (loading) {
-    return (
-      <div className="border border-neutral-800 bg-neutral-950 px-4 py-3 text-xs text-neutral-500">
-        Loading NGSIEM pipeline health…
-      </div>
-    );
-  }
+  if (loading) return null;
   if (error || !data) {
     return (
-      <div className={`border px-4 py-3 text-xs ${tone("red")}`}>
-        Pipeline health unavailable — {error ?? "no data"}
+      <div className="text-sm text-neutral-500">
+        Couldn&apos;t check where your logs come from. {error ?? "no data"}
       </div>
     );
   }
@@ -133,27 +127,27 @@ export default function NgsiemPipelineHealth() {
   ];
 
   return (
-    <div className="border border-neutral-800 bg-neutral-950">
-      <div className="border-b border-neutral-800 bg-neutral-950 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-neutral-500">
-        Pipeline health
+    <div className="overflow-hidden rounded-xl border border-neutral-800">
+      <div className="border-b border-neutral-800 px-4 py-2.5 text-[15px] font-medium text-neutral-100">
+        Log sources
       </div>
       <div className="grid grid-cols-3 divide-neutral-800 sm:divide-x">
         {cells.map(({ icon: Icon, label, value }) => (
           <div key={label} className="flex items-start gap-3 px-4 py-3">
             <Icon className="mt-0.5 h-4 w-4 shrink-0 text-neutral-500" strokeWidth={1.5} />
             <div className="min-w-0">
-              <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-neutral-500">
+              <div className="text-xs text-neutral-500">
                 {label}
               </div>
               <div
-                className={`mt-1 inline-flex items-center border px-2 py-0.5 font-mono text-[11px] ${tone(value.tone)}`}
+                className={`mt-1 inline-flex items-center rounded-md border px-2 py-0.5 text-xs ${tone(value.tone)}`}
                 title={value.detail}
               >
                 {value.label}
               </div>
               {value.detail ? (
                 <div
-                  className="mt-1 max-w-[28rem] break-words font-mono text-[10px] leading-tight text-rose-300/70"
+                  className="mt-1 max-w-[28rem] break-words text-xs leading-tight text-rose-300/70"
                   title={value.detail}
                 >
                   {value.detail}

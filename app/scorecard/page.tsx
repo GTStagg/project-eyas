@@ -1,52 +1,15 @@
-import { Gauge, ShieldCheck, Activity, TrendingUp, ArrowDown, ArrowUp, Minus } from "lucide-react";
+import { EmptyRow, Section, StatTile } from "@/components/ui";
+import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import PageHero from "@/components/PageHero";
-import { getActiveEnvironment, getActiveEnvironmentId } from "@/lib/config/environments";
+import { getActiveEnvironmentId } from "@/lib/config/environments";
+import { humanizeSurface } from "@/lib/cost/labels";
 import { computeScorecard } from "@/lib/scorecard/compute";
 import type { ActivityMetrics, OperationsMetrics, PostureDigest, PostureHeadline } from "@/lib/scorecard/types";
 
 export const dynamic = "force-dynamic";
 
 const WINDOW_DAYS = 30;
-
-// Plain-language names for the raw agent-activity surfaces. The investigate:*
-// sub-surfaces all roll up to "Host investigation" at render so the list reads
-// in operator terms, not internal slugs.
-const SURFACE_LABEL: Record<string, string> = {
-  chat: "Chat",
-  briefing: "Daily briefing",
-  investigate: "Host investigation",
-  "investigate:fingerprint": "Host investigation",
-  "investigate:threats": "Host investigation",
-  "investigate:posture": "Host investigation",
-  ngsiem: "Threat hunting",
-  "ngsiem-playbook": "Threat hunting",
-  "triage-vulns": "Vulnerability triage",
-  "triage-detections": "Detection triage",
-  "queue-brief": "Queue review",
-  lookup: "Artifact lookup",
-  intel: "Adversary intel",
-  "patch-plan": "Patch planning",
-  "adversary-exposure": "Adversary exposure",
-  recon: "Exposure recon",
-  "host-groups": "Host groups",
-  malquery: "Malware search",
-  workflows: "Workflow review",
-  identity: "Identity posture",
-  "threat-graph": "Threat graph",
-  quarantine: "Quarantine review",
-  correlation: "Correlation rules",
-  "data-protection": "Data protection",
-  discover: "Asset discovery",
-  "incident-report": "Incident report",
-};
-
-function humanizeSurface(slug: string): string {
-  const known = SURFACE_LABEL[slug];
-  if (known) return known;
-  const base = slug.split(":")[0].replace(/[-_]/g, " ");
-  return base.charAt(0).toUpperCase() + base.slice(1);
-}
 
 function fmtInt(n: number): string {
   return n.toLocaleString("en-US");
@@ -71,28 +34,14 @@ function signed(n: number): string {
 
 export default async function ScorecardPage() {
   const envId = getActiveEnvironmentId();
-  const envName = getActiveEnvironment().name;
   const scorecard = await computeScorecard(envId, { windowDays: WINDOW_DAYS });
   const { operations, activity, posture } = scorecard;
 
   return (
     <AppShell title="Scorecard">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-6xl animate-fade-in-up space-y-8">
-          <PageHero
-            icon={Gauge}
-            eyebrow="Operations scorecard"
-            title="What this console has accomplished for your tenant."
-            subtitle="Incident-response engagements, reviewed actions, and agentic work run from this console — and how your tenant's posture moved while it operated."
-          />
-
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[12px] uppercase tracking-[0.12em] text-neutral-500">
-            <span>Trailing {scorecard.windowDays} days</span>
-            <span className="text-neutral-700">·</span>
-            <span>
-              Tenant <span className="text-neutral-300">{envName}</span>
-            </span>
-          </div>
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-6xl space-y-8">
+          <PageHero eyebrow="Scorecard" title={`What was done from here in the last ${scorecard.windowDays} days, and how your posture moved.`} />
 
           <OperationsSection ops={operations} />
           <ActivitySection activity={activity} />
@@ -103,81 +52,14 @@ export default async function ScorecardPage() {
   );
 }
 
-function Section({
-  title,
-  icon: Icon,
-  children,
-}: {
-  title: string;
-  icon: typeof Gauge;
-  children: React.ReactNode;
-}) {
-  return (
-    <section>
-      <h2 className="mb-3 flex items-center gap-2.5 font-mono text-sm font-semibold uppercase tracking-[0.16em] text-neutral-100">
-        <Icon className="h-4 w-4 text-brand-400" strokeWidth={1.75} />
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-function EmptyCard({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-neutral-800 bg-neutral-950/60 p-10 text-center">
-      <div className="text-base font-semibold text-neutral-200">{title}</div>
-      <p className="max-w-md text-sm text-neutral-400">{body}</p>
-    </div>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  sub,
-  emphasis,
-}: {
-  label: string;
-  value: string;
-  sub?: React.ReactNode;
-  emphasis?: boolean;
-}) {
-  return (
-    <div
-      className={`relative overflow-hidden rounded-lg border p-5 transition-colors ${
-        emphasis
-          ? "border-brand-800/60 bg-gradient-to-br from-brand-950/40 via-neutral-950 to-neutral-950"
-          : "border-neutral-800 bg-neutral-950 hover:border-neutral-700"
-      }`}
-    >
-      <div className="font-mono text-[12px] font-medium uppercase tracking-[0.14em] text-neutral-400">
-        {label}
-      </div>
-      <div
-        className={`mt-2.5 font-mono text-[26px] font-bold leading-none tracking-tight tabular-nums ${
-          emphasis ? "text-oxblood-200" : "text-neutral-50"
-        }`}
-      >
-        {value}
-      </div>
-      {sub ? (
-        <div className="mt-2 font-mono text-[12px] uppercase tracking-[0.10em] text-neutral-500">
-          {sub}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 // Neutral period-over-period note for activity counts (more or less work is not
 // inherently good or bad — unlike posture, which is colored by direction).
 function PriorDelta({ current, prev, unit }: { current: number; prev: number; unit: string }) {
   const delta = current - prev;
-  if (prev === 0 && current === 0) return <span>no prior {unit}</span>;
+  if (prev === 0 && current === 0) return <span>No {unit} before</span>;
   return (
     <span>
-      {signed(delta)} vs prior {WINDOW_DAYS}d
+      {signed(delta)} on the {WINDOW_DAYS} days before
     </span>
   );
 }
@@ -185,30 +67,26 @@ function PriorDelta({ current, prev, unit }: { current: number; prev: number; un
 function OperationsSection({ ops }: { ops: OperationsMetrics }) {
   if (ops.engagements === 0) {
     return (
-      <Section title="Agentic operations" icon={ShieldCheck}>
-        <EmptyCard
-          title="No incident-response engagements yet"
-          body="When you run the guided incident-response workflow on a host for this tenant, its engagements, reviewed actions, and resolved detections show up here."
-        />
+      <Section title="Incident response">
+        <EmptyRow>No incident responses yet. Start one from any host with the IR button.</EmptyRow>
       </Section>
     );
   }
 
   return (
-    <Section title="Agentic operations" icon={ShieldCheck}>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Engagements"
+    <Section title="Incident response">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatTile
+          label="Hosts responded to"
           value={fmtInt(ops.engagements)}
-          sub={<PriorDelta current={ops.engagements} prev={ops.engagementsPrev} unit="engagements" />}
-          emphasis
+          sub={<PriorDelta current={ops.engagements} prev={ops.engagementsPrev} unit="responses" />}
         />
-        <StatCard
+        <StatTile
           label="Median time to close"
           value={fmtDuration(ops.medianCloseMs)}
           sub={ops.meanCloseMs !== null ? `mean ${fmtDuration(ops.meanCloseMs)}` : undefined}
         />
-        <StatCard
+        <StatTile
           label="Detections resolved"
           value={fmtInt(ops.detectionsResolved)}
           sub={
@@ -219,15 +97,15 @@ function OperationsSection({ ops }: { ops: OperationsMetrics }) {
             />
           }
         />
-        <StatCard
+        <StatTile
           label="Actions reviewed"
           value={fmtInt(ops.actions.reviewed)}
           sub={`${ops.actions.allowed} allowed · ${ops.actions.declined} declined · ${ops.actions.expired} expired`}
         />
       </div>
-      <div className="mt-3 font-mono text-[12px] uppercase tracking-[0.10em] text-neutral-500">
+      <div className="mt-3 text-[13px] text-neutral-500">
         {fmtInt(ops.turns)} {ops.turns === 1 ? "turn" : "turns"} ·{" "}
-        {fmtInt(ops.iterations)} {ops.iterations === 1 ? "iteration" : "iterations"}
+        {fmtInt(ops.iterations)} {ops.iterations === 1 ? "step" : "steps"}
         {ops.erroredEngagements > 0
           ? ` · ${fmtInt(ops.erroredEngagements)} with errors`
           : ""}
@@ -251,40 +129,36 @@ function ActivitySection({ activity }: { activity: ActivityMetrics }) {
 
   if (activity.totalRuns === 0) {
     return (
-      <Section title="Agentic activity" icon={Activity}>
-        <EmptyCard
-          title="No agentic activity in this window"
-          body="Once you run chats, briefings, investigations, or hunts for this tenant, the breadth of that work appears here broken down by area."
-        />
+      <Section title="Work done with Claude">
+        <EmptyRow>No chats or reports yet.</EmptyRow>
       </Section>
     );
   }
 
   return (
-    <Section title="Agentic activity" icon={Activity}>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <StatCard
-          label="Workflows run"
+    <Section title="Work done with Claude">
+      <div className="grid gap-3 lg:grid-cols-3">
+        <StatTile
+          label="Chats and reports"
           value={fmtInt(activity.totalRuns)}
           sub={<PriorDelta current={activity.totalRuns} prev={activity.totalRunsPrev} unit="runs" />}
-          emphasis
         />
-        <StatCard label="Total iterations" value={fmtInt(activity.iterations)} sub="agent steps" />
-        <StatCard label="Areas active" value={fmtInt(surfaces.length)} sub="distinct surfaces" />
+        <StatTile label="Steps taken" value={fmtInt(activity.iterations)} />
+        <StatTile label="Kinds of work" value={fmtInt(surfaces.length)} />
       </div>
 
-      <div className="mt-4 rounded-lg border border-neutral-800 bg-neutral-950 p-5">
+      <div className="mt-4 rounded-xl border border-neutral-800 p-5">
         <div className="space-y-2.5">
           {surfaces.map((s) => (
             <div key={s.label} className="flex items-center gap-3">
               <div className="w-44 shrink-0 truncate text-sm text-neutral-200">{s.label}</div>
               <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-neutral-900">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-brand-700 to-brand-500"
+                  className="h-full rounded-full bg-sky-600/80"
                   style={{ width: `${max > 0 ? Math.max(4, (s.runs / max) * 100) : 0}%` }}
                 />
               </div>
-              <div className="w-12 shrink-0 text-right font-mono text-sm tabular-nums text-neutral-400">
+              <div className="w-12 shrink-0 text-right text-sm tabular-nums text-neutral-400">
                 {fmtInt(s.runs)}
               </div>
             </div>
@@ -298,25 +172,22 @@ function ActivitySection({ activity }: { activity: ActivityMetrics }) {
 function PostureSection({ posture }: { posture: PostureDigest }) {
   if (!posture.available || posture.headlines.length === 0) {
     return (
-      <Section title="Posture movement" icon={TrendingUp}>
-        <EmptyCard
-          title="Posture trends appear after the second capture"
-          body="Posture is captured for this tenant once a day. After the second capture, the movement between them shows up here."
-        />
+      <Section title="Posture changes">
+        <EmptyRow>Posture is recorded once a day. Changes show here after the second day.</EmptyRow>
       </Section>
     );
   }
 
   return (
-    <Section title="Posture movement" icon={TrendingUp}>
-      <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-2">
+    <Section title="Posture changes">
+      <div className="rounded-xl border border-neutral-800 p-2">
         <div className="grid gap-px sm:grid-cols-2">
           {posture.headlines.map((h) => (
             <PostureRow key={h.key} headline={h} />
           ))}
         </div>
       </div>
-      <div className="mt-2 font-mono text-[12px] uppercase tracking-[0.10em] text-neutral-500">
+      <div className="mt-2 text-[13px] text-neutral-500">
         Movement over {posture.windowDays} {posture.windowDays === 1 ? "day" : "days"}
       </div>
     </Section>
@@ -346,11 +217,11 @@ function PostureRow({ headline }: { headline: PostureHeadline }) {
     <div className="flex items-center justify-between gap-3 rounded-md px-4 py-3">
       <div className="min-w-0">
         <div className="truncate text-sm text-neutral-200">{headline.label}</div>
-        <div className="font-mono text-[12px] uppercase tracking-[0.10em] text-neutral-500">
+        <div className="text-[13px] text-neutral-500">
           now {current === null ? "—" : fmtInt(current)}
         </div>
       </div>
-      <div className={`flex shrink-0 items-center gap-1.5 font-mono text-sm tabular-nums ${tone.text}`}>
+      <div className={`flex shrink-0 items-center gap-1.5 text-sm tabular-nums ${tone.text}`}>
         <Arrow className={`h-4 w-4 ${tone.icon}`} strokeWidth={2} />
         {delta === null ? "—" : signed(delta)}
       </div>

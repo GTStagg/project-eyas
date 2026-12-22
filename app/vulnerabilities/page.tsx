@@ -1,15 +1,20 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { withFalconMcpClient } from "@/lib/mcp/falcon-client";
 import { detectFalconError, parseConcatenatedJson } from "@/lib/mcp/parse";
 import { onlyAids } from "@/lib/falcon-ids";
 import { classifyPatchCoverage } from "@/lib/eyas-tools/rtr-tools";
+import { getActiveEnvironmentId } from "@/lib/config/environments";
 import AppShell from "@/components/AppShell";
 import VulnerabilitiesTable, {
   type Vulnerability,
   type ViewMode,
   type FilterKey,
 } from "@/components/VulnerabilitiesTable";
-import VulnerabilityTriagePanel from "@/components/VulnerabilityTriagePanel";
+import AgentReport from "@/components/AgentReport";
+import PageHero from "@/components/PageHero";
+import { Notice, StatTile } from "@/components/ui";
+import { shapeNativePayload } from "@/lib/mcp/native-shape";
 import { mcpText } from "@/lib/mcp/text";
 
 export const dynamic = "force-dynamic";
@@ -20,19 +25,20 @@ const MODES: Record<Mode, { filter: string; label: string; sub: string; defaultL
   newest: {
     filter: "status:'open'",
     label: "Newest",
-    sub: "freshest detections across the fleet",
+    sub: "Everything open, newest first",
     defaultLimit: 500,
   },
   critical: {
     filter: "status:'open'+cve.exprt_rating:['CRITICAL','HIGH']",
-    label: "Critical + High",
-    sub: "ExPRT rating Critical or High (CrowdStrike risk-adjusted)",
+    label: "Critical and high",
+    sub: "Rated critical or high by CrowdStrike ExPRT",
     defaultLimit: 1000,
   },
   exploited: {
-    filter: "status:'open'+cve.exprt_rating:['CRITICAL']",
-    label: "Actively exploited",
-    sub: "ExPRT rating Critical only. Actively-exploited tier.",
+    // Same meaning as isBeingExploited in lib/vulnerabilities/signals.ts.
+    filter: "status:'open'+(cve.is_cisa_kev:true,cve.exploit_status:'90')",
+    label: "Being exploited",
+    sub: "Known to be used in attacks",
     defaultLimit: 1000,
   },
 };
@@ -49,7 +55,7 @@ const DEFAULT_MODE: Mode = "critical";
 // budget gets eaten by 1-2 hosts and the rest of the fleet's Critical CVEs
 // never make it into the table. Ranked by ExPRT bucket → exploit_status →
 // CISA KEV → CVSS so the top-K reflect "what would I actually patch first".
-// Posture/hero stats are computed off the uncapped set so headline numbers
+// Stats are computed off the uncapped set so headline numbers
 // don't shift with the cap.
 const CAP_OPTIONS = [3, 5, 10, 0] as const; // 0 = off
 const DEFAULT_CAP = 5;
@@ -425,7 +431,8 @@ async function cachedFetchAndEnrich(
 ): Promise<FetchResult> {
   // cap > 0 → per-host fan-out path (fleet-spread). cap = 0 → original
   // global Spotlight fetch (raw set, can saturate to 1-2 hosts).
-  const key = cap > 0 ? `fanout::${filter}::cap=${cap}` : `global::${filter}::limit=${limit}`;
+  // Keyed by environment: a switch must never show the last tenant's rows.
+  const key = `${getActiveEnvironmentId()}::${cap > 0 ? `fanout::${filter}::cap=${cap}` : `global::${filter}::limit=${limit}`}`;
   const now = Date.now();
   const cached = FETCH_CACHE.get(key);
   if (cached && cached.expiresAt > now) return cached.result;
@@ -450,75 +457,42 @@ async function cachedFetchAndEnrich(
   return result;
 }
 
-// Mode-independent hero-stats fetch. Pulls all open vulns at a high cap
-// using only the two facets the hero cards need (cve + remediation), so
-// "Drop everything" / "ExPRT Critical" describe the whole tenant rather
-// than whatever subset the current mode/depth happens to have loaded.
-// Cached longer than the per-mode fetch (5 min) since it's not parameterized.
-//
-// Why limit=2000: 5000-row Spotlight calls were timing out at the falcon-mcp
-// 60s ceiling. 2000 fits well inside the
-// timeout and still describes the bulk of any realistic tenant. The `total`
-// value below also drives the "Open vulnerabilities" tile (which previously
-// did its own paginated count up to 20k — three sequential 60s calls that
-// dominated page load). Tile renders "2,000+" when truncated; precise tenant
-// totals are a Spotlight Console concern, not a triage one.
-type HeroStatsAll = {
-  exploitedWithFix: number;
-  exprtCritical: number;
-  exprtHigh: number;
-  exprtCriticalHigh: number;
-  activelyExploited: number;
-  exprtExploited: number;
-  kevCount: number;
-  total: number;
-  truncated: boolean;
-};
-const HERO_STATS_LIMIT = 2000;
-const HERO_STATS_TTL_MS = 5 * 60_000;
-let HERO_STATS_CACHE: { expiresAt: number; result: HeroStatsAll | { error: string } } | null = null;
+// The tiles' numbers: exact tenant totals, one small counted search each.
+type Totals = { exploited: number | null; critical: number | null; high: number | null; open: number | null };
+const TOTALS_TTL_MS = 5 * 60_000;
+const TOTALS_CACHE = new Map<string, { expiresAt: number; result: Totals }>(); // by environment
 
-async function fetchHeroStatsAll(): Promise<HeroStatsAll | { error: string }> {
+async function fetchTotals(): Promise<Totals> {
   const now = Date.now();
-  if (HERO_STATS_CACHE && HERO_STATS_CACHE.expiresAt > now) return HERO_STATS_CACHE.result;
-
-  const attempt = async (): Promise<HeroStatsAll> =>
-    withFalconMcpClient(async (client) => {
-      // falcon-mcp 0.14.0 accepts a list facet (PR #460): one call hydrates the
-      // cve and remediation blocks per record, so the prior "call cve facet +
-      // call remediation facet + merge by id" collapses to a single call whose
-      // rows already carry both sub-objects (mirrors lib/posture/snapshot.ts +
-      // lib/scheduler/patch-digest.ts).
-      const result = await client.callTool({
-        name: "falcon_search_vulnerabilities",
-        arguments: {
-          filter: "status:'open'",
-          sort: "created_timestamp|desc",
-          limit: HERO_STATS_LIMIT,
-          facet: ["cve", "remediation"],
-        },
-      });
-      const text = mcpText(result.content);
-      const merged = parseConcatenatedJson<Vulnerability>(text);
-      const upstreamErr = detectFalconError(merged);
-      if (upstreamErr) throw new Error(upstreamErr);
-      const s = heroStats(merged);
-      return { ...s, total: merged.length, truncated: merged.length >= HERO_STATS_LIMIT };
-    });
-
-  try {
-    const result = await attempt();
-    HERO_STATS_CACHE = { expiresAt: now + HERO_STATS_TTL_MS, result };
-    return result;
-  } catch {
-    try {
-      const result = await attempt();
-      HERO_STATS_CACHE = { expiresAt: now + HERO_STATS_TTL_MS, result };
-      return result;
-    } catch (err) {
-      return { error: err instanceof Error ? err.message : String(err) };
-    }
+  const env = getActiveEnvironmentId();
+  const cached = TOTALS_CACHE.get(env);
+  if (cached && cached.expiresAt > now) return cached.result;
+  const result = await withFalconMcpClient(async (client) => {
+    const count = async (filter: string): Promise<number | null> => {
+      try {
+        const r = await client.callTool({
+          name: "falcon_search_vulnerabilities",
+          arguments: { filter, limit: 1, facet: ["cve"] },
+        });
+        const p = shapeNativePayload(mcpText(r.content));
+        return p.ok === true && typeof p.total === "number" ? p.total : null;
+      } catch {
+        return null;
+      }
+    };
+    const [exploited, critical, high, open] = await Promise.all([
+      count(MODES.exploited.filter),
+      count("status:'open'+cve.exprt_rating:['CRITICAL']"),
+      count("status:'open'+cve.exprt_rating:['HIGH']"),
+      count(MODES.newest.filter),
+    ]);
+    return { exploited, critical, high, open };
+  }).catch((): Totals => ({ exploited: null, critical: null, high: null, open: null }));
+  // A count that failed is asked for again next time.
+  if (Object.values(result).every((n) => n !== null)) {
+    TOTALS_CACHE.set(env, { expiresAt: now + TOTALS_TTL_MS, result });
   }
+  return result;
 }
 
 function hostCount(items: Vulnerability[]): number {
@@ -530,109 +504,11 @@ function hostCount(items: Vulnerability[]): number {
   return set.size;
 }
 
-// Hero strip stats. Computed from a separate, mode-independent fetch
-// (`fetchHeroStatsAll`) so the cards always describe the full open-vuln
-// universe — switching posture mode or depth cap doesn't move them.
-//
-// activelyExploited is CrowdStrike's union signal: ExPRT High/Critical OR
-// exploit_status >= 60 OR CISA KEV. ExPRT is the lead — this is a CrowdStrike
-// tool, and the analyst-curated rating + exploit_status are the primary
-// signals. CISA KEV is folded in because the catalog occasionally adds CVEs
-// ahead of ExPRT graduating them, so leaving it out under-reads the surface.
-// exprtExploited and kevCount are kept separately so the sub-line can break
-// the headline number out by source.
-function heroStats(items: Vulnerability[]): {
-  exploitedWithFix: number;
-  exprtCritical: number;
-  exprtHigh: number;
-  exprtCriticalHigh: number;
-  activelyExploited: number;
-  exprtExploited: number;
-  kevCount: number;
-} {
-  let exploitedWithFix = 0;
-  let exprtCritical = 0;
-  let exprtHigh = 0;
-  let activelyExploited = 0;
-  let exprtExploited = 0;
-  let kevCount = 0;
-  for (const v of items) {
-    const exprt = (v.exprt_rating ?? v.cve?.exprt_rating ?? "").toUpperCase();
-    const exploitStatus = v.cve?.exploit_status ?? 0;
-    const exprtSide = exprt === "CRITICAL" || exprt === "HIGH" || exploitStatus >= 60;
-    const kev = v.cve?.cisa_info?.is_cisa_kev === true;
-    const rem = v.remediation;
-    const hasFix = Array.isArray(rem)
-      ? rem.length > 0
-      : !!(rem && ((rem.entities && rem.entities.length > 0) || (rem.ids && rem.ids.length > 0)));
-    if ((exprtSide || kev) && hasFix) exploitedWithFix += 1;
-    if (exprt === "CRITICAL") exprtCritical += 1;
-    if (exprt === "HIGH") exprtHigh += 1;
-    if (exprtSide) exprtExploited += 1;
-    if (kev) kevCount += 1;
-    if (exprtSide || kev) activelyExploited += 1;
-  }
-  return {
-    exploitedWithFix,
-    exprtCritical,
-    exprtHigh,
-    exprtCriticalHigh: exprtCritical + exprtHigh,
-    activelyExploited,
-    exprtExploited,
-    kevCount,
-  };
+function unmanagedHostCount(items: Vulnerability[]): number {
+  return new Set(items.filter((v) => v._unmanaged).map((v) => v.hostname ?? v.host_info?.hostname).filter(Boolean)).size;
 }
 
-// Posture-health tiles. Pure derivation from the fetched items — describes the
-// shape of the open-vuln set in the current posture mode. Unlike hero cards
-// (which call out drop-everything urgency), these answer "how big is my
-// problem". On a filtered fetch (mode=critical/exploited) the totals describe
-// that filtered universe — labels make this explicit.
-function postureStats(items: Vulnerability[]): {
-  total: number;
-  hosts: number;
-  avgAgeDays: number | null;
-  patchableCount: number;
-  patchablePct: number;
-  unmanagedHosts: number;
-} {
-  if (items.length === 0) {
-    return { total: 0, hosts: 0, avgAgeDays: null, patchableCount: 0, patchablePct: 0, unmanagedHosts: 0 };
-  }
-  const hostSet = new Set<string>();
-  const unmanagedHostSet = new Set<string>();
-  let ageSum = 0;
-  let ageN = 0;
-  let patchable = 0;
-  const now = Date.now();
-  for (const v of items) {
-    const hn = v.hostname ?? v.host_info?.hostname;
-    if (hn) {
-      hostSet.add(hn);
-      if (v._unmanaged) unmanagedHostSet.add(hn);
-    }
-    if (v.created_timestamp) {
-      const t = Date.parse(v.created_timestamp);
-      if (!Number.isNaN(t)) {
-        ageSum += Math.floor((now - t) / 86_400_000);
-        ageN += 1;
-      }
-    }
-    const rem = v.remediation;
-    const hasFix = Array.isArray(rem)
-      ? rem.length > 0
-      : !!(rem && ((rem.entities && rem.entities.length > 0) || (rem.ids && rem.ids.length > 0)));
-    if (hasFix) patchable += 1;
-  }
-  return {
-    total: items.length,
-    hosts: hostSet.size,
-    avgAgeDays: ageN > 0 ? Math.round(ageSum / ageN) : null,
-    patchableCount: patchable,
-    patchablePct: Math.round((patchable / items.length) * 100),
-    unmanagedHosts: unmanagedHostSet.size,
-  };
-}
+const show = (n: number | null) => (n === null ? "—" : n.toLocaleString());
 
 function buildHref(params: {
   mode?: Mode;
@@ -727,9 +603,9 @@ export default async function VulnerabilitiesPage({
   const filters = pickFilters(typeof sp.filter === "string" ? sp.filter : undefined, mode);
   const cap = pickCap(typeof sp.cap === "string" ? sp.cap : undefined);
   const modeDef = MODES[mode];
-  const [result, heroAll] = await Promise.all([
+  const [result, totals] = await Promise.all([
     cachedFetchAndEnrich(modeDef.filter, limit, cap),
-    fetchHeroStatsAll(),
+    fetchTotals(),
   ]);
   const fullItems = "items" in result ? result.items : [];
   const fanoutMeta = "items" in result ? result.meta : undefined;
@@ -741,229 +617,123 @@ export default async function VulnerabilitiesPage({
   // Global-path truncation = "Spotlight returned a full page". Fan-out path
   // truncation = "fleet exceeded MAX_FANOUT_HOSTS" — surfaced via meta.
   const truncated = !fanoutMeta && fullItems.length >= limit;
-  // Hero cards prefer the unfiltered fleet stats; fall back to in-mode if that
-  // fetch errored so the strip never goes blank.
-  // In the fan-out path, `fullItems` is already per-host-trimmed, so it
-  // can't drive hero stats (would underreport). Hero strip falls back to
-  // the unfiltered heroAll fetch. If that also failed, we accept the
-  // underreport rather than blank cards.
-  const stats = "error" in heroAll ? heroStats(fullItems) : heroAll;
-  const heroTotalLabel = "error" in heroAll
-    ? null
-    : { value: heroAll.total, truncated: heroAll.truncated };
-  // postureStats off the rendered set in fan-out path is the right call —
-  // total = trimmed set size, hosts = fleet coverage, both meaningful.
-  const posture = postureStats(items);
+  const unmanaged = unmanagedHostCount(items);
+  const urgent = totals.critical === null || totals.high === null ? null : totals.critical + totals.high;
+  const tuned = mode !== DEFAULT_MODE || cap !== DEFAULT_CAP || limit !== modeDef.defaultLimit;
 
   return (
     <AppShell title="Vulnerabilities">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-6xl animate-fade-in-up">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <div className="eyebrow">Spotlight // Vulnerabilities</div>
-              <h1 className="mt-2 text-4xl font-bold tracking-tight text-white">Open vulnerabilities</h1>
-            </div>
-            <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-neutral-400">
-              {items.length} vulns · {hosts}{" "}
-              {hosts === 1 ? "host" : "hosts"}
-              {fanoutMeta ? ` of ${fanoutMeta.fleetSize}${fanoutMeta.fleetTruncated ? "+" : ""}` : ""}
-              {" · "}{modeDef.label.toLowerCase()}
-              {cap > 0 ? ` · cap ${cap}/host (fleet sweep)` : ` · top ${limit} (raw)`}
-            </span>
-          </div>
-
-          {"error" in result ? null : (
-            <>
-              <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                <PostureTile
-                  label="Open vulnerabilities"
-                  value={
-                    heroTotalLabel
-                      ? `${heroTotalLabel.value.toLocaleString()}${heroTotalLabel.truncated ? "+" : ""}`
-                      : posture.total.toLocaleString()
-                  }
-                  sub={
-                    heroTotalLabel
-                      ? heroTotalLabel.truncated
-                        ? `at least this many across the fleet (sampled to ${HERO_STATS_LIMIT.toLocaleString()})`
-                        : "across the fleet · all open"
-                      : `in this view (${modeDef.label.toLowerCase()})`
-                  }
-                />
-                <PostureTile
-                  label="Hosts affected"
-                  value={posture.hosts.toLocaleString()}
-                  sub={posture.hosts > 0 ? `at least one open vuln` : "no exposed hosts"}
-                />
-                <PostureTile
-                  label="Avg vuln age"
-                  value={posture.avgAgeDays != null ? `${posture.avgAgeDays}d` : "—"}
-                  sub="days since first detected"
-                  tone={posture.avgAgeDays != null && posture.avgAgeDays >= 30 ? "amber" : "neutral"}
-                />
-                <PostureTile
-                  label="Patchable today"
-                  value={`${posture.patchablePct}%`}
-                  sub={`${posture.patchableCount.toLocaleString()} of ${posture.total.toLocaleString()} have a vendor fix`}
-                />
-                <PostureTile
-                  label="Unmanaged hosts"
-                  value={posture.unmanagedHosts.toLocaleString()}
-                  sub={
-                    posture.unmanagedHosts > 0
-                      ? "🛰 NVA-discovered · no Falcon sensor · manual remediation only"
-                      : "every exposed host runs the Falcon sensor"
-                  }
-                  tone={posture.unmanagedHosts > 0 ? "amber" : "neutral"}
-                />
-              </div>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <HeroCard
-                tone={stats.exploitedWithFix > 0 ? "red" : "good"}
-                eyebrow="Drop everything"
-                value={`${stats.exploitedWithFix}`}
-                label="Actively exploited · fix available"
-                sub={
-                  stats.exploitedWithFix > 0
-                    ? "Pick the worst patch bundle in By-patch view, build a plan."
-                    : "✓ none right now. Every exploited CVE you can patch is patched."
-                }
-                href={buildHref({ mode: "critical", view: "patch", filter: ["exploited", "hasFix"], limit: 2000 })}
-              />
-              <HeroCard
-                tone={stats.exprtCriticalHigh > 0 ? "amber" : "good"}
-                eyebrow="ExPRT High+Critical"
-                value={`${stats.exprtCriticalHigh}`}
-                label="Top-tier risk across the fleet"
-                sub={
-                  stats.exprtCriticalHigh > 0
-                    ? `${stats.exprtCritical} critical · ${stats.exprtHigh} high. Sorted by patch impact in the table below.`
-                    : "✓ no High- or Critical-rated vulnerabilities open"
-                }
-                href={buildHref({ mode: "critical", view: "patch", filter: ["criticalHigh"], limit: 2000 })}
-              />
-              <HeroCard
-                tone={stats.activelyExploited > 0 ? "red" : "good"}
-                eyebrow="Actively exploited"
-                value={`${stats.activelyExploited}`}
-                label="CrowdStrike ExPRT or CISA KEV"
-                sub={
-                  stats.activelyExploited > 0
-                    ? `${stats.exprtExploited} flagged by ExPRT · ${stats.kevCount} on CISA KEV. Patch first.`
-                    : "✓ none right now. Every actively-exploited CVE in your tenant is closed."
-                }
-                href={buildHref({ mode: "critical", view: "patch", filter: ["exploited"], limit: 2000 })}
-              />
-            </div>
-            <div className="mt-2 flex justify-end font-mono text-[11px] uppercase tracking-[0.14em]">
-              <Link
-                href="/vulnerabilities/adversary-exposure"
-                className="rounded border border-neutral-800 bg-neutral-950 px-2 py-1 text-neutral-400 transition-colors hover:text-neutral-200"
-                title="Cross-reference open CVEs against Falcon Intel adversaries. Coverage is sparse; use as enrichment, not as the headline triage signal."
-              >
-                Run adversary attribution agent →
-              </Link>
-            </div>
-            </>
-          )}
-
-          <div className="mt-6 flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-400">
-            <span>posture //</span>
-            {(Object.keys(MODES) as Mode[]).map((m) => (
-              <Link
-                key={m}
-                href={buildHref({ mode: m, cap })}
-                className={`rounded border px-2 py-1 transition-colors ${
-                  m === mode
-                    ? "border-brand-700 bg-brand-950/40 text-oxblood-200"
-                    : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-neutral-200"
-                }`}
-                title={MODES[m].sub}
-              >
-                {MODES[m].label}
-              </Link>
-            ))}
-            <span className="ml-3">depth //</span>
-            {LIMIT_OPTIONS.map((n) => (
-              <Link
-                key={n}
-                href={buildHref({ mode, view, filter: filters, limit: n, cap })}
-                className={`rounded border px-2 py-1 transition-colors ${
-                  n === limit
-                    ? "border-brand-700 bg-brand-950/40 text-oxblood-200"
-                    : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-neutral-200"
-                }`}
-              >
-                {n}
-              </Link>
-            ))}
-            <span
-              className="ml-3"
-              title="Cap rows per host to prevent a single noisy server from saturating the depth budget. Within each host, the worst CVEs (ExPRT → exploit_status → KEV → CVSS) are kept."
-            >
-              per-host //
-            </span>
-            {CAP_OPTIONS.map((n) => (
-              <Link
-                key={n}
-                href={buildHref({ mode, view, filter: filters, limit, cap: n })}
-                className={`rounded border px-2 py-1 transition-colors ${
-                  n === cap
-                    ? "border-brand-700 bg-brand-950/40 text-oxblood-200"
-                    : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-neutral-200"
-                }`}
-              >
-                {n === 0 ? "off" : `top ${n}`}
-              </Link>
-            ))}
-          </div>
-
-          {cap > 0 && fanoutMeta && (
-            <div className="mt-3 rounded-md border border-neutral-800 bg-neutral-950/60 px-3 py-2 text-xs text-neutral-300">
-              Fleet sweep: queried {fanoutMeta.fleetSize.toLocaleString()}
-              {fanoutMeta.fleetTruncated ? `+ (capped at ${FANOUT_MAX_HOSTS})` : ""} managed{" "}
-              {fanoutMeta.fleetSize === 1 ? "host" : "hosts"}, found{" "}
-              {fanoutMeta.affectedHosts.toLocaleString()} with matching vulns, kept top {cap}{" "}
-              per host.
-              {fanoutMeta.trimmedRows > 0 &&
-                ` Trimmed ${fanoutMeta.trimmedRows.toLocaleString()} lower-priority ${fanoutMeta.trimmedRows === 1 ? "row" : "rows"} across ${fanoutMeta.trimmedHosts} ${fanoutMeta.trimmedHosts === 1 ? "host" : "hosts"}.`}
-              {fanoutMeta.worstHost &&
-                ` ${fanoutMeta.worstHost.hostname} alone returned ${fanoutMeta.worstHost.total.toLocaleString()}+ rows; drill into that host for full coverage.`}{" "}
-              Switch to <span className="font-mono">off</span> above for the raw global fetch.
-            </div>
-          )}
-          {cap > 0 && fanoutMeta && fanoutMeta.fleetTruncated && (
-            <div className="mt-2 rounded-md border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">
-              Fleet sweep capped at {FANOUT_MAX_HOSTS} hosts; tenant has{" "}
-              {fanoutMeta.fleetSize.toLocaleString()}. Hosts beyond the cap weren&apos;t queried.
-            </div>
-          )}
-
-          {truncated && (
-            <div className="mt-3 rounded-md border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">
-              Showing top {limit} rows — your tenant has more matches than this depth.
-              Counts and By-patch host totals shown on this page may undercount.
-              {limit < 2000 && " Bump depth to 2000 above for a more complete picture."}
-              {" "}The patch agent always re-enumerates the full host list per bundle before running, so execution is unaffected.
-            </div>
-          )}
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-6xl space-y-6">
+          <PageHero eyebrow="Vulnerabilities" title="What to patch first, across every host." />
 
           {"error" in result ? (
-            <div className="mt-6 rounded-lg border border-red-900 bg-red-950/40 px-4 py-3 text-sm text-red-200">
-              <div className="font-semibold">Failed to load vulnerabilities</div>
-              <div className="mt-1 font-mono text-xs">{result.error}</div>
-              <div className="mt-2 text-xs text-oxblood-300/70">
-                Upstream Falcon API failure (retried once). This is usually
-                transient — refresh in a moment.
-              </div>
-            </div>
+            <Notice tone="error">Falcon didn&apos;t return vulnerabilities. Refresh to try again. ({result.error})</Notice>
           ) : (
             <>
-              <div className="mt-6">
-                <VulnerabilityTriagePanel openCount={items.length} />
+              <div className="grid gap-3 sm:grid-cols-3">
+                <TileLink href={buildHref({ mode: "exploited", view: "patch", filter: ["exploited"] })}>
+                  <StatTile
+                    label="Being exploited"
+                    value={show(totals.exploited)}
+                    tone={totals.exploited ? "bad" : undefined}
+                    sub="Known to be used in attacks. Patch these first"
+                  />
+                </TileLink>
+                <TileLink href={buildHref({ mode: "critical", view: "patch", filter: ["criticalHigh"] })}>
+                  <StatTile
+                    label="Critical or high risk"
+                    value={show(urgent)}
+                    tone={urgent ? "warn" : undefined}
+                    sub={`${show(totals.critical)} critical, ${show(totals.high)} high`}
+                  />
+                </TileLink>
+                <TileLink href={buildHref({ mode: "newest" })}>
+                  <StatTile
+                    label="Open in total"
+                    value={show(totals.open)}
+                    sub={
+                      unmanaged > 0
+                        ? `${unmanaged.toLocaleString()} host${unmanaged === 1 ? "" : "s"} below ${unmanaged === 1 ? "has" : "have"} no sensor`
+                        : "Across every host"
+                    }
+                  />
+                </TileLink>
               </div>
-              <VulnerabilitiesTable items={items} defaultView={view} defaultFilters={filters} />
+
+              <VulnerabilitiesTable
+                key={`${mode}|${view}|${filters.join()}|${limit}|${cap}`}
+                items={items}
+                defaultView={view}
+                defaultFilters={filters}
+              />
+
+              <details open={tuned} className="rounded-xl border border-neutral-800 px-4 py-3 text-sm text-neutral-400">
+                <summary className="cursor-pointer text-neutral-300 hover:text-neutral-50">
+                  Showing {items.length.toLocaleString()} on {hosts.toLocaleString()} {hosts === 1 ? "host" : "hosts"}
+                  {cap > 0 ? `, the worst ${cap} per host` : ""}. Change what&apos;s loaded
+                </summary>
+                <div className="mt-4 space-y-3">
+                  <Choice label="Load">
+                    {(Object.keys(MODES) as Mode[]).map((m) => (
+                      <ChoiceLink key={m} href={buildHref({ mode: m, cap })} current={m === mode} title={MODES[m].sub}>
+                        {MODES[m].label}
+                      </ChoiceLink>
+                    ))}
+                  </Choice>
+                  <Choice label="Most per host">
+                    {CAP_OPTIONS.map((n) => (
+                      <ChoiceLink key={n} href={buildHref({ mode, view, filter: filters, limit, cap: n })} current={n === cap}>
+                        {n === 0 ? "No limit" : n}
+                      </ChoiceLink>
+                    ))}
+                  </Choice>
+                  <Choice label="Most in total">
+                    {LIMIT_OPTIONS.map((n) => (
+                      <ChoiceLink key={n} href={buildHref({ mode, view, filter: filters, limit: n, cap })} current={n === limit}>
+                        {n.toLocaleString()}
+                      </ChoiceLink>
+                    ))}
+                  </Choice>
+                  {fanoutMeta && (
+                    <p className="text-[13px] text-neutral-500">
+                      Checked {fanoutMeta.fleetSize.toLocaleString()}
+                      {fanoutMeta.fleetTruncated ? "+" : ""} hosts and found {fanoutMeta.affectedHosts.toLocaleString()} with
+                      matches.
+                      {fanoutMeta.trimmedRows > 0 && ` ${fanoutMeta.trimmedRows.toLocaleString()} lower-risk rows are left out.`}
+                      {fanoutMeta.worstHost &&
+                        ` ${fanoutMeta.worstHost.hostname} alone has ${fanoutMeta.worstHost.total.toLocaleString()} or more.`}
+                    </p>
+                  )}
+                </div>
+              </details>
+              {fanoutMeta?.fleetTruncated && (
+                <Notice tone="warn">
+                  Only the first {FANOUT_MAX_HOSTS.toLocaleString()} hosts were checked. This tenant has{" "}
+                  {fanoutMeta.fleetSize.toLocaleString()}.
+                </Notice>
+              )}
+              {truncated && (
+                <Notice tone="warn">
+                  There are more than {limit.toLocaleString()} matches, so host counts here may be low. Every affected host is
+                  looked up again before a patch runs.
+                </Notice>
+              )}
+
+              <AgentReport
+                title="Patch plan for the week"
+                description="Groups open vulnerabilities into a few actions and flags hosts that also have active detections."
+                action="Write plan"
+                endpoint="/api/triage/vulnerabilities"
+                webhookTitle="Vulnerability triage"
+                webhookSource="triage-vulns"
+              />
+              <Link
+                href="/vulnerabilities/adversary-exposure"
+                className="inline-block text-sm text-neutral-400 underline underline-offset-4 hover:text-neutral-100"
+              >
+                See which CVEs are tied to a named adversary
+              </Link>
             </>
           )}
         </div>
@@ -972,72 +742,34 @@ export default async function VulnerabilitiesPage({
   );
 }
 
-const POSTURE_TILE_TONE: Record<"neutral" | "amber", { border: string; value: string }> = {
-  neutral: { border: "border-neutral-800 bg-neutral-950/60", value: "text-neutral-100" },
-  amber: { border: "border-amber-900/60 bg-amber-950/30", value: "text-amber-200" },
-};
-
-function PostureTile({
-  label,
-  value,
-  sub,
-  tone = "neutral",
-}: {
-  label: string;
-  value: string;
-  sub: string;
-  tone?: "neutral" | "amber";
-}) {
-  const t = POSTURE_TILE_TONE[tone];
+function TileLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <div className={`rounded-lg border px-4 py-3 ${t.border}`}>
-      <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-400">{label}</div>
-      <div className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${t.value}`}>{value}</div>
-      <div className="mt-1 text-xs text-neutral-400">{sub}</div>
+    <Link href={href} className="block rounded-xl transition-colors hover:bg-neutral-900/60">
+      {children}
+    </Link>
+  );
+}
+
+function Choice({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="w-28 shrink-0 text-[13px]">{label}</span>
+      {children}
     </div>
   );
 }
 
-const HERO_TONE: Record<"red" | "amber" | "good", string> = {
-  red: "border-red-800 bg-red-950/40 hover:border-red-700",
-  amber: "border-amber-800 bg-amber-950/40 hover:border-amber-700",
-  good: "border-emerald-900/60 bg-emerald-950/30 hover:border-emerald-800",
-};
-
-const HERO_VALUE_TONE: Record<"red" | "amber" | "good", string> = {
-  red: "text-red-200",
-  amber: "text-amber-200",
-  good: "text-emerald-300",
-};
-
-function HeroCard({
-  tone,
-  eyebrow,
-  value,
-  label,
-  sub,
-  href,
-}: {
-  tone: "red" | "amber" | "good";
-  eyebrow: string;
-  value: string;
-  label: string;
-  sub: string;
-  href: string;
-}) {
+function ChoiceLink({ href, current, title, children }: { href: string; current: boolean; title?: string; children: ReactNode }) {
   return (
     <Link
       href={href}
-      className={`block rounded-lg border px-4 py-3 transition-colors ${HERO_TONE[tone]}`}
+      title={title}
+      aria-current={current ? "true" : undefined}
+      className={`rounded-md px-2.5 py-1 text-[13px] ${
+        current ? "bg-neutral-800 text-neutral-50" : "text-neutral-400 hover:bg-neutral-900 hover:text-neutral-100"
+      }`}
     >
-      <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-400">{eyebrow}</div>
-      <div className="mt-1 flex items-baseline gap-3">
-        <span className={`font-mono text-3xl font-semibold tabular-nums ${HERO_VALUE_TONE[tone]}`}>
-          {value}
-        </span>
-        <span className="text-sm font-medium text-neutral-200">{label}</span>
-      </div>
-      <div className="mt-1 text-xs text-neutral-400">{sub}</div>
+      {children}
     </Link>
   );
 }

@@ -305,7 +305,7 @@ export function ControlChatPanel({
           className="w-full resize-none rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-600 focus:border-brand-700 focus:outline-none"
         />
         <div className="mt-2 flex items-center justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-600">
+          <span className="text-xs text-neutral-600">
             {pending.length > 0 ? `${pending.length} awaiting approval` : "Enter to send"}
           </span>
           <div className="flex items-center gap-2">
@@ -313,7 +313,7 @@ export function ControlChatPanel({
               <button
                 type="button"
                 onClick={stop}
-                className="inline-flex items-center gap-1.5 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-200 transition hover:border-amber-700 hover:text-amber-200"
+                className="inline-flex items-center gap-1.5 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:border-amber-700 hover:text-amber-200"
               >
                 <Square className="h-3 w-3" strokeWidth={2.5} fill="currentColor" />
                 Stop
@@ -323,7 +323,7 @@ export function ControlChatPanel({
                 type="button"
                 onClick={() => void send(input)}
                 disabled={!input.trim()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-brand-600 bg-brand-600 px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white transition hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md border border-brand-600 bg-brand-600 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Send
                 <CornerDownLeft className="h-3.5 w-3.5" strokeWidth={2} />
@@ -355,14 +355,14 @@ function ToolLine({
           <button
             type="button"
             onClick={() => onApprove(tool.id, "allow")}
-            className="rounded-md border border-emerald-700 bg-emerald-900/40 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-200 transition hover:bg-emerald-800/50"
+            className="rounded-md border border-emerald-700 bg-emerald-900/40 px-3 py-1 text-xs font-medium text-emerald-200 transition hover:bg-emerald-800/50"
           >
             Allow
           </button>
           <button
             type="button"
             onClick={() => onApprove(tool.id, "deny")}
-            className="rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-oxblood-700 hover:text-oxblood-200"
+            className="rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1 text-xs font-medium text-neutral-300 transition hover:border-neutral-600 hover:text-white"
           >
             Deny
           </button>
@@ -372,7 +372,7 @@ function ToolLine({
   }
   const tone =
     tool.status === "error"
-      ? "text-oxblood-300"
+      ? "text-red-300"
       : tool.status === "running"
         ? "text-sky-300"
         : "text-neutral-500";

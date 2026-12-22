@@ -61,7 +61,7 @@ test("annotations flow from live falcon-mcp and there is no drift", async ({ pag
   // The page renders without the banner.
   await page.goto("/agent-toolbox", { waitUntil: "domcontentloaded", timeout: 60_000 });
   await expect(
-    page.getByRole("heading", { name: "One AI, the entire live Falcon tool surface." }),
+    page.getByRole("heading", { name: "Agent toolbox" }),
   ).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Approval-gate drift", { exact: false })).toHaveCount(0);
 });

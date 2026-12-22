@@ -1,8 +1,10 @@
 "use client";
 
+import HostReportLink from "./HostReportLink";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, ListChecks, Search, ShieldPlus, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, MessageSquare, ShieldPlus } from "lucide-react";
+import { EmptyRow, SeverityBadge, severityName, smallButton } from "./ui";
 import { buildPrimerHref } from "./primerHandoff";
 import ProcessTree from "./ProcessTree";
 
@@ -62,22 +64,14 @@ export type Detection = {
   adversary?: { id: string; name?: string };
 };
 
-const SEV_TONE: Record<string, string> = {
-  Critical: "bg-red-900/60 text-red-200 border border-red-800",
-  High: "bg-orange-900/60 text-orange-200 border border-orange-800",
-  Medium: "bg-yellow-900/60 text-yellow-100 border border-yellow-800",
-  Low: "bg-sky-900/60 text-sky-200 border border-sky-800",
-  Informational: "bg-neutral-800 text-neutral-300 border border-neutral-700",
-};
-
-const STATUS_TONE: Record<string, string> = {
-  new: "bg-emerald-900/60 text-emerald-200",
-  in_progress: "bg-amber-900/60 text-amber-200",
-  true_positive: "bg-red-900/60 text-red-200",
-  false_positive: "bg-neutral-800 text-neutral-400",
-  ignored: "bg-neutral-800 text-neutral-500",
-  closed: "bg-neutral-800 text-neutral-500",
-  reopened: "bg-emerald-900/60 text-emerald-200",
+const STATUS_LABEL: Record<string, string> = {
+  new: "New",
+  in_progress: "In progress",
+  true_positive: "True positive",
+  false_positive: "False positive",
+  ignored: "Ignored",
+  closed: "Closed",
+  reopened: "Reopened",
 };
 
 // Falcon-native adversary chip — see QueueTable's AdversaryChip for the
@@ -95,7 +89,7 @@ function AdversaryChip({
       href={buildPrimerHref(primer)}
       onClick={(e) => e.stopPropagation()}
       title={`Falcon-native attribution: ${adversary.name ?? adversary.id}. Click to ask about this adversary's tenant activity.`}
-      className="ml-2 inline-flex items-center rounded border border-brand-700/60 bg-brand-900/30 px-1.5 py-0.5 align-middle font-mono text-[10px] uppercase tracking-[0.08em] text-oxblood-200 transition hover:border-brand-600 hover:bg-brand-900/50 hover:text-oxblood-100"
+      className="ml-2 inline-flex items-center rounded-md bg-neutral-800 px-1.5 py-0.5 align-middle text-xs font-normal text-neutral-200 hover:bg-neutral-700"
     >
       {adversary.name ?? `adv ${adversary.id}`}
     </Link>
@@ -121,55 +115,38 @@ function triagePrimer(d: Detection): string {
 }
 
 function severityLabel(d: Detection): string {
-  if (d.severity_name) return d.severity_name;
-  const s = d.severity;
-  if (s == null) return "—";
-  if (s >= 90) return "Critical";
-  if (s >= 70) return "High";
-  if (s >= 50) return "Medium";
-  if (s >= 30) return "Low";
-  return "Informational";
+  return d.severity_name ?? severityName(d.severity);
 }
 
 function formatTime(iso?: string): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  // Fixed zone, so the server and the browser print the same text.
+  return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
 }
 
 export default function DetectionsTable({ items }: { items: Detection[] }) {
-  if (items.length === 0) {
-    return (
-      <div className="mt-6 flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-neutral-800 bg-neutral-950/60 p-12 text-center">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full border border-emerald-900/60 bg-emerald-950/40 text-emerald-300">
-          <ShieldCheck className="h-5 w-5" strokeWidth={1.75} />
-        </div>
-        <div className="text-base font-semibold text-neutral-100">No detections returned.</div>
-        <div className="max-w-sm text-sm text-neutral-500">
-          Your tenant may be quiet — or try a chat query for more flexible filtering.
-        </div>
-      </div>
-    );
-  }
+  if (items.length === 0) return <EmptyRow>No detections yet.</EmptyRow>;
 
   return (
-    <div className="mt-6 overflow-x-auto rounded-md border border-neutral-800 bg-neutral-950/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]">
-      <table className="w-full min-w-[720px] text-left text-[15px]">
-        <thead className="sticky top-0 z-10 bg-gradient-to-b from-neutral-900 to-neutral-950 font-mono text-[12px] uppercase tracking-[0.14em] text-neutral-400 backdrop-blur">
-          <tr className="border-b border-brand-900/40">
-            <th className="px-4 py-3 font-semibold">Time</th>
-            <th className="px-4 py-3 font-semibold">Sev</th>
-            <th className="px-4 py-3 font-semibold">Host</th>
-            <th className="px-4 py-3 font-semibold">Detection</th>
-            <th className="px-4 py-3 font-semibold">Tactic · Technique</th>
-            <th className="px-4 py-3 font-semibold">Status</th>
-            <th className="px-4 py-3 font-semibold">Action</th>
+    <div className="overflow-x-auto rounded-xl border border-neutral-800">
+      <table className="w-full min-w-[720px] text-left text-sm">
+        <thead className="text-[13px] text-neutral-400">
+          <tr>
+            <th className="px-4 py-2.5 font-medium">Severity</th>
+            <th className="px-4 py-2.5 font-medium">Detection</th>
+            <th className="px-4 py-2.5 font-medium">Host</th>
+            <th className="px-4 py-2.5 font-medium">Status</th>
+            <th className="px-4 py-2.5 font-medium">Time (UTC)</th>
+            <th className="px-4 py-2.5">
+              <span className="sr-only">Actions</span>
+            </th>
           </tr>
         </thead>
         <tbody>
           {items.map((d, i) => (
-            <Row key={d.composite_id ?? d.id ?? i} d={d} zebra={i % 2 === 1} />
+            <Row key={d.composite_id ?? d.id ?? i} d={d} />
           ))}
         </tbody>
       </table>
@@ -177,78 +154,49 @@ export default function DetectionsTable({ items }: { items: Detection[] }) {
   );
 }
 
-function Row({ d, zebra }: { d: Detection; zebra: boolean }) {
+function Row({ d }: { d: Detection }) {
   const [open, setOpen] = useState(false);
-  const sev = severityLabel(d);
-  const sevTone = SEV_TONE[sev] ?? SEV_TONE.Informational;
-  const statusTone =
-    (d.status && STATUS_TONE[d.status]) || "bg-neutral-800 text-neutral-400";
-  const detName = d.display_name ?? d.name ?? "—";
 
   return (
     <>
       <tr
-        className={`group cursor-pointer border-t border-neutral-800/80 transition-colors hover:bg-brand-950/15 focus-visible:bg-brand-950/15 ${zebra && !open ? "bg-neutral-950/40" : ""}`}
+        className="cursor-pointer border-t border-neutral-800 transition-colors hover:bg-neutral-900/50 focus-visible:bg-neutral-900/50"
         onClick={() => setOpen((o) => !o)}
         tabIndex={0}
+        aria-expanded={open}
         onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             setOpen((o) => !o);
           }
         }}
       >
-        <td className="whitespace-nowrap px-4 py-2.5 font-mono text-sm tabular-nums text-neutral-500">
-          {formatTime(d.created_timestamp)}
+        <td className="px-4 py-3">
+          <SeverityBadge name={severityLabel(d)} />
         </td>
-        <td className="px-4 py-2.5">
-          <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold ${sevTone}`}>
-            {sev}
-          </span>
-        </td>
-        <td className="px-4 py-2.5 text-neutral-200 group-hover:text-oxblood-200">
-          {d.device?.hostname ?? "—"}
-        </td>
-        <td className="px-4 py-2.5 text-neutral-100">
-          {detName}
-          {d.adversary && <AdversaryChip adversary={d.adversary} />}
-        </td>
-        <td className="px-4 py-2.5 text-neutral-300">
-          {d.tactic || d.technique ? (
-            <span>
-              <span className="text-neutral-400">{d.tactic ?? "—"}</span>
-              <span className="px-1 text-neutral-600">·</span>
-              <span>{d.technique ?? "—"}</span>
-              {d.technique_id && (
-                <span className="ml-2 font-mono text-xs text-neutral-600">
-                  {d.technique_id}
-                </span>
-              )}
-            </span>
-          ) : (
-            "—"
+        <td className="px-4 py-3">
+          <div className="font-medium text-neutral-50">
+            {d.display_name ?? d.name ?? "Unnamed detection"}
+            {d.adversary && <AdversaryChip adversary={d.adversary} />}
+          </div>
+          {(d.tactic || d.technique) && (
+            <div className="mt-0.5 text-[13px] text-neutral-500">{[d.tactic, d.technique].filter(Boolean).join(" · ")}</div>
           )}
         </td>
-        <td className="px-4 py-2.5">
-          <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-medium ${statusTone}`}>
-            {d.status ?? "—"}
-          </span>
-        </td>
-        <td className="px-4 py-2.5">
-          <Link
-            href={buildPrimerHref(triagePrimer(d))}
-            onClick={(e) => e.stopPropagation()}
-            title="Hand this detection off to chat as a decision-doc triage."
-            className="inline-flex items-center gap-1 rounded-md border border-brand-700/60 bg-brand-900/30 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-oxblood-200 transition hover:border-brand-600 hover:bg-brand-900/50 hover:text-oxblood-100"
-          >
-            <ListChecks className="h-3 w-3" strokeWidth={2} />
+        <td className="px-4 py-3 text-neutral-300">{d.device?.hostname ?? "—"}</td>
+        <td className="px-4 py-3 text-neutral-400">{d.status ? (STATUS_LABEL[d.status] ?? d.status) : "—"}</td>
+        <td className="whitespace-nowrap px-4 py-3 tabular-nums text-neutral-400">{formatTime(d.created_timestamp)}</td>
+        <td className="px-4 py-3 text-right">
+          <Link href={buildPrimerHref(triagePrimer(d))} onClick={(e) => e.stopPropagation()} className={smallButton}>
+            <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.75} />
             Triage
           </Link>
         </td>
       </tr>
       {open && (
-        <tr className="border-t border-neutral-800/80 bg-neutral-950/60">
-          <td colSpan={7} className="px-4 py-4">
+        <tr className="bg-neutral-900/30">
+          <td colSpan={6} className="px-4 py-4">
             <DetailPanel d={d} />
           </td>
         </tr>
@@ -262,7 +210,7 @@ function DetailPanel({ d }: { d: Detection }) {
     <div className="space-y-3">
       {d.description && (
         <div>
-          <div className="mb-1 text-xs uppercase tracking-wider text-neutral-500">
+          <div className="mb-1 text-xs text-neutral-500">
             Description
           </div>
           <div className="text-sm text-neutral-200">{d.description}</div>
@@ -294,7 +242,7 @@ function DetailPanel({ d }: { d: Detection }) {
       )}
       {d.cmdline && (
         <div>
-          <div className="mb-1 text-xs uppercase tracking-wider text-neutral-500">
+          <div className="mb-1 text-xs text-neutral-500">
             Command line
           </div>
           <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded bg-neutral-900 px-3 py-2 font-mono text-xs text-amber-200">
@@ -335,17 +283,17 @@ function DetailPanel({ d }: { d: Detection }) {
             href={d.falcon_host_link}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-sky-900/60 bg-sky-950/30 px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-sky-300 transition hover:border-sky-700 hover:text-white"
+            className={smallButton}
           >
-            Open in Falcon console
+            Open in Falcon
             <ArrowUpRight className="h-3 w-3" strokeWidth={2} />
           </a>
         </div>
       )}
 
       <details className="mt-1">
-        <summary className="cursor-pointer text-xs uppercase tracking-wider text-neutral-500 hover:text-neutral-300">
-          Raw detection JSON
+        <summary className="cursor-pointer text-xs text-neutral-500 hover:text-neutral-300">
+          Raw data
         </summary>
         <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded bg-neutral-900 px-3 py-2 font-mono text-xs text-neutral-400">
           {JSON.stringify(d, null, 2)}
@@ -370,28 +318,22 @@ function DetectionActions({ d }: { d: Detection }) {
     <div className="flex flex-wrap gap-2 pt-1">
       <Link
         href={buildPrimerHref(triagePrimer(d))}
-        className="inline-flex items-center gap-1.5 rounded-md border border-brand-700/60 bg-brand-900/30 px-2.5 py-1 text-xs font-medium text-oxblood-200 transition-colors hover:border-brand-600 hover:bg-brand-900/50 hover:text-oxblood-100"
+        className={smallButton}
       >
-        <ListChecks className="h-3 w-3" strokeWidth={2} />
+        <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.75} />
         Triage
       </Link>
       {hostname && (
-        <Link
-          href={`/investigate?host=${encodeURIComponent(hostname)}`}
-          className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-neutral-200 transition-colors hover:border-neutral-700 hover:text-white"
-        >
-          <Search className="h-3 w-3" strokeWidth={2} />
-          Investigate host
-        </Link>
+        <HostReportLink host={hostname} />
       )}
       {iocPrimer && (
         <Link
           href={buildPrimerHref(iocPrimer)}
           title={`Checks whether ${iocType} ${iocHash!.slice(0, 12)}… is already known to Falcon Intel or already on your custom IOC list. Only proposes adding it if both miss; you'll still confirm before any write runs.`}
-          className="inline-flex items-center gap-1.5 rounded-md border border-amber-900/60 bg-amber-950/40 px-2.5 py-1 text-xs font-medium text-amber-200 transition-colors hover:border-amber-700 hover:text-amber-100"
+          className={smallButton}
         >
-          <ShieldPlus className="h-3 w-3" strokeWidth={2} />
-          Triage hash
+          <ShieldPlus className="h-3.5 w-3.5" strokeWidth={1.75} />
+          Check file hash
         </Link>
       )}
     </div>
@@ -409,7 +351,7 @@ function Field({
 }) {
   return (
     <div>
-      <div className="text-xs uppercase tracking-wider text-neutral-500">{label}</div>
+      <div className="text-xs text-neutral-500">{label}</div>
       <div
         className={`text-neutral-200 ${mono ? "font-mono break-all text-sm" : "text-sm"}`}
       >

@@ -536,7 +536,7 @@ export default function Chat() {
             onClick={exportConversation}
             disabled={turns.length === 0}
             title="Download chat as markdown"
-            className="hidden h-9 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950/40 px-3 font-mono text-[12px] uppercase tracking-[0.12em] text-neutral-400 transition-[border-color,background-color,color] duration-150 hover:border-brand-700/60 hover:bg-neutral-900 hover:text-oxblood-200 disabled:cursor-not-allowed disabled:opacity-40 sm:flex"
+            className="hidden h-9 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950/40 px-3 text-[13px] text-neutral-400 transition-[border-color,background-color,color] duration-150 hover:border-neutral-600 hover:bg-neutral-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 sm:flex"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={2} />
             Export
@@ -544,7 +544,7 @@ export default function Chat() {
           <button
             onClick={reset}
             disabled={busy || (turns.length === 0 && !sessionId)}
-            className="flex h-9 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950/40 px-3 font-mono text-[12px] uppercase tracking-[0.12em] text-neutral-400 transition-[border-color,background-color,color] duration-150 hover:border-brand-700/60 hover:bg-neutral-900 hover:text-oxblood-200 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-9 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950/40 px-3 text-[13px] text-neutral-400 transition-[border-color,background-color,color] duration-150 hover:border-neutral-600 hover:bg-neutral-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2} />
             <span className="hidden sm:inline">New chat</span>
@@ -571,7 +571,7 @@ export default function Chat() {
           onClick={() => setRailOpen(true)}
           title="Show conversations"
           aria-label="Show conversations"
-          className="flex h-8 w-8 items-center justify-center rounded-md border border-neutral-800 bg-neutral-950/40 text-neutral-400 transition-[border-color,background-color,color] duration-150 hover:border-brand-700/60 hover:bg-neutral-900 hover:text-oxblood-200"
+          className="flex h-8 w-8 items-center justify-center rounded-md border border-neutral-800 bg-neutral-950/40 text-neutral-400 transition-[border-color,background-color,color] duration-150 hover:border-neutral-600 hover:bg-neutral-900 hover:text-neutral-50"
         >
           <PanelLeft className="h-4 w-4" strokeWidth={2} />
         </button>
@@ -592,24 +592,24 @@ export default function Chat() {
       </div>
 
       {activity && (
-        <div className="relative border-t border-neutral-800 bg-gradient-to-b from-neutral-950 to-brand-950/20 px-6 py-2.5">
+        <div className="relative border-t border-neutral-800 px-6 py-2.5">
           <div className="mx-auto flex max-w-3xl items-center gap-2.5 text-sm text-neutral-200">
             <span className="live-dot" />
-            <span className="font-mono text-[12px] uppercase tracking-[0.16em] text-neutral-400">
+            <span className="text-[13px] text-neutral-400">
               agent //
             </span>
             <span className="flex-1 font-medium">
               {activity.phase === "starting"
                 ? "Connecting to Falcon…"
                 : activity.phase === "running-tool"
-                  ? <>Running tool: <span className="font-mono text-oxblood-300">{activity.toolName}</span></>
+                  ? <>Running tool: <span className="font-mono text-neutral-200">{activity.toolName}</span></>
                   : "Eyas is thinking…"}
             </span>
             <button
               type="button"
               onClick={stop}
               title="Stop this run"
-              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-700 bg-neutral-900 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-200 transition-colors hover:border-amber-700 hover:bg-amber-950/40 hover:text-amber-200"
+              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-neutral-200 transition-colors hover:border-amber-700 hover:bg-amber-950/40 hover:text-amber-200"
             >
               <Square className="h-3 w-3" strokeWidth={2.5} fill="currentColor" />
               Stop
@@ -648,14 +648,14 @@ export default function Chat() {
               }
             }}
             placeholder="Eyas…"
-            className="max-h-[240px] min-h-[48px] flex-1 resize-none overflow-y-auto rounded-md border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-base text-neutral-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.02)] placeholder:text-neutral-600 focus:border-brand-700 focus:outline-none focus:ring-1 focus:ring-brand-700/40"
+            className="max-h-[240px] min-h-[48px] flex-1 resize-none overflow-y-auto rounded-md border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-base text-neutral-100 placeholder:text-neutral-600 focus:border-brand-700 focus:outline-none focus:ring-1 focus:ring-brand-700/40"
             rows={1}
             disabled={busy}
           />
           <button
             onClick={send}
             disabled={busy || !input.trim() || !sessionId}
-            className="flex items-center gap-1.5 rounded-md bg-brand-600 px-5 py-2.5 font-mono text-[12px] font-semibold uppercase tracking-[0.16em] text-white shadow-[0_0_24px_-4px_rgba(220,38,38,0.55),inset_0_1px_0_rgba(255,255,255,0.12)] transition-[background-color,box-shadow] duration-150 hover:bg-brand-500 hover:shadow-[0_0_32px_-4px_rgba(239,68,68,0.7),inset_0_1px_0_rgba(255,255,255,0.18)] disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600 disabled:shadow-none"
+            className="flex items-center gap-1.5 rounded-md bg-brand-600 px-5 py-2.5 text-[13px] font-medium text-white transition-[background-color,box-shadow] duration-150 hover:bg-brand-500 disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600"
           >
             {busy ? (
               <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-current" />
@@ -682,7 +682,7 @@ function EmptyState({ onPick }: { onPick: (prompt: string) => void }) {
   return (
     <div className="font-mono text-[13px] leading-relaxed text-neutral-400">
       <div className="text-neutral-500">
-        <span className="text-oxblood-400">$</span> agent --ready
+        <span className="text-neutral-500">$</span> agent --ready
       </div>
       <p className="mt-3 max-w-2xl text-neutral-300">
         Conversational access to your Falcon tenant. Ask across detections,
@@ -695,7 +695,7 @@ function EmptyState({ onPick }: { onPick: (prompt: string) => void }) {
             key={p}
             type="button"
             onClick={() => onPick(p)}
-            className="block w-full text-left text-neutral-500 transition-colors hover:text-oxblood-300"
+            className="block w-full text-left text-neutral-500 transition-colors hover:text-neutral-50"
           >
             <span className="text-neutral-700">›</span> {p}
           </button>
@@ -747,11 +747,9 @@ function AidrStatusBanner() {
     <div className="flex items-start gap-3 rounded-md border border-neutral-800 bg-neutral-950 px-4 py-3 text-sm text-neutral-300">
       <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-neutral-500" strokeWidth={1.75} />
       <div className="flex-1">
-        <span className="text-neutral-200">CrowdStrike AIDR isn&apos;t configured</span>{" "}
-        for this environment — chat will run without guardrails on prompt
-        injection, sensitive data, and policy violations. Configure it on{" "}
-        <a href="/config" className="text-oxblood-300 underline-offset-2 hover:underline">
-          /config
+        Chats here aren&apos;t checked for prompt injection or sensitive data. Turn on CrowdStrike AIDR in{" "}
+        <a href="/config" className="text-neutral-100 underline underline-offset-2">
+          Settings
         </a>
         .
       </div>
@@ -781,18 +779,18 @@ function AidrBlockBubble({ block }: { block: AidrBlock }) {
   const phaseLabel =
     block.phase === "input" ? "Prompt blocked" : "Response blocked";
   return (
-    <div className="rounded-lg border border-oxblood-400/40 bg-oxblood-950/30 px-5 py-4">
+    <div className="rounded-lg border border-red-800/40 bg-red-950/30 px-5 py-4">
       <div className="flex items-start gap-3">
         <ShieldAlert
-          className="mt-0.5 h-5 w-5 shrink-0 text-oxblood-300"
+          className="mt-0.5 h-5 w-5 shrink-0 text-red-300"
           strokeWidth={1.75}
         />
         <div className="flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-300">
+            <span className="text-xs font-semibold text-neutral-400">
               {phaseLabel}
             </span>
-            <span className="text-[11px] uppercase tracking-wider text-neutral-500">
+            <span className="text-xs text-neutral-500">
               CrowdStrike AIDR
             </span>
             {block.policy && (
@@ -809,7 +807,7 @@ function AidrBlockBubble({ block }: { block: AidrBlock }) {
               {block.detectors.map((d) => (
                 <span
                   key={d}
-                  className="rounded border border-oxblood-400/30 bg-oxblood-950/40 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-oxblood-200"
+                  className="rounded border border-red-800/30 bg-red-950/40 px-2 py-0.5 text-xs text-red-300"
                 >
                   {d.replace(/_/g, " ")}
                 </span>
@@ -848,7 +846,7 @@ function UserBubble({ text }: { text: string }) {
           type="button"
           onClick={() => setShowDetails((v) => !v)}
           aria-expanded={showDetails}
-          className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-oxblood-300/70 transition hover:text-oxblood-200"
+          className="mt-1 text-xs text-red-300 transition hover:text-white"
         >
           {showDetails ? "Hide instructions" : "Show instructions"}
         </button>
@@ -927,7 +925,7 @@ function AssistantBubble({ turn }: { turn: AssistantTurn }) {
               ({turn.toolUses.map((t) => t.name).join(" · ")})
             </span>
           </span>
-          <span className="text-xs uppercase tracking-wider text-neutral-500">
+          <span className="text-xs text-neutral-500">
             show
           </span>
         </button>
@@ -938,7 +936,7 @@ function AssistantBubble({ turn }: { turn: AssistantTurn }) {
               <button
                 type="button"
                 onClick={() => setToolsCollapsed(true)}
-                className="text-xs uppercase tracking-wider text-neutral-500 hover:text-neutral-300"
+                className="text-xs text-neutral-500 hover:text-neutral-300"
               >
                 hide tool calls
               </button>
@@ -963,15 +961,15 @@ function AssistantBubble({ turn }: { turn: AssistantTurn }) {
         <div data-print-target className="border border-neutral-800 bg-neutral-950 px-5 py-4">
           <div className="print-masthead hidden print:flex print:items-center print:justify-between print:border-b print:border-black/20 print:pb-3 print:mb-5">
             <div className="flex flex-col text-left">
-              <span className="text-[14px] font-extrabold uppercase tracking-[0.18em] text-neutral-900">
+              <span className="text-[14px] font-extrabold text-neutral-900">
                 Eyas
               </span>
-              <span className="text-[9px] uppercase tracking-[0.20em] text-neutral-500">
+              <span className="text-xs text-neutral-500">
                 Agentic console for CrowdStrike Falcon
               </span>
             </div>
             <div className="flex items-center gap-4">
-              <div className="text-right text-[9px] uppercase tracking-[0.18em] text-neutral-600">
+              <div className="text-right text-xs text-neutral-600">
                 <div>Data sourced from CrowdStrike Falcon</div>
                 <div>Not an official CrowdStrike product</div>
               </div>
@@ -1008,7 +1006,7 @@ function AssistantBubble({ turn }: { turn: AssistantTurn }) {
         </div>
       )}
       {turn.cancelled && !turn.error && (
-        <div className="inline-flex items-center gap-1.5 rounded-md border border-amber-900/60 bg-amber-950/30 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-amber-200">
+        <div className="inline-flex items-center gap-1.5 rounded-md border border-amber-900/60 bg-amber-950/30 px-2.5 py-1 text-xs font-semibold text-amber-200">
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-500" />
           Stopped
         </div>
@@ -1025,20 +1023,20 @@ function AssistantBubble({ turn }: { turn: AssistantTurn }) {
       )}
       {turn.done && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-neutral-400">
-          <span className="inline-flex items-center gap-1.5 border border-neutral-800 bg-neutral-950 px-2.5 py-1 font-mono text-[12px] uppercase tracking-[0.12em]">
-            <span className="font-semibold tabular-nums text-oxblood-300">{turn.done.iterations}</span>
+          <span className="inline-flex items-center gap-1.5 border border-neutral-800 bg-neutral-950 px-2.5 py-1 text-[13px]">
+            <span className="font-semibold tabular-nums text-neutral-200">{turn.done.iterations}</span>
             <span className="text-neutral-500">
               iter{turn.done.iterations === 1 ? "" : "s"}
             </span>
           </span>
-          <span className="inline-flex items-center gap-1.5 border border-neutral-800 bg-neutral-950 px-2.5 py-1 font-mono text-[12px] uppercase tracking-[0.12em]">
-            <span className="font-semibold tabular-nums text-oxblood-300">{turn.toolUses.length}</span>
+          <span className="inline-flex items-center gap-1.5 border border-neutral-800 bg-neutral-950 px-2.5 py-1 text-[13px]">
+            <span className="font-semibold tabular-nums text-neutral-200">{turn.toolUses.length}</span>
             <span className="text-neutral-500">
               tool{turn.toolUses.length === 1 ? "" : "s"}
             </span>
           </span>
           {turn.done.usage && (
-            <span className="font-mono text-[12px] uppercase tracking-[0.12em] tabular-nums text-neutral-500">
+            <span className="text-[13px] tabular-nums text-neutral-500">
               {turn.done.usage.input_tokens?.toLocaleString()} in ·{" "}
               {turn.done.usage.output_tokens?.toLocaleString()} out
             </span>
@@ -1125,7 +1123,7 @@ function ToolCall({
       : status === "running"
         ? "border-sky-900 bg-sky-950/40 text-sky-300"
         : status === "error" || status === "denied" || status === "timeout"
-          ? "border-red-900 bg-red-950/30 text-oxblood-300"
+          ? "border-red-900 bg-red-950/30 text-red-300"
           : "border-neutral-800 bg-neutral-950 text-neutral-400";
 
   const statusLabel =
@@ -1163,7 +1161,7 @@ function ToolCall({
       >
         <span className="flex min-w-0 items-center gap-2 truncate">
           {index !== undefined && (
-            <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center bg-neutral-900 px-1.5 text-xs font-bold text-oxblood-300">
+            <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center bg-neutral-900 px-1.5 text-xs font-medium text-neutral-300">
               {index}
             </span>
           )}
@@ -1175,7 +1173,7 @@ function ToolCall({
             </span>
           )}
         </span>
-        <span className="flex shrink-0 items-center gap-2 text-xs font-semibold uppercase tracking-wider">
+        <span className="flex shrink-0 items-center gap-2 text-xs font-semibold">
           {durationLabel && (
             <span className="font-mono text-[12px] font-medium normal-case tracking-normal text-neutral-500">
               {durationLabel}
@@ -1194,7 +1192,7 @@ function ToolCall({
         <div className="space-y-2.5 border-t border-current/20 px-3.5 py-3">
           {status === "pending" && <ApprovalSummary tool={tool} />}
           <div>
-            <div className="mb-1 text-xs font-semibold uppercase tracking-wider opacity-70">input</div>
+            <div className="mb-1 text-xs font-semibold opacity-70">input</div>
             <pre className="overflow-x-auto whitespace-pre-wrap break-words text-[13px] text-neutral-200">
               {JSON.stringify(tool.input, null, 2)}
             </pre>
@@ -1202,7 +1200,7 @@ function ToolCall({
           {status === "pending" && <ApprovalButtons toolUseId={tool.id} />}
           {tool.result && (
             <div>
-              <div className="mb-1 text-xs font-semibold uppercase tracking-wider opacity-70">
+              <div className="mb-1 text-xs font-semibold opacity-70">
                 {tool.result.isError ? "error" : "result"}
               </div>
               <pre className="max-h-96 overflow-y-auto whitespace-pre-wrap break-words text-[13px] text-neutral-200">
@@ -1424,7 +1422,7 @@ function VerifiedFacts({ tool }: { tool: ToolUse }) {
 
   return (
     <div className="mt-3 rounded-md border border-teal-700/50 bg-teal-950/30 px-3 py-2.5">
-      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-teal-300">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-teal-300">
         <ShieldCheck className="h-3.5 w-3.5" />
         Verified by Eyas — independent of the agent
       </div>
@@ -1674,7 +1672,7 @@ function ApprovalSummary({ tool }: { tool: ToolUse }) {
       { label: "Type", value: "static" },
     ];
     whatHappens = "Creates a new empty static host group on this tenant with the canonical app-managed naming. After this, save the returned id as the IR quarantine group on the active environment, then run extras_provision_quarantine_policy to attach the prevention policies.";
-    ifDenied = "No new host group is created. You can paste an existing group id into /config instead and skip directly to provisioning.";
+    ifDenied = "No new host group is created. You can paste an existing group id in Settings instead and skip directly to provisioning.";
   } else if (tool.name === "extras_teardown_project_eyas_managed") {
     const live = input.dry_run === false;
     title = live ? "Tear down every Project Eyas object on this tenant" : "Preview a Project Eyas teardown (no changes)";
@@ -1711,7 +1709,7 @@ function ApprovalSummary({ tool }: { tool: ToolUse }) {
       { label: "Type", value: "static" },
     ];
     whatHappens = "Creates a new empty static host group with the canonical app-managed naming. After this, save the returned id as the Shadow-AI banned group on the active environment, then run extras_provision_shadow_ai_banned_policy to attach the prevention policies + Shadow-AI rule group.";
-    ifDenied = "No new host group is created. You can paste an existing group id into /config instead and skip directly to provisioning.";
+    ifDenied = "No new host group is created. You can paste an existing group id in Settings instead and skip directly to provisioning.";
   } else if (tool.name === "extras_provision_shadow_ai_banned_policy") {
     const mode = get("mode") ?? "adopt";
     title = mode === "create_dedicated"
@@ -1755,7 +1753,7 @@ function ApprovalSummary({ tool }: { tool: ToolUse }) {
 
   return (
     <div className="rounded-md border border-amber-700/60 bg-amber-950/40 px-3.5 py-3">
-      <div className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+      <div className="text-xs font-semibold text-amber-300">
         Confirm write action
       </div>
       <div className="mt-0.5 text-[15px] font-semibold text-amber-100">{title}</div>
@@ -1778,7 +1776,7 @@ function ApprovalSummary({ tool }: { tool: ToolUse }) {
         <div className="mt-3 space-y-1.5 border-t border-amber-800/40 pt-3 text-[13px] leading-snug">
           {whatHappens && (
             <div className="flex items-baseline gap-2">
-              <span className="w-20 shrink-0 font-mono text-[10px] uppercase tracking-wide text-amber-400/80">
+              <span className="w-20 shrink-0 text-xs text-amber-400/80">
                 If approved
               </span>
               <span className="min-w-0 text-amber-50">{whatHappens}</span>
@@ -1786,7 +1784,7 @@ function ApprovalSummary({ tool }: { tool: ToolUse }) {
           )}
           {ifDenied && (
             <div className="flex items-baseline gap-2">
-              <span className="w-20 shrink-0 font-mono text-[10px] uppercase tracking-wide text-amber-400/80">
+              <span className="w-20 shrink-0 text-xs text-amber-400/80">
                 If denied
               </span>
               <span className="min-w-0 text-amber-50/90">{ifDenied}</span>

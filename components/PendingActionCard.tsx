@@ -56,13 +56,13 @@ export default function PendingActionCard({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="rounded-lg border border-brand-900/60 bg-gradient-to-b from-brand-950/30 to-neutral-950 p-4 shadow-[0_0_28px_-12px_rgba(220,38,38,0.4)]">
+      <div className="rounded-lg border border-neutral-700 bg-neutral-900/50 p-4">
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-brand-900/60 bg-brand-950/50 text-oxblood-300">
+          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-neutral-800 text-neutral-300">
             <Icon className="h-4.5 w-4.5" strokeWidth={1.75} />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-neutral-500">
+            <div className="text-xs text-neutral-500">
               Pending action
             </div>
             <div className="mt-0.5 text-[15px] font-semibold leading-snug text-white">
@@ -82,7 +82,7 @@ export default function PendingActionCard({
                 type="button"
                 onClick={onStart}
                 disabled={busy}
-                className="flex items-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-white shadow-[0_0_24px_-6px_rgba(220,38,38,0.6),inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-brand-500 disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600 disabled:shadow-none"
+                className="flex items-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-brand-500 disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600"
               >
                 <Play className="h-3 w-3" strokeWidth={2.5} fill="currentColor" />
                 Start
@@ -90,7 +90,7 @@ export default function PendingActionCard({
               <button
                 type="button"
                 onClick={onCancel}
-                className="flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-300 transition hover:border-neutral-700 hover:text-white"
+                className="flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white"
               >
                 <X className="h-3 w-3" strokeWidth={2.5} />
                 Cancel
@@ -99,7 +99,7 @@ export default function PendingActionCard({
                 <button
                   type="button"
                   onClick={onEdit}
-                  className="font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500 transition hover:text-oxblood-300"
+                  className="text-xs text-neutral-500 transition hover:text-white"
                 >
                   Edit as message
                 </button>
@@ -108,7 +108,7 @@ export default function PendingActionCard({
                 type="button"
                 onClick={() => setShowInstruction((v) => !v)}
                 aria-expanded={showInstruction}
-                className="ml-auto flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500 transition hover:text-neutral-300"
+                className="ml-auto flex items-center gap-1 text-xs text-neutral-500 transition hover:text-neutral-300"
               >
                 <ChevronDown
                   className={`h-3.5 w-3.5 transition-transform ${showInstruction ? "rotate-180" : ""}`}

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown, ChevronRight, Layers, RefreshCw } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import HostsTable, { type Host } from "@/components/HostsTable";
+import { EmptyRow, Notice, Section, SkeletonRows, quietButton } from "@/components/ui";
 
 type GroupSummary = {
   id: string;
@@ -15,6 +16,7 @@ export default function HostsTablePanel() {
   const [groups, setGroups] = useState<GroupSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [all, setAll] = useState(false);
 
   const loadGroups = async () => {
     setLoading(true);
@@ -35,55 +37,30 @@ export default function HostsTablePanel() {
     void loadGroups();
   }, []);
 
+  const shown = all ? groups : groups?.slice(0, 8);
   return (
-    <section className="mt-8 rounded-lg border border-neutral-900 bg-neutral-950/40 shadow-lg shadow-black/40">
-      <div className="flex items-center justify-between gap-3 px-6 py-4">
-        <div className="flex items-center gap-2.5">
-          <Layers className="h-4 w-4 text-neutral-400" strokeWidth={1.75} />
-          <span className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-neutral-300">
-            Hosts by group
-          </span>
-          {groups && (
-            <span className="font-mono text-[11px] text-neutral-500">
-              {groups.length} group{groups.length === 1 ? "" : "s"}
-            </span>
-          )}
-        </div>
-        <button
-          onClick={loadGroups}
-          disabled={loading}
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
-        >
-          <RefreshCw
-            className={`h-3 w-3 ${loading ? "animate-spin" : ""}`}
-            strokeWidth={1.75}
-          />
-          Refresh
-        </button>
-      </div>
-
-      <div className="border-t border-neutral-900 px-6 pb-6">
-        {error && (
-          <div className="mt-4 rounded-md border border-red-900 bg-red-950/40 px-3 py-2 font-mono text-xs text-red-200">
-            {error}
-          </div>
-        )}
-
-        {!error && groups && groups.length === 0 && (
-          <div className="mt-4 rounded-md border border-dashed border-neutral-800 bg-neutral-950/60 px-4 py-6 text-center text-sm text-neutral-500">
-            No host groups defined in this tenant.
-          </div>
-        )}
-
-        {!error && groups && groups.length > 0 && (
-          <ul className="mt-4 space-y-2">
-            {groups.map((g) => (
+    <Section title="Host groups" count={groups?.length} hint="Open a group to see its hosts.">
+      {error ? (
+        <Notice tone="error">{error}</Notice>
+      ) : loading || !groups ? (
+        <SkeletonRows rows={3} className="h-12" />
+      ) : groups.length === 0 ? (
+        <EmptyRow>This tenant has no host groups.</EmptyRow>
+      ) : (
+        <>
+          <ul className="divide-y divide-neutral-800 overflow-hidden rounded-xl border border-neutral-800">
+            {shown?.map((g) => (
               <GroupRow key={g.id} group={g} />
             ))}
           </ul>
-        )}
-      </div>
-    </section>
+          {groups.length > 8 && !all && (
+            <button type="button" onClick={() => setAll(true)} className={`${quietButton} mt-2.5 w-full`}>
+              Show all {groups.length}
+            </button>
+          )}
+        </>
+      )}
+    </Section>
   );
 }
 
@@ -120,7 +97,7 @@ function GroupRow({ group }: { group: GroupSummary }) {
   };
 
   return (
-    <li className="rounded-md border border-neutral-900 bg-neutral-950/60">
+    <li>
       <button
         onClick={handleToggle}
         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-neutral-900/50"
@@ -141,7 +118,7 @@ function GroupRow({ group }: { group: GroupSummary }) {
             {group.name}
           </span>
           {group.group_type && (
-            <span className="rounded border border-neutral-800 bg-neutral-950 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-400">
+            <span className="rounded border border-neutral-800 bg-neutral-950 px-1.5 py-0.5 text-xs text-neutral-400">
               {group.group_type}
             </span>
           )}
@@ -153,8 +130,7 @@ function GroupRow({ group }: { group: GroupSummary }) {
           )}
         </div>
         <span className="font-mono text-[11px] text-neutral-500">
-          {!open && members === null && "click to expand"}
-          {open && loading && "loading…"}
+                    {open && loading && "loading…"}
         </span>
       </button>
 

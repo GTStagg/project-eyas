@@ -7,10 +7,11 @@
 // keepMounted keeps the ControlChatPanel alive while the dock is closed, so the
 // transcript resumes on reopen (the persistent control-chat session).
 
+import Link from "next/link";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import SnackPanel from "./SnackPanel";
 import { ControlChatPanel } from "./panels/ControlChatPanel";
-import { fullChatFooter } from "./home/widgets";
+import { quietButton } from "./ui";
 
 type ChatDockApi = { open: () => void; close: () => void };
 
@@ -38,8 +39,8 @@ export default function ChatDockProvider({ children }: { children: ReactNode }) 
         open={open}
         onClose={close}
         title="Ask the agent"
-        subtitle="Full tool access · writes need approval"
-        footer={fullChatFooter()}
+        subtitle="It asks before changing anything"
+        footer={<Link href="/" className={quietButton}>Open full chat</Link>}
         width="lg"
         keepMounted
       >

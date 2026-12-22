@@ -33,24 +33,32 @@ type FetchResult =
 
 // Shared fetch + deterministic enrichment for both GET and POST.
 async function fetchQuarantine(client: Client): Promise<FetchResult> {
-  const result = await client.callTool({
-    name: "falcon_search_quarantined_files",
-    arguments: { limit: 500, sort: "date_updated|desc" },
-  });
-  const text = mcpText(result.content);
+  // Most records are files already purged, so the held ones get a search of
+  // their own; otherwise older held files fall outside the newest 500.
+  const search = async (filter?: string) => {
+    const result = await client.callTool({
+      name: "falcon_search_quarantined_files",
+      arguments: { limit: 500, sort: "date_updated|desc", ...(filter ? { filter } : {}) },
+    });
+    return mcpText(result.content);
+  };
+  const texts = await Promise.all([search("state:'quarantined'"), search()]);
 
-  if (isScopeDenied(text)) {
-    return {
-      kind: "scope_pending",
-      note: "The Falcon API client does not carry the Quarantine scope.",
-    };
+  const rows = new Map<unknown, Record<string, unknown>>();
+  for (const text of texts) {
+    if (isScopeDenied(text)) {
+      return {
+        kind: "scope_pending",
+        note: "The Falcon API client does not carry the Quarantine scope.",
+      };
+    }
+    const parsed = parseConcatenatedJson<Record<string, unknown>>(text);
+    const errMsg = detectFalconError(parsed);
+    if (errMsg) return { kind: "error", error: errMsg };
+    for (const r of parsed) rows.set(r.id ?? r, r);
   }
 
-  const parsed = parseConcatenatedJson<Record<string, unknown>>(text);
-  const errMsg = detectFalconError(parsed);
-  if (errMsg) return { kind: "error", error: errMsg };
-
-  const summary = summarizeQuarantine(normalizeQuarantineRecords(parsed));
+  const summary = summarizeQuarantine(normalizeQuarantineRecords([...rows.values()]));
   return { kind: "ok", summary };
 }
 

@@ -12,40 +12,29 @@ test("/shadow-ai renders panel + populates from fleet egress scan", async ({
   await page.goto("/shadow-ai", { waitUntil: "domcontentloaded" });
 
   // Hero copy + panel header are in the DOM immediately (server-rendered).
-  await expect(
-    page.getByRole("heading", {
-      name: /Find unsanctioned generative-AI tooling/i,
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Fleet egress scan", { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "AI use", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Hosts using AI services/ })).toBeVisible();
 
   // Hours selector chips are present.
   await expect(
-    page.getByRole("button", { name: "24h", exact: true }),
+    page.getByRole("button", { name: "1d", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "168h", exact: true }),
+    page.getByRole("button", { name: "7d", exact: true }),
   ).toBeVisible();
 
-  // Wait for the fleet API to settle. The panel renders one of three
-  // terminal states: an items list, "No DNS queries..." empty state, or
-  // an error banner. Assert one of them appears so we know the network
-  // round-trip completed without leaving the page in a permanent
-  // loading skeleton.
-  const itemHeading = page.getByRole("heading", {
-    name: /host(?:s)? with AI egress signal/i,
-  });
-  const emptyHint = page.getByText(/No DNS queries to known AI-egress/i);
-  const scopePending = page.getByText(/NGSIEM scope is not granted/i);
+  // Wait for the fleet API to settle. It ends as a list of hosts, an
+  // empty state, or a permission notice, never a permanent loading state.
+  const hostRow = page.getByRole("button", { name: /\d lookups?/ }).first();
+  const emptyHint = page.getByText(/No host looked up a known AI service/i);
+  const scopePending = page.getByText(/needs the .* permission/i);
   await expect(
-    itemHeading.or(emptyHint).or(scopePending),
+    hostRow.or(emptyHint).or(scopePending),
   ).toBeVisible({ timeout: 30000 });
 
   // Switch the hours selector and verify the panel re-fetches without
   // crashing (catches the most common useEffect dep mistake).
-  await page.getByRole("button", { name: "168h", exact: true }).click();
+  await page.getByRole("button", { name: "7d", exact: true }).click();
   // Brief pause for refetch state to settle.
   await page.waitForTimeout(1500);
 

@@ -58,7 +58,7 @@ const KIND_STYLE: Record<
   error: {
     border: "border-l-oxblood-500",
     icon: XCircle,
-    iconClass: "text-oxblood-300",
+    iconClass: "text-red-300",
   },
 };
 

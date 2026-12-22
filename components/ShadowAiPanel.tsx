@@ -1,7 +1,8 @@
 "use client";
 
+import { EmptyRow, NeedsAccess, Notice, Section, SkeletonRows, smallButton } from "@/components/ui";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, RefreshCw, Sparkles, MessageSquare, Shield, Check, ShieldAlert } from "lucide-react";
+import { ChevronDown, RefreshCw, MessageSquare, Shield, Check, ShieldAlert } from "lucide-react";
 import HostActionButtons from "@/components/HostActionButtons";
 import { buildPrimerHref } from "@/components/primerHandoff";
 
@@ -360,77 +361,35 @@ export default function ShadowAiPanel() {
   const items = data?.items ?? [];
 
   return (
-    <section className="rounded-lg border border-neutral-800 bg-gradient-to-br from-neutral-950 via-neutral-950 to-neutral-950 p-6 shadow-lg shadow-black/40">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-orange-900/60 bg-orange-950/40 text-orange-300">
-            <Sparkles className="h-5 w-5" strokeWidth={1.75} />
-          </div>
-          <div>
-            <div className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-orange-300">
-              Fleet egress scan
-            </div>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white">
-              {data?.scope_pending
-                ? "NGSIEM scope pending."
-                : `${items.length} host${items.length === 1 ? "" : "s"} with AI egress signal.`}
-            </h2>
-            <p className="mt-1.5 max-w-3xl text-sm text-neutral-400">
-              DNS queries to the AI-egress catalog over the last {hours}h, grouped by host and tool. Drill into a host for the full triple-layer profile (apps + MCP + egress) and a posture verdict.
-              {data?.events_scanned !== undefined && (
-                <>
-                  {" "}
-                  <span className="font-mono text-[11px] text-neutral-500">
-                    {data.events_scanned.toLocaleString()} DNS events scanned
-                    {data.truncated ? " · result truncated" : ""}.
-                  </span>
-                </>
-              )}
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <div className="flex overflow-hidden rounded-md border border-neutral-800 bg-neutral-950">
+    <Section
+      title="Hosts using AI services"
+      count={data && !data.scope_pending ? items.length : undefined}
+      hint={`Hosts that looked up a known AI service in the last ${hours / 24 === 1 ? "24 hours" : `${hours / 24} days`}.${data?.truncated ? " There are more than fit here." : ""}`}
+      right={
+        <>
+          <div className="inline-flex rounded-lg border border-neutral-800 p-0.5">
             {HOURS_OPTIONS.map((h) => (
               <button
                 key={h}
+                type="button"
+                aria-pressed={hours === h}
                 onClick={() => setHours(h)}
-                className={`px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] transition ${
-                  hours === h
-                    ? "bg-neutral-800 text-white"
-                    : "text-neutral-400 hover:text-white"
-                }`}
+                className={`rounded-md px-2.5 py-1 text-[13px] ${hours === h ? "bg-neutral-800 text-neutral-50" : "text-neutral-400 hover:text-neutral-100"}`}
               >
-                {h}h
+                {h / 24}d
               </button>
             ))}
           </div>
-          <button
-            onClick={runAudit}
-            disabled={auditLoading}
-            title="Walk the chain from the AI-Banned host group → prevention policies → IOA rule group binding. Reports whether Ban+Clean is actually enforcing."
-            className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
-          >
-            <ShieldAlert
-              className={`h-3 w-3 ${auditLoading ? "animate-pulse" : ""}`}
-              strokeWidth={1.75}
-            />
-            Audit enforcement chain
+          <button type="button" onClick={runAudit} disabled={auditLoading} title="Checks that banned AI tools are really blocked" className={smallButton}>
+            <ShieldAlert className={`h-3.5 w-3.5 ${auditLoading ? "animate-pulse" : ""}`} strokeWidth={1.75} />
+            Check blocking
           </button>
-          <button
-            onClick={refresh}
-            disabled={loading}
-            className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
-          >
-            <RefreshCw
-              className={`h-3 w-3 ${loading ? "animate-spin" : ""}`}
-              strokeWidth={1.75}
-            />
-            Refresh
+          <button type="button" onClick={refresh} disabled={loading} aria-label="Refresh" className={smallButton}>
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           </button>
-        </div>
-      </div>
-
+        </>
+      }
+    >
       {auditOpen && (
         <AuditPanel
           audit={audit}
@@ -444,7 +403,7 @@ export default function ShadowAiPanel() {
           {Object.entries(verdictBuckets).map(([v, n]) => (
             <span
               key={v}
-              className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] ${VERDICT_TONE[v] ?? VERDICT_TONE.no_signal}`}
+              className={`rounded border px-2 py-0.5 text-xs ${VERDICT_TONE[v] ?? VERDICT_TONE.no_signal}`}
             >
               {VERDICT_LABEL[v] ?? v} · {n}
             </span>
@@ -452,26 +411,17 @@ export default function ShadowAiPanel() {
         </div>
       )}
 
-      {error && (
-        <div className="mt-4 rounded-md border border-red-900 bg-red-950/40 px-3 py-2 font-mono text-xs text-red-200">
-          {error}
-        </div>
-      )}
+      {error && <Notice tone="error">{error}</Notice>}
+      {loading && !data && <SkeletonRows rows={3} />}
 
-      {data?.scope_pending && (
-        <div className="mt-4 rounded-md border border-dashed border-neutral-800 bg-neutral-950/60 px-4 py-6 text-sm text-neutral-400">
-          NGSIEM scope is not granted on this tenant API client. Once granted, this surface will populate automatically.
-        </div>
-      )}
+      {data?.scope_pending && <NeedsAccess what="NGSIEM" />}
 
       {!error && !loading && data?.ok && items.length === 0 && (
-        <div className="mt-4 rounded-md border border-dashed border-neutral-800 bg-neutral-950/60 px-4 py-6 text-center text-sm text-neutral-500">
-          No DNS queries to known AI-egress endpoints in the last {hours}h.
-        </div>
+        <EmptyRow>No host looked up a known AI service.</EmptyRow>
       )}
 
       {items.length > 0 && (
-        <ul className="mt-4 divide-y divide-neutral-900 rounded-md border border-neutral-900 bg-neutral-950/40">
+        <ul className="divide-y divide-neutral-800 overflow-hidden rounded-xl border border-neutral-800">
           {items.map((item) => {
             const isOpen = expanded === item.aid;
             const scan = hostScans[item.aid];
@@ -495,31 +445,31 @@ export default function ShadowAiPanel() {
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="truncate font-mono text-sm text-white">
+                        <span className="truncate text-[15px] font-medium text-neutral-50">
                           {item.hostname ??
                             `AID ${item.aid.slice(0, 8)}…${item.aid.slice(-4)}`}
                         </span>
                         {!item.hostname && (
-                          <span className="rounded border border-neutral-800 bg-neutral-950 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-500">
-                            not in host inventory
+                          <span className="rounded border border-neutral-800 bg-neutral-950 px-1.5 py-0.5 text-xs text-neutral-500">
+                            Not in host inventory
                           </span>
                         )}
                         {scan?.verdict && (
                           <span
-                            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] ${VERDICT_TONE[scan.verdict] ?? VERDICT_TONE.no_signal}`}
+                            className={`rounded border px-1.5 py-0.5 text-xs ${VERDICT_TONE[scan.verdict] ?? VERDICT_TONE.no_signal}`}
                           >
                             {VERDICT_LABEL[scan.verdict] ?? scan.verdict}
                           </span>
                         )}
-                        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-500">
-                          {totalQueries.toLocaleString()} DNS hits
+                        <span className="text-xs text-neutral-500">
+                          {totalQueries.toLocaleString()} lookups
                         </span>
                       </div>
                       <div className="mt-1 flex flex-wrap gap-1.5">
                         {item.tools.slice(0, 6).map((t) => (
                           <span
                             key={t.tool}
-                            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
+                            className={`rounded border px-1.5 py-0.5 text-xs ${
                               t.sanctioned
                                 ? VERDICT_TONE.sanctioned
                                 : POSTURE_TONE[t.posture] ?? POSTURE_TONE.saas_chat_browser
@@ -580,7 +530,7 @@ export default function ShadowAiPanel() {
           })}
         </ul>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -617,9 +567,9 @@ function HostScanDetail({
   // a host with zero observed Shadow-AI signal shouldn't be moved to
   // the banned group from this surface.
   const banDisabledReason = !bannedGroupId
-    ? "Shadow-AI banned host group is not set on the active environment (/config)"
+    ? "Set up the banned group in Settings first"
     : empty
-      ? "no Shadow-AI artifacts to clean on this host"
+      ? "Nothing to remove on this host"
       : null;
 
   return (
@@ -627,32 +577,32 @@ function HostScanDetail({
       <div className="flex flex-wrap items-center gap-2">
         <a
           href={buildPrimerHref(primer)}
-          className="flex h-8 items-center gap-1.5 rounded-md border border-orange-900/60 bg-orange-950/40 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-orange-200 transition hover:bg-orange-900/40 hover:text-white"
+          className="flex h-8 items-center gap-1.5 rounded-md border border-orange-900/60 bg-orange-950/40 px-2.5 text-xs font-medium text-orange-200 transition hover:bg-orange-900/40 hover:text-white"
         >
           <MessageSquare className="h-3 w-3" strokeWidth={1.75} />
-          Ask agent
+          Ask about this host
         </a>
         {banDisabledReason ? (
           <span
             title={banDisabledReason}
-            className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950/60 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-600"
+            className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950/60 px-2.5 text-xs font-semibold text-neutral-600"
           >
             <Shield className="h-3 w-3" strokeWidth={1.75} />
-            Ban + Clean (workflow) unavailable
+            Block and remove
           </span>
         ) : (
           <a
             href={buildPrimerHref(banPrimer!)}
-            title="Move host into AI-Banned group, fire per-product uninstalls, add detect-only IOCs for SaaS endpoints. Each write step prompts for approval."
-            className="flex h-8 items-center gap-1.5 rounded-md border border-brand-900/60 bg-brand-950/40 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-oxblood-200 transition hover:bg-brand-900/40 hover:text-white"
+            title="Moves the host to the banned group, uninstalls the tools and watches for the services. You approve each step."
+            className="flex h-8 items-center gap-1.5 rounded-md border border-neutral-800 bg-transparent px-2.5 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 hover:text-white"
           >
             <Shield className="h-3 w-3" strokeWidth={1.75} />
-            Ban + Clean (workflow)
+            Block and remove
           </a>
         )}
         {scan.partial && (
-          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-amber-300">
-            Partial result — at least one NGSIEM pass returned an error
+          <span className="text-xs text-amber-300">
+            Part of this search failed, so something may be missing
           </span>
         )}
         {scan.events_scanned !== undefined && (
@@ -665,10 +615,7 @@ function HostScanDetail({
 
       {empty && (
         <div className="rounded-md border border-dashed border-neutral-800 bg-neutral-950/60 px-3 py-4 text-center text-sm text-neutral-500">
-          Egress observed at the fleet layer, but no app, MCP, or DNS catalog
-          match on this host within the deeper window. The egress may be from
-          a process the catalog doesn&apos;t enumerate (e.g. a background
-          browser tab); widen <code>hours</code> or inspect manually.
+          This host looked up an AI service, but no known AI app, agent or tool server was seen on it. It may be a browser tab.
         </div>
       )}
 
@@ -693,7 +640,7 @@ function HostScanDetail({
 
       {mcp.length > 0 && (
         <DetailList
-          title="MCP / agentic-framework processes"
+          title="AI agents and tool servers"
           onToggleSanction={onToggleSanction}
           rows={mcp.map((m) => ({
             tool: m.tool,
@@ -708,7 +655,7 @@ function HostScanDetail({
 
       {egress.length > 0 && (
         <DetailList
-          title="DNS egress to AI endpoints"
+          title="AI services it looked up"
           onToggleSanction={onToggleSanction}
           rows={egress.map((e) => ({
             tool: e.tool,
@@ -723,7 +670,7 @@ function HostScanDetail({
 
       {localInference.length > 0 && (
         <DetailList
-          title="Local-inference connections (loopback = host serves a model · peer = host consumes a peer's model)"
+          title="Models running locally or on a nearby host"
           onToggleSanction={onToggleSanction}
           rows={localInference.map((li) => {
             const remote =
@@ -734,7 +681,7 @@ function HostScanDetail({
                     : "")
                 : "127.0.0.0/8";
             const headTag =
-              li.scope === "peer" ? "PEER" : "LOOPBACK";
+              li.scope === "peer" ? "Another host" : "This host";
             return {
               tool: li.tool,
               head: `${headTag} · ${li.tool}:${li.port}`,
@@ -775,7 +722,7 @@ function AuditPanel({
   return (
     <div className={`mt-4 rounded-md border ${tone} px-4 py-3`}>
       <div className="flex items-center justify-between gap-2">
-        <div className={`font-mono text-[11px] font-semibold uppercase tracking-[0.14em] ${headlineTone}`}>
+        <div className={` text-xs font-semibold ${headlineTone}`}>
           {loading
             ? "Auditing prevention binding…"
             : ready
@@ -786,7 +733,7 @@ function AuditPanel({
         </div>
         <button
           onClick={onClose}
-          className="font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-500 hover:text-white"
+          className="text-xs text-neutral-500 hover:text-white"
         >
           Close
         </button>
@@ -875,7 +822,7 @@ function DetailList({
 }) {
   return (
     <div>
-      <div className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-400">
+      <div className="mb-1.5 text-xs font-semibold text-neutral-400">
         {title}
       </div>
       <ul className="divide-y divide-neutral-900 rounded-md border border-neutral-900 bg-neutral-950/60">
@@ -884,7 +831,7 @@ function DetailList({
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-sm text-white">{r.head}</span>
               <span
-                className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
+                className={`rounded border px-1.5 py-0.5 text-xs ${
                   r.sanctioned
                     ? VERDICT_TONE.sanctioned
                     : POSTURE_TONE[r.posture] ?? "border-neutral-800 bg-neutral-950 text-neutral-300"
@@ -899,7 +846,7 @@ function DetailList({
                     ? `Remove "${r.tool}" from this tenant's sanctioned-tools list`
                     : `Mark "${r.tool}" sanctioned for this tenant — drops it from the verdict signal bag and hides it from fleet-only-sanctioned hosts`
                 }
-                className={`ml-auto flex h-6 items-center gap-1 rounded border px-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] transition ${
+                className={`ml-auto flex h-6 items-center gap-1 rounded border px-1.5 text-xs font-medium transition ${
                   r.sanctioned
                     ? "border-emerald-900/60 bg-emerald-950/40 text-emerald-200 hover:border-emerald-800 hover:text-white"
                     : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:border-emerald-900 hover:text-emerald-200"

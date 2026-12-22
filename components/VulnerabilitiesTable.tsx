@@ -1,8 +1,11 @@
 "use client";
 
+import { isBeingExploited, isRealFix } from "@/lib/vulnerabilities/signals";
+import { EmptyRow, SeverityBadge, smallButton } from "./ui";
+import HostReportLink from "./HostReportLink";
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, ChevronRight, ExternalLink, MessageSquare, Search, ShieldCheck, Wrench } from "lucide-react";
+import { ArrowUpRight, ChevronRight, ExternalLink, MessageSquare, Wrench } from "lucide-react";
 import AgentRun, { type AgentRunHandle } from "@/components/AgentRun";
 import { buildPrimerHref } from "@/components/primerHandoff";
 
@@ -77,28 +80,11 @@ export type Vulnerability = {
 // ExPRT is the higher-signal risk rating (CrowdStrike's adjusted score factoring in
 // real-world exploitation), so it gets the strong palette. Severity is the raw CVSS
 // bucket — useful but secondary, so it gets the subdued pill treatment.
-const EXPRT_TONE: Record<string, string> = {
-  CRITICAL: "bg-red-900/60 text-red-200 border border-red-800",
-  HIGH: "bg-orange-900/60 text-orange-200 border border-orange-800",
-  MEDIUM: "bg-yellow-900/60 text-yellow-100 border border-yellow-800",
-  LOW: "bg-sky-900/60 text-sky-200 border border-sky-800",
-  MINIMAL: "bg-neutral-800 text-neutral-300 border border-neutral-700",
-};
-
-const SEV_TONE: Record<string, string> = {
-  CRITICAL: "bg-red-900/40 text-oxblood-300",
-  HIGH: "bg-orange-900/40 text-orange-300",
-  MEDIUM: "bg-amber-900/40 text-amber-300",
-  LOW: "bg-emerald-900/40 text-emerald-300",
-  UNKNOWN: "bg-neutral-800 text-neutral-400",
-};
-
-const STATUS_TONE: Record<string, string> = {
-  open: "bg-amber-900/60 text-amber-200",
-  closed: "bg-neutral-800 text-neutral-400",
-  reopen: "bg-emerald-900/60 text-emerald-200",
-  expired: "bg-neutral-800 text-neutral-500",
-};
+/** Falcon sends CRITICAL, open, in_progress; people read Critical, Open, In progress. */
+function titleCase(s: string): string {
+  const words = s.replace(/_/g, " ").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 function formatTime(iso?: string): string {
   if (!iso) return "—";
@@ -180,23 +166,6 @@ function daysSince(iso?: string): number | undefined {
   return Math.floor((Date.now() - t) / 86_400_000);
 }
 
-// "Actively exploited" per CrowdStrike — combines all in-record signals so
-// an operator clicking the Exploited filter (or the hero tile) sees the full
-// CrowdStrike-recognized set, not just the ExPRT slice. Components:
-//   - ExPRT rating High/Critical (CrowdStrike's analyst-curated rating);
-//   - exploit_status >= 60 (Easily accessible code; 90+ = actively used);
-//   - CISA KEV flag (US-CERT confirmed in-the-wild exploitation).
-// CISA KEV is included because the catalog occasionally adds CVEs ahead of
-// ExPRT graduating them — leaving them out under-reads the actively-exploited
-// surface this tool is supposed to highlight.
-function isExploited(v: Vulnerability): boolean {
-  const exprt = (pickExprt(v) ?? "").toUpperCase();
-  if (exprt === "HIGH" || exprt === "CRITICAL") return true;
-  const status = v.cve?.exploit_status ?? 0;
-  if (status >= 60) return true;
-  return isCisaKev(v);
-}
-
 function osLabel(v: Vulnerability): string {
   const platform = v.platform ?? v.host_info?.platform;
   const os = v.os_version ?? v.host_info?.os_version;
@@ -242,9 +211,9 @@ function groupByPatch(items: Vulnerability[]): PatchGroup[] {
   const groups = new Map<string, PatchGroup>();
   for (const v of items) {
     const rec = pickRecommendedRemediation(v);
-    const hasFix = !!rec;
-    const key = hasFix ? remediationKey(rec) : "__no_fix";
-    const label = hasFix ? remediationLabel(rec) : "No fix available";
+    const hasFix = isRealFix(rec);
+    const key = rec && hasFix ? remediationKey(rec) : "__no_fix";
+    const label = rec && hasFix ? remediationLabel(rec) : "No fix available";
     let g = groups.get(key);
     if (!g) {
       g = {
@@ -275,7 +244,7 @@ function groupByPatch(items: Vulnerability[]): PatchGroup[] {
     if ((SEV_RANK[sev] ?? 0) > (SEV_RANK[g.maxSev] ?? 0)) g.maxSev = sev;
     const exprt = (pickExprt(v) ?? "").toUpperCase();
     if ((EXPRT_RANK[exprt] ?? -1) > (EXPRT_RANK[g.maxExprt] ?? -1)) g.maxExprt = exprt;
-    if (exprt === "HIGH" || exprt === "CRITICAL") g.exploitedCount += 1;
+    if (isBeingExploited(v)) g.exploitedCount += 1;
   }
   return Array.from(groups.values()).sort((a, b) => {
     // No-fix bucket last; then ExPRT (the risk-adjusted signal that drives
@@ -322,7 +291,7 @@ function groupByHost(items: Vulnerability[]): HostGroup[] {
     if (cve && cve !== "—") g.cves.add(cve);
     const sev = pickSeverity(v);
     if ((SEV_RANK[sev] ?? 0) > (SEV_RANK[g.maxSev] ?? 0)) g.maxSev = sev;
-    if (isExploited(v)) g.exploitedCount += 1;
+    if (isBeingExploited(v)) g.exploitedCount += 1;
     const age = daysSince(v.created_timestamp) ?? 0;
     if (age > g.oldestDays) g.oldestDays = age;
   }
@@ -333,7 +302,7 @@ function groupByHost(items: Vulnerability[]): HostGroup[] {
       const cve = pickCveId(v);
       if (!cve || cve === "—") continue;
       const rec = pickRecommendedRemediation(v);
-      if (!rec) continue;
+      if (!rec || !isRealFix(rec)) continue;
       const k = remediationKey(rec);
       let entry = counts.get(k);
       if (!entry) {
@@ -387,8 +356,8 @@ function applyFilters(items: Vulnerability[], f: ActiveFilters): Vulnerability[]
       const exprt = (pickExprt(v) ?? "").toUpperCase();
       if (exprt !== "CRITICAL" && exprt !== "HIGH") return false;
     }
-    if (f.exploited && !isExploited(v)) return false;
-    if (f.hasFix && pickRemediationEntities(v).length === 0) return false;
+    if (f.exploited && !isBeingExploited(v)) return false;
+    if (f.hasFix && !isRealFix(pickRecommendedRemediation(v))) return false;
     if (f.kev && !isCisaKev(v)) return false;
     if (f.stale) {
       const age = daysSince(v.created_timestamp);
@@ -429,108 +398,76 @@ export default function VulnerabilitiesTable({
     [filtered],
   );
 
-  if (items.length === 0) {
-    return (
-      <div className="mt-6 flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-neutral-800 bg-neutral-950/60 p-12 text-center">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full border border-emerald-900/60 bg-emerald-950/40 text-emerald-300">
-          <ShieldCheck className="h-5 w-5" strokeWidth={1.75} />
-        </div>
-        <div className="text-base font-semibold text-neutral-100">No open vulnerabilities.</div>
-        <div className="max-w-sm text-sm text-neutral-500">
-          Either Spotlight is quiet, or filters trimmed the result set to nothing.
-        </div>
-      </div>
-    );
-  }
+  if (items.length === 0) return <EmptyRow>No open vulnerabilities match.</EmptyRow>;
 
   const toggleFilter = (k: keyof ActiveFilters) =>
     setFilters((f) => ({ ...f, [k]: !f[k] }));
 
   return (
-    <>
-      <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-400">
-        <span>filter //</span>
-        <FilterChip label="Critical + High" active={filters.criticalHigh} onClick={() => toggleFilter("criticalHigh")} />
-        <FilterChip label="CISA KEV" active={filters.kev} onClick={() => toggleFilter("kev")} tone="red" />
-        <FilterChip label="Exploited" active={filters.exploited} onClick={() => toggleFilter("exploited")} tone="red" />
-        <FilterChip label="Has fix" active={filters.hasFix} onClick={() => toggleFilter("hasFix")} />
-        <FilterChip label={`Stale ${STALE_DAYS}d+`} active={filters.stale} onClick={() => toggleFilter("stale")} tone="amber" />
-        {(filters.criticalHigh || filters.exploited || filters.hasFix || filters.stale || filters.kev) && (
-          <button
-            type="button"
-            onClick={() => setFilters(EMPTY_FILTERS)}
-            className="rounded px-2 py-1 text-neutral-500 hover:text-neutral-200"
-          >
-            clear
-          </button>
-        )}
-      </div>
-
-      <div className="mt-2 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-400">
-        <span>view //</span>
-        <ViewToggle label={`Flat (${counts.flat})`} active={view === "flat"} onClick={() => setView("flat")} />
-        <ViewToggle label={`By patch (${counts.patch})`} active={view === "patch"} onClick={() => setView("patch")} />
-        <ViewToggle label={`By host (${counts.host})`} active={view === "host"} onClick={() => setView("host")} />
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-lg border border-neutral-800 p-0.5">
+          <ViewToggle label={`By patch (${counts.patch})`} active={view === "patch"} onClick={() => setView("patch")} />
+          <ViewToggle label={`By host (${counts.host})`} active={view === "host"} onClick={() => setView("host")} />
+          <ViewToggle label={`Every CVE (${counts.flat})`} active={view === "flat"} onClick={() => setView("flat")} />
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <FilterChip label="Critical or high" active={filters.criticalHigh} onClick={() => toggleFilter("criticalHigh")} />
+          <FilterChip label="Exploited" active={filters.exploited} onClick={() => toggleFilter("exploited")} />
+          <FilterChip label="CISA KEV" active={filters.kev} onClick={() => toggleFilter("kev")} />
+          <FilterChip label="Has a fix" active={filters.hasFix} onClick={() => toggleFilter("hasFix")} />
+          <FilterChip label={`Over ${STALE_DAYS} days old`} active={filters.stale} onClick={() => toggleFilter("stale")} />
+          {Object.values(filters).some(Boolean) && (
+            <button type="button" onClick={() => setFilters(EMPTY_FILTERS)} className="px-2 py-1 text-[13px] text-neutral-500 hover:text-neutral-200">
+              Clear
+            </button>
+          )}
+        </div>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="mt-4 rounded-md border border-dashed border-neutral-800 bg-neutral-950/60 p-8 text-center text-sm text-neutral-400">
-          No vulnerabilities match the active filters.
-        </div>
+        <EmptyRow>Nothing matches these filters.</EmptyRow>
       ) : view === "patch" ? (
         <PatchView groups={groups} />
       ) : view === "host" ? (
         <HostView groups={hostGroups} />
       ) : (
-        <div className="mt-3 overflow-x-auto rounded-md border border-neutral-800 bg-neutral-950/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]">
-          <table className="w-full text-left text-[15px]">
-            <thead className="sticky top-0 z-10 bg-gradient-to-b from-neutral-900 to-neutral-950 font-mono text-[12px] uppercase tracking-[0.14em] text-neutral-400 backdrop-blur">
-              <tr className="border-b border-brand-900/40">
-                <th className="px-4 py-3 font-semibold">CVE</th>
-                <th className="px-4 py-3 font-semibold">ExPRT</th>
-                <th className="px-4 py-3 font-semibold">Severity</th>
-                <th className="px-4 py-3 font-semibold">CVSS</th>
-                <th className="px-4 py-3 font-semibold">Host</th>
-                <th className="px-4 py-3 font-semibold">Product</th>
-                <th className="px-4 py-3 font-semibold">Detected</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
+        <div className="overflow-x-auto rounded-xl border border-neutral-800">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[13px] text-neutral-400">
+              <tr>
+                <th className="whitespace-nowrap px-4 py-2.5 font-medium">CVE</th>
+                <th className="whitespace-nowrap px-4 py-2.5 font-medium">ExPRT</th>
+                <th className="whitespace-nowrap px-4 py-2.5 font-medium">Severity</th>
+                <th className="whitespace-nowrap px-4 py-2.5 font-medium">CVSS</th>
+                <th className="whitespace-nowrap px-4 py-2.5 font-medium">Host</th>
+                <th className="whitespace-nowrap px-4 py-2.5 font-medium">Product</th>
+                <th className="whitespace-nowrap px-4 py-2.5 font-medium">Detected</th>
+                <th className="whitespace-nowrap px-4 py-2.5 font-medium">Status</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((v, i) => (
-                <Row key={v.id ?? i} v={v} zebra={i % 2 === 1} />
+                <Row key={v.id ?? i} v={v} />
               ))}
             </tbody>
           </table>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
-function FilterChip({
-  label,
-  active,
-  onClick,
-  tone,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-  tone?: "red" | "amber";
-}) {
-  const activeTone =
-    tone === "red"
-      ? "border-red-800 bg-red-950/40 text-red-200"
-      : tone === "amber"
-        ? "border-amber-800 bg-amber-950/40 text-amber-200"
-        : "border-brand-700 bg-brand-950/40 text-oxblood-200";
+function FilterChip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
-      className={`rounded border px-2 py-1 transition-colors ${
-        active ? activeTone : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-neutral-200"
+      className={`rounded-full border px-3 py-1 text-[13px] transition-colors ${
+        active
+          ? "border-neutral-600 bg-neutral-800 text-neutral-50"
+          : "border-neutral-800 text-neutral-400 hover:border-neutral-700 hover:text-neutral-100"
       }`}
     >
       {label}
@@ -551,22 +488,22 @@ function CveIntentChips({ v }: { v: Vulnerability }) {
     <span className="inline-flex items-center gap-1">
       {kev && (
         <span
-          className="inline-flex items-center rounded border border-red-800 bg-red-950/60 px-1 py-0 text-[10px] font-semibold uppercase tracking-wide text-red-200"
-          title="CISA Known Exploited Vulnerabilities catalog. Actively exploited in the wild per US-CERT."
+          className="inline-flex items-center rounded-md bg-red-950/60 px-1.5 py-0.5 text-xs text-red-200"
+          title="On CISA's list of known exploited vulnerabilities"
         >
           KEV
         </span>
       )}
       {score >= 60 && (
         <span
-          className={`inline-flex items-center rounded border px-1 py-0 text-[10px] font-mono ${
+          className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs ${
             score >= 90
-              ? "border-red-800 bg-red-950/40 text-red-300"
-              : "border-amber-800 bg-amber-950/40 text-amber-300"
+              ? "bg-red-950/60 text-red-200"
+              : "bg-amber-950/60 text-amber-200"
           }`}
           title={`Exploit status ${score}/100. ${score >= 90 ? "Actively used." : "Easily accessible exploit code."}`}
         >
-          {score >= 90 ? "exploit:active" : "exploit:public"}
+          {score >= 90 ? "Exploited" : "Exploit public"}
         </span>
       )}
     </span>
@@ -577,11 +514,10 @@ function ViewToggle({ label, active, onClick }: { label: string; active: boolean
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
-      className={`rounded border px-2 py-1 transition-colors ${
-        active
-          ? "border-brand-700 bg-brand-950/40 text-oxblood-200"
-          : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-neutral-200"
+      className={`whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${
+        active ? "bg-neutral-800 text-neutral-50" : "text-neutral-400 hover:text-neutral-100"
       }`}
     >
       {label}
@@ -591,23 +527,23 @@ function ViewToggle({ label, active, onClick }: { label: string; active: boolean
 
 function HostView({ groups }: { groups: HostGroup[] }) {
   return (
-    <div className="mt-3 overflow-x-auto rounded-md border border-neutral-800 bg-neutral-950/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]">
-      <table className="w-full text-left text-[15px]">
-        <thead className="sticky top-0 z-10 bg-gradient-to-b from-neutral-900 to-neutral-950 font-mono text-[12px] uppercase tracking-[0.14em] text-neutral-400 backdrop-blur">
-          <tr className="border-b border-brand-900/40">
+    <div className="overflow-x-auto rounded-xl border border-neutral-800">
+      <table className="w-full text-left text-sm">
+        <thead className="text-[13px] text-neutral-400">
+          <tr>
             <th className="w-8 px-2 py-3"></th>
-            <th className="px-4 py-3 font-semibold">Host</th>
-            <th className="px-4 py-3 font-semibold">OS</th>
-            <th className="px-4 py-3 font-semibold">CVEs</th>
-            <th className="px-4 py-3 font-semibold">Max severity</th>
-            <th className="px-4 py-3 font-semibold">Exploited</th>
-            <th className="px-4 py-3 font-semibold">Top patch</th>
-            <th className="px-4 py-3 font-semibold">Oldest</th>
+            <th className="whitespace-nowrap px-4 py-2.5 font-medium">Host</th>
+            <th className="whitespace-nowrap px-4 py-2.5 font-medium">OS</th>
+            <th className="whitespace-nowrap px-4 py-2.5 font-medium">CVEs</th>
+            <th className="whitespace-nowrap px-4 py-2.5 font-medium">Max severity</th>
+            <th className="whitespace-nowrap px-4 py-2.5 font-medium">Exploited</th>
+            <th className="whitespace-nowrap px-4 py-2.5 font-medium">Top patch</th>
+            <th className="whitespace-nowrap px-4 py-2.5 font-medium">Oldest</th>
           </tr>
         </thead>
         <tbody>
-          {groups.map((g, i) => (
-            <HostRow key={g.hostname} g={g} zebra={i % 2 === 1} />
+          {groups.map((g) => (
+            <HostRow key={g.hostname} g={g} />
           ))}
         </tbody>
       </table>
@@ -615,42 +551,41 @@ function HostView({ groups }: { groups: HostGroup[] }) {
   );
 }
 
-function HostRow({ g, zebra }: { g: HostGroup; zebra: boolean }) {
+function HostRow({ g }: { g: HostGroup }) {
   const [open, setOpen] = useState(false);
-  const sevTone = SEV_TONE[g.maxSev] ?? SEV_TONE.UNKNOWN;
   const ageTone =
     g.oldestDays >= 90
-      ? "bg-red-900/40 text-oxblood-300"
+      ? "bg-red-900/40 text-red-300"
       : g.oldestDays >= 30
         ? "bg-amber-900/40 text-amber-300"
         : "text-neutral-400";
   return (
     <>
       <tr
-        className={`group cursor-pointer border-t border-neutral-800/80 transition-colors hover:bg-brand-950/15 ${zebra && !open ? "bg-neutral-950/40" : ""}`}
+        className={`group cursor-pointer border-t border-neutral-800 transition-colors hover:bg-neutral-900/50`}
         onClick={() => setOpen((o) => !o)}
       >
         <td className="px-2 py-2.5 text-neutral-500">
           <ChevronRight className={`h-4 w-4 transition-transform ${open ? "rotate-90" : ""}`} strokeWidth={2} />
         </td>
-        <td className="px-4 py-2.5 font-mono text-sm text-neutral-100 group-hover:text-oxblood-200">
+        <td className="px-4 py-2.5 text-sm text-neutral-100">
           {g.hostname}
         </td>
         <td className="px-4 py-2.5 text-sm text-neutral-300">{g.os}</td>
-        <td className="px-4 py-2.5 font-mono text-sm tabular-nums text-neutral-300">{g.cves.size}</td>
+        <td className="px-4 py-2.5 text-sm tabular-nums text-neutral-300">{g.cves.size}</td>
         <td className="px-4 py-2.5">
-          <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold ${sevTone}`}>{g.maxSev}</span>
+          <SeverityBadge name={titleCase(g.maxSev)} />
         </td>
         <td className="px-4 py-2.5">
           {g.exploitedCount > 0 ? (
-            <span className="inline-flex items-center rounded bg-red-900/40 px-2 py-0.5 text-xs font-medium text-oxblood-300">
+            <span className="inline-flex items-center rounded bg-red-900/40 px-2 py-0.5 text-xs font-medium text-red-200">
               {g.exploitedCount}
             </span>
           ) : (
             <span className="text-xs text-neutral-600">—</span>
           )}
         </td>
-        <td className="px-4 py-2.5 font-mono text-sm text-neutral-200">
+        <td className="px-4 py-2.5 text-sm text-neutral-200">
           {g.topPatch ? (
             <span>
               {g.topPatch.id}
@@ -660,40 +595,33 @@ function HostRow({ g, zebra }: { g: HostGroup; zebra: boolean }) {
             <span className="text-xs text-neutral-600">no fix</span>
           )}
         </td>
-        <td className={`px-4 py-2.5 font-mono text-sm tabular-nums ${ageTone}`}>
+        <td className={`px-4 py-2.5 text-sm tabular-nums ${ageTone}`}>
           {g.oldestDays}d
         </td>
       </tr>
       {open && (
-        <tr className="border-t border-neutral-800/80 bg-neutral-950/60">
+        <tr className="bg-neutral-900/30">
           <td colSpan={8} className="px-4 py-4">
             <div className="mb-3">
-              <Link
-                href={`/investigate?host=${encodeURIComponent(g.hostname)}`}
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white"
-              >
-                <Search className="h-3 w-3" strokeWidth={2} />
-                Investigate {g.hostname}
-              </Link>
+              <HostReportLink host={g.hostname} onClick={(e) => e.stopPropagation()} />
             </div>
-            <div className="overflow-x-auto rounded border border-neutral-800/80 bg-neutral-950/60">
-              <table className="w-full text-left text-[14px]">
-                <thead className="bg-neutral-900/60 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500">
+            <div className="overflow-x-auto rounded border border-neutral-800 bg-neutral-950/60">
+              <table className="w-full text-left text-sm">
+                <thead className="text-[13px] text-neutral-400">
                   <tr>
-                    <th className="px-4 py-2 font-semibold">CVE</th>
-                    <th className="px-4 py-2 font-semibold">ExPRT</th>
-                    <th className="px-4 py-2 font-semibold">Severity</th>
-                    <th className="px-4 py-2 font-semibold">CVSS</th>
-                    <th className="px-4 py-2 font-semibold">Host</th>
-                    <th className="px-4 py-2 font-semibold">Product</th>
-                    <th className="px-4 py-2 font-semibold">Detected</th>
-                    <th className="px-4 py-2 font-semibold">Status</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 font-medium">CVE</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 font-medium">ExPRT</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 font-medium">Severity</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 font-medium">CVSS</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 font-medium">Host</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 font-medium">Product</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 font-medium">Detected</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody>
                   {g.vulns.map((v, i) => (
-                    <Row key={v.id ?? i} v={v} zebra={i % 2 === 1} />
+                    <Row key={v.id ?? i} v={v} />
                   ))}
                 </tbody>
               </table>
@@ -707,21 +635,21 @@ function HostRow({ g, zebra }: { g: HostGroup; zebra: boolean }) {
 
 function PatchView({ groups }: { groups: PatchGroup[] }) {
   return (
-    <div className="mt-3 overflow-x-auto rounded-md border border-neutral-800 bg-neutral-950/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]">
-      <table className="w-full text-left text-[15px]">
-        <thead className="sticky top-0 z-10 bg-gradient-to-b from-neutral-900 to-neutral-950 font-mono text-[12px] uppercase tracking-[0.14em] text-neutral-400 backdrop-blur">
-          <tr className="border-b border-brand-900/40">
+    <div className="overflow-x-auto rounded-xl border border-neutral-800">
+      <table className="w-full text-left text-sm">
+        <thead className="text-[13px] text-neutral-400">
+          <tr>
             <th className="w-8 px-2 py-3"></th>
-            <th className="px-4 py-3 font-semibold">Patch / KB</th>
-            <th className="px-4 py-3 font-semibold">Hosts</th>
-            <th className="px-4 py-3 font-semibold">CVEs</th>
-            <th className="px-4 py-3 font-semibold">Max severity</th>
-            <th className="px-4 py-3 font-semibold">Exploited</th>
+            <th className="whitespace-nowrap px-4 py-2.5 font-medium">Patch / KB</th>
+            <th className="whitespace-nowrap px-4 py-2.5 font-medium">Hosts</th>
+            <th className="whitespace-nowrap px-4 py-2.5 font-medium">CVEs</th>
+            <th className="whitespace-nowrap px-4 py-2.5 font-medium">Max severity</th>
+            <th className="whitespace-nowrap px-4 py-2.5 font-medium">Exploited</th>
           </tr>
         </thead>
         <tbody>
-          {groups.map((g, i) => (
-            <PatchRow key={g.key} g={g} zebra={i % 2 === 1} />
+          {groups.map((g) => (
+            <PatchRow key={g.key} g={g} />
           ))}
         </tbody>
       </table>
@@ -821,12 +749,11 @@ type VerifyState =
     }
   | { kind: "error"; message: string };
 
-function PatchRow({ g, zebra }: { g: PatchGroup; zebra: boolean }) {
+function PatchRow({ g }: { g: PatchGroup }) {
   const [open, setOpen] = useState(false);
   const [showPlan, setShowPlan] = useState(false);
   const [verify, setVerify] = useState<VerifyState>({ kind: "idle" });
   const planRef = useRef<AgentRunHandle>(null);
-  const sevTone = SEV_TONE[g.maxSev] ?? SEV_TONE.UNKNOWN;
   const remediation = useMemo(() => deriveRemediation(g), [g]);
   const sampleDeviceIds = useMemo(() => deriveDeviceIds(g), [g]);
   const cveIds = useMemo(() => Array.from(g.cves), [g.cves]);
@@ -943,7 +870,7 @@ function PatchRow({ g, zebra }: { g: PatchGroup; zebra: boolean }) {
   return (
     <>
       <tr
-        className={`group cursor-pointer border-t border-neutral-800/80 transition-colors hover:bg-brand-950/15 ${zebra && !open ? "bg-neutral-950/40" : ""}`}
+        className={`group cursor-pointer border-t border-neutral-800 transition-colors hover:bg-neutral-900/50`}
         onClick={() => setOpen((o) => !o)}
       >
         <td className="px-2 py-2.5 text-neutral-500">
@@ -952,7 +879,7 @@ function PatchRow({ g, zebra }: { g: PatchGroup; zebra: boolean }) {
             strokeWidth={2}
           />
         </td>
-        <td className="px-4 py-2.5 font-mono text-sm text-neutral-100 group-hover:text-oxblood-200">
+        <td className="px-4 py-2.5 text-sm text-neutral-100">
           {g.hasFix ? (
             g.label
           ) : (
@@ -960,34 +887,32 @@ function PatchRow({ g, zebra }: { g: PatchGroup; zebra: boolean }) {
           )}
           {isGap && (
             <span
-              className="ml-2 inline-flex items-center rounded bg-sky-950/60 px-1.5 py-0.5 text-[10px] font-medium text-sky-300"
+              className="ml-2 inline-flex items-center rounded-md bg-neutral-800 px-1.5 py-0.5 text-xs text-neutral-300"
               title="No built-in patch script for this app. Install it from a vendor download link you provide."
             >
-              generic installer
+              Vendor installer
             </span>
           )}
         </td>
-        <td className="px-4 py-2.5 font-mono text-sm tabular-nums text-neutral-300">
+        <td className="px-4 py-2.5 text-sm tabular-nums text-neutral-300">
           {g.hosts.size}
           {g.unmanagedHosts.size > 0 && (
             <span
-              className="ml-2 inline-flex items-center rounded bg-neutral-800 px-1.5 py-0.5 text-[10px] font-medium text-neutral-400"
-              title={`${g.unmanagedHosts.size} NVA-discovered host(s). No Falcon sensor; manual remediation only.`}
+              className="ml-2 inline-flex items-center rounded bg-neutral-800 px-1.5 py-0.5 text-xs font-medium text-neutral-400"
+              title={"These hosts have no Falcon sensor, so patch them by hand"}
             >
-              {g.unmanagedHosts.size} NVA
+              {g.unmanagedHosts.size} without a sensor
             </span>
           )}
         </td>
-        <td className="px-4 py-2.5 font-mono text-sm tabular-nums text-neutral-300">{g.cves.size}</td>
+        <td className="px-4 py-2.5 text-sm tabular-nums text-neutral-300">{g.cves.size}</td>
         <td className="px-4 py-2.5">
-          <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold ${sevTone}`}>
-            {g.maxSev}
-          </span>
+          <SeverityBadge name={titleCase(g.maxSev)} />
         </td>
         <td className="px-4 py-2.5">
           {g.exploitedCount > 0 ? (
-            <span className="inline-flex items-center rounded bg-red-900/40 px-2 py-0.5 text-xs font-medium text-oxblood-300">
-              {g.exploitedCount} ExPRT-high
+            <span className="inline-flex items-center rounded bg-red-900/40 px-2 py-0.5 text-xs font-medium text-red-200">
+              {g.exploitedCount}
             </span>
           ) : (
             <span className="text-xs text-neutral-600">—</span>
@@ -995,13 +920,11 @@ function PatchRow({ g, zebra }: { g: PatchGroup; zebra: boolean }) {
         </td>
       </tr>
       {open && (
-        <tr className="border-t border-neutral-800/80 bg-neutral-950/60">
+        <tr className="bg-neutral-900/30">
           <td colSpan={6} className="px-4 py-4">
             {!planAvailable && g.hasFix && g.unmanagedHosts.size === g.hosts.size && g.hosts.size > 0 && (
               <div className="mb-4 rounded-md border border-neutral-800 bg-neutral-950/60 px-3 py-2 text-xs text-neutral-400">
-                🛰 Every host in this bundle is NVA-discovered. No Falcon sensor → no
-                automated patching. Track these {g.hosts.size} host
-                {g.hosts.size === 1 ? "" : "s"} for manual remediation.
+                None of these hosts has a Falcon sensor, so they can&apos;t be patched from here. Patch {g.hosts.size === 1 ? "it" : `all ${g.hosts.size}`} by hand.
               </div>
             )}
             {planAvailable && (
@@ -1014,16 +937,16 @@ function PatchRow({ g, zebra }: { g: PatchGroup; zebra: boolean }) {
                           <button
                             onClick={handleGenericInstaller}
                             disabled={verify.kind === "loading"}
-                            className="inline-flex items-center gap-2 rounded-md border border-amber-700/60 bg-amber-950/40 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-200 transition-colors hover:border-amber-600 hover:bg-amber-900/40 disabled:opacity-50"
+                            className={smallButton}
                           >
                             <Wrench className="h-3.5 w-3.5" strokeWidth={2} />
-                            Patch via generic installer ({effectiveDeviceIds.length} hosts)
+                            Install from vendor ({effectiveDeviceIds.length} hosts)
                           </button>
                           <button
                             onClick={handleSaveProfile}
-                            className="inline-flex items-center gap-2 rounded-md border border-sky-800/60 bg-sky-950/40 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-sky-200 transition-colors hover:border-sky-700 hover:bg-sky-900/40"
+                            className={smallButton}
                           >
-                            Save as profile
+                            Save the link
                           </button>
                         </>
                       ) : (
@@ -1031,7 +954,7 @@ function PatchRow({ g, zebra }: { g: PatchGroup; zebra: boolean }) {
                           <button
                             onClick={handleBuildPlan}
                             disabled={verify.kind === "loading"}
-                            className="inline-flex items-center gap-2 rounded-md border border-brand-800/60 bg-brand-950/40 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-oxblood-200 transition-colors hover:border-brand-700 hover:bg-brand-900/40 disabled:opacity-50"
+                            className={smallButton}
                           >
                             <Wrench className="h-3.5 w-3.5" strokeWidth={2} />
                             Build patch plan ({effectiveDeviceIds.length} hosts)
@@ -1039,47 +962,42 @@ function PatchRow({ g, zebra }: { g: PatchGroup; zebra: boolean }) {
                           <button
                             onClick={handleRunInChat}
                             disabled={verify.kind === "loading"}
-                            className="inline-flex items-center gap-2 rounded-md border border-amber-700/60 bg-amber-950/40 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-200 transition-colors hover:border-amber-600 hover:bg-amber-900/40 disabled:opacity-50"
+                            className={smallButton}
                           >
                             <Wrench className="h-3.5 w-3.5" strokeWidth={2} />
-                            Run patch in chat →
+                            Run patch in chat
                           </button>
                         </>
                       )}
                     </div>
                     {isGap && (
                       <div className="text-xs text-neutral-400">
-                        No built-in script covers this app. The generic installer
-                        downloads it from the vendor link you provide and installs it —
-                        pin a SHA-256 checksum to verify the download first.
+                        There&apos;s no built-in script for this app. Paste the vendor&apos;s download link and Eyas installs it; add a SHA-256 checksum to verify the file.
                       </div>
                     )}
                     <VerificationStatus verify={verify} sampleCount={sampleDeviceIds.length} />
                     {g.unmanagedHosts.size > 0 && (
                       <div className="text-xs text-neutral-400">
-                        🛰 {g.unmanagedHosts.size} NVA-discovered host
-                        {g.unmanagedHosts.size === 1 ? "" : "s"} in this bundle
-                        will <em className="not-italic text-amber-300">not</em> be
-                        included — no Falcon sensor, no RTR. Track manually.
+                        {g.unmanagedHosts.size} host{g.unmanagedHosts.size === 1 ? " has" : "s have"} no Falcon sensor and won&apos;t be included. Patch by hand.
                       </div>
                     )}
                   </div>
                 ) : (
-                  <div className="rounded-lg border border-brand-900/40 bg-gradient-to-br from-brand-950/30 via-neutral-950 to-neutral-950 p-4">
+                  <div className="rounded-xl border border-neutral-800 p-4">
                     <div className="mb-3 flex items-center justify-between">
-                      <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-oxblood-300">
+                      <div className="text-xs font-semibold text-neutral-400">
                         Patch plan · {g.label}
                       </div>
                       <div className="flex items-center gap-3">
                         <button
                           onClick={handleRunInChat}
-                          className="font-mono text-[11px] uppercase tracking-[0.14em] text-amber-300 hover:text-amber-200"
+                          className="text-[13px] text-neutral-200 hover:text-white"
                         >
-                          Run patch in chat →
+                          Run patch in chat
                         </button>
                         <button
                           onClick={() => planRef.current?.start()}
-                          className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-400 hover:text-oxblood-200"
+                          className="text-xs text-neutral-400 hover:text-white"
                         >
                           Regenerate
                         </button>
@@ -1099,23 +1017,23 @@ function PatchRow({ g, zebra }: { g: PatchGroup; zebra: boolean }) {
                 )}
               </div>
             )}
-            <div className="overflow-x-auto rounded border border-neutral-800/80 bg-neutral-950/60">
-              <table className="w-full text-left text-[14px]">
-                <thead className="bg-neutral-900/60 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500">
+            <div className="overflow-x-auto rounded border border-neutral-800 bg-neutral-950/60">
+              <table className="w-full text-left text-sm">
+                <thead className="text-[13px] text-neutral-400">
                   <tr>
-                    <th className="px-4 py-2 font-semibold">CVE</th>
-                    <th className="px-4 py-2 font-semibold">ExPRT</th>
-                    <th className="px-4 py-2 font-semibold">Severity</th>
-                    <th className="px-4 py-2 font-semibold">CVSS</th>
-                    <th className="px-4 py-2 font-semibold">Host</th>
-                    <th className="px-4 py-2 font-semibold">Product</th>
-                    <th className="px-4 py-2 font-semibold">Detected</th>
-                    <th className="px-4 py-2 font-semibold">Status</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 font-medium">CVE</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 font-medium">ExPRT</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 font-medium">Severity</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 font-medium">CVSS</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 font-medium">Host</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 font-medium">Product</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 font-medium">Detected</th>
+                    <th className="whitespace-nowrap px-4 py-2.5 font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody>
                   {g.vulns.map((v, i) => (
-                    <Row key={v.id ?? i} v={v} zebra={i % 2 === 1} />
+                    <Row key={v.id ?? i} v={v} />
                   ))}
                 </tbody>
               </table>
@@ -1137,34 +1055,32 @@ function VerificationStatus({
   if (verify.kind === "idle") {
     return (
       <div className="text-xs text-neutral-500">
-        Sample shows {sampleCount} {sampleCount === 1 ? "host" : "hosts"}. Full
-        host list will be re-enumerated from Spotlight when you act.
+        {sampleCount} {sampleCount === 1 ? "host" : "hosts"} so far. The full list is checked before anything runs.
       </div>
     );
   }
   if (verify.kind === "loading") {
     return (
-      <div className="text-xs text-oxblood-300">
-        Verifying full host list against Spotlight…
+      <div className="text-xs text-neutral-400">
+        Checking for every affected host…
       </div>
     );
   }
   if (verify.kind === "error") {
     return (
       <div className="text-xs text-amber-300">
-        Verification failed ({verify.message}). Falling back to the {sampleCount}-host
-        sample shown above.
+        Couldn&apos;t check for more hosts ({verify.message}). Using the {sampleCount} already listed.
       </div>
     );
   }
   const verified = verify.deviceIds.length;
   const delta = verified - sampleCount;
   const truncatedNote = verify.truncated
-    ? " (Spotlight returned the maximum batch; there may be even more)"
+    ? " (there may be more)"
     : "";
   const nvaNote =
     verify.droppedNva > 0
-      ? ` · ${verify.droppedNva} NVA host${verify.droppedNva === 1 ? "" : "s"} dropped (no sensor)`
+      ? ` · ${verify.droppedNva} host${verify.droppedNva === 1 ? "" : "s"} left out (no sensor)`
       : "";
   const degradedNote = verify.filterDegraded ? (
     <div className="mt-1 text-xs text-amber-300">
@@ -1177,7 +1093,7 @@ function VerificationStatus({
     return (
       <>
         <div className="text-xs text-emerald-300">
-          Verified {verified} managed host{verified === 1 ? "" : "s"} ({delta} more than the page sample){truncatedNote}
+          Found {verified} managed host{verified === 1 ? "" : "s"} ({delta} more than listed){truncatedNote}
           {nvaNote}.
         </div>
         {degradedNote}
@@ -1187,8 +1103,7 @@ function VerificationStatus({
   return (
     <>
       <div className="text-xs text-emerald-300">
-        Verified {verified} managed {verified === 1 ? "host" : "hosts"} · matches the page
-        sample{truncatedNote}
+        Found {verified} managed {verified === 1 ? "host" : "hosts"} · same as listed{truncatedNote}
         {nvaNote}.
       </div>
       {degradedNote}
@@ -1196,20 +1111,16 @@ function VerificationStatus({
   );
 }
 
-function Row({ v, zebra }: { v: Vulnerability; zebra: boolean }) {
+function Row({ v }: { v: Vulnerability }) {
   const [open, setOpen] = useState(false);
   const sev = pickSeverity(v);
-  const sevTone = SEV_TONE[sev] ?? SEV_TONE.UNKNOWN;
   const exprt = pickExprt(v) ?? "";
-  const exprtTone = EXPRT_TONE[exprt.toUpperCase()] ?? "bg-neutral-800 text-neutral-500";
-  const statusTone =
-    (v.status && STATUS_TONE[v.status]) || "bg-neutral-800 text-neutral-400";
   const cvss = pickCvss(v);
 
   return (
     <>
       <tr
-        className={`group cursor-pointer border-t border-neutral-800/80 transition-colors hover:bg-brand-950/15 focus-visible:bg-brand-950/15 ${zebra && !open ? "bg-neutral-950/40" : ""}`}
+        className={`group cursor-pointer border-t border-neutral-800 transition-colors hover:bg-neutral-900/50 focus-visible:bg-neutral-900/50`}
         onClick={() => setOpen((o) => !o)}
         tabIndex={0}
         onKeyDown={(e) => {
@@ -1219,7 +1130,7 @@ function Row({ v, zebra }: { v: Vulnerability; zebra: boolean }) {
           }
         }}
       >
-        <td className="px-4 py-2.5 font-mono text-sm text-neutral-100 group-hover:text-oxblood-200">
+        <td className="px-4 py-2.5 text-sm text-neutral-100">
           <div className="flex items-center gap-1.5">
             <span>{pickCveId(v)}</span>
             <CveIntentChips v={v} />
@@ -1227,19 +1138,15 @@ function Row({ v, zebra }: { v: Vulnerability; zebra: boolean }) {
         </td>
         <td className="px-4 py-2.5">
           {exprt ? (
-            <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold ${exprtTone}`}>
-              {exprt}
-            </span>
+            <SeverityBadge name={titleCase(exprt)} />
           ) : (
             <span className="text-xs text-neutral-600">—</span>
           )}
         </td>
         <td className="px-4 py-2.5">
-          <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-medium ${sevTone}`}>
-            {sev}
-          </span>
+          <SeverityBadge name={titleCase(sev)} />
         </td>
-        <td className="px-4 py-2.5 font-mono text-sm tabular-nums text-neutral-300">
+        <td className="px-4 py-2.5 text-sm tabular-nums text-neutral-300">
           {cvss != null ? cvss.toFixed(1) : "—"}
         </td>
         <td className="px-4 py-2.5 text-neutral-200">
@@ -1251,10 +1158,10 @@ function Row({ v, zebra }: { v: Vulnerability; zebra: boolean }) {
                 {node}
                 {v._unmanaged && (
                   <span
-                    className="ml-2 inline-flex items-center rounded border border-neutral-700 bg-neutral-900 px-1.5 py-0.5 text-[10px] font-medium text-neutral-400"
-                    title="NVA-discovered: no Falcon sensor on this host. Manual remediation only."
+                    className="ml-2 inline-flex items-center rounded border border-neutral-700 bg-neutral-900 px-1.5 py-0.5 text-xs font-medium text-neutral-400"
+                    title="This host has no Falcon sensor, so patch it by hand"
                   >
-                    🛰 NVA
+                    No sensor
                   </span>
                 )}
               </>
@@ -1262,28 +1169,26 @@ function Row({ v, zebra }: { v: Vulnerability; zebra: boolean }) {
           })()}
         </td>
         <td className="px-4 py-2.5 text-sm text-neutral-300">{pickProduct(v)}</td>
-        <td className="whitespace-nowrap px-4 py-2.5 font-mono text-sm tabular-nums text-neutral-500">
+        <td className="whitespace-nowrap px-4 py-2.5 text-sm tabular-nums text-neutral-500">
           {formatTime(v.created_timestamp)}
           {(() => {
             const age = daysSince(v.created_timestamp);
             if (age == null || age < STALE_DAYS) return null;
             const tone =
-              age >= 90 ? "bg-red-900/40 text-oxblood-300" : "bg-amber-900/40 text-amber-300";
+              age >= 90 ? "bg-red-900/40 text-red-300" : "bg-amber-900/40 text-amber-300";
             return (
-              <span className={`ml-2 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${tone}`}>
+              <span className={`ml-2 inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium ${tone}`}>
                 {age}d
               </span>
             );
           })()}
         </td>
         <td className="px-4 py-2.5">
-          <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-medium ${statusTone}`}>
-            {v.status ?? "—"}
-          </span>
+          <span className="text-neutral-400">{v.status ? titleCase(v.status) : "—"}</span>
         </td>
       </tr>
       {open && (
-        <tr className="border-t border-neutral-800/80 bg-neutral-950/60">
+        <tr className="bg-neutral-900/30">
           <td colSpan={8} className="px-4 py-4">
             <DetailPanel v={v} />
           </td>
@@ -1303,7 +1208,7 @@ function DetailPanel({ v }: { v: Vulnerability }) {
     <div className="space-y-3">
       {cveDesc && (
         <div>
-          <div className="mb-1 text-xs uppercase tracking-wider text-neutral-500">
+          <div className="mb-1 text-xs text-neutral-500">
             CVE description
           </div>
           <div className="text-sm text-neutral-200">{cveDesc}</div>
@@ -1330,7 +1235,7 @@ function DetailPanel({ v }: { v: Vulnerability }) {
       </div>
       {apps.length > 0 && (
         <div>
-          <div className="mb-1 text-xs uppercase tracking-wider text-neutral-500">
+          <div className="mb-1 text-xs text-neutral-500">
             Affected apps
           </div>
           <ul className="space-y-1 text-sm text-neutral-300">
@@ -1350,7 +1255,7 @@ function DetailPanel({ v }: { v: Vulnerability }) {
       )}
       {remediation.length > 0 && (
         <div>
-          <div className="mb-1 text-xs uppercase tracking-wider text-neutral-500">
+          <div className="mb-1 text-xs text-neutral-500">
             Remediation
           </div>
           <ul className="space-y-2">
@@ -1370,9 +1275,9 @@ function DetailPanel({ v }: { v: Vulnerability }) {
                   )}
                   {e.recommendation_type && (
                     <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${
+                      className={`rounded px-1.5 py-0.5 text-xs font-medium ${
                         e.recommendation_type === "recommended"
-                          ? "bg-brand-900/40 text-oxblood-200"
+                          ? "bg-red-900/40 text-red-300"
                           : "bg-neutral-800 text-neutral-400"
                       }`}
                     >
@@ -1388,7 +1293,7 @@ function DetailPanel({ v }: { v: Vulnerability }) {
                     href={e.link || e.vendor_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-1 inline-flex h-7 items-center gap-1 rounded-md border border-sky-900/60 bg-sky-950/30 px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-sky-300 transition hover:border-sky-700 hover:text-white"
+                    className="mt-1 inline-flex h-7 items-center gap-1 rounded-md border border-sky-900/60 bg-sky-950/30 px-2 text-xs font-medium text-sky-300 transition hover:border-sky-700 hover:text-white"
                   >
                     Vendor advisory
                     <ArrowUpRight className="h-3 w-3" strokeWidth={2} />
@@ -1402,7 +1307,7 @@ function DetailPanel({ v }: { v: Vulnerability }) {
       <VulnActions v={v} />
 
       <details className="mt-1">
-        <summary className="cursor-pointer text-xs uppercase tracking-wider text-neutral-500 hover:text-neutral-300">
+        <summary className="cursor-pointer text-xs text-neutral-500 hover:text-neutral-300">
           Raw vulnerability JSON
         </summary>
         <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded bg-neutral-900 px-3 py-2 font-mono text-xs text-neutral-400">
@@ -1432,17 +1337,11 @@ function VulnActions({ v }: { v: Vulnerability }) {
   return (
     <div className="flex flex-wrap gap-2 pt-1">
       {hostname && hostname !== "—" && (
-        <Link
-          href={`/investigate?host=${encodeURIComponent(hostname)}`}
-          className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-neutral-200 transition-colors hover:border-neutral-700 hover:text-white"
-        >
-          <Search className="h-3 w-3" strokeWidth={2} />
-          Investigate host
-        </Link>
+        <HostReportLink host={hostname} />
       )}
       <Link
         href={buildPrimerHref(askPrimer)}
-        className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-neutral-200 transition-colors hover:border-brand-700 hover:text-oxblood-200"
+        className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-neutral-200 transition-colors hover:border-brand-700 hover:text-neutral-50"
       >
         <MessageSquare className="h-3 w-3" strokeWidth={2} />
         Ask agent
@@ -1466,7 +1365,7 @@ function Field({ label, value, mono }: { label: string; value?: string; mono?: b
   if (!value) return null;
   return (
     <div>
-      <div className="text-xs uppercase tracking-wider text-neutral-500">{label}</div>
+      <div className="text-xs text-neutral-500">{label}</div>
       <div className={`text-neutral-200 ${mono ? "font-mono break-all text-sm" : "text-sm"}`}>
         {value}
       </div>

@@ -1,5 +1,6 @@
+import { reconstructPrimer, type Campaign, type CampaignType } from "@/lib/queue/campaigns";
 import type { QueueRow } from "@/lib/queue/rank";
-import type { Subject, SubjectDetection } from "./types";
+import type { RelatedCampaign, Subject, SubjectDetection } from "./types";
 
 // Group ranked open detections into the things an operator actually decides
 // about: one host, or one identity. Pure (scripts/test-investigations.mjs).
@@ -106,4 +107,26 @@ export function fingerprints(subject: Subject): string[] {
     if (d.sha256 && technique) out.add(`file:${d.sha256.toLowerCase()}|${norm(technique)}`);
   }
   return [...out].slice(0, 50);
+}
+
+const CAMPAIGN_BASIS: Record<CampaignType, RelatedCampaign["basis"]> = {
+  shared_binary: "file",
+  shared_command: "command",
+  lateral_movement: "user",
+};
+
+/** The campaign that ties this host to the most detections elsewhere. */
+export function relatedCampaign(subject: Subject, campaigns: Campaign[]): RelatedCampaign | undefined {
+  if (!subject.aid) return undefined;
+  const best = campaigns
+    .filter((c) => c.hosts.some((h) => h.aid === subject.aid))
+    .sort((a, b) => b.severity_max - a.severity_max || b.detection_count - a.detection_count)[0];
+  if (!best) return undefined;
+  return {
+    basis: CAMPAIGN_BASIS[best.type],
+    label: best.artifact_label,
+    others: best.hosts.filter((h) => h.aid !== subject.aid).map((h) => h.hostname),
+    detectionCount: best.detection_count,
+    primer: reconstructPrimer(best),
+  };
 }

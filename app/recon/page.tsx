@@ -1,8 +1,8 @@
 "use client";
 
+import { primaryButton, textField } from "@/components/ui";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Radar } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import AgentRun, { type AgentRunHandle } from "@/components/AgentRun";
 import PageHero from "@/components/PageHero";
@@ -65,56 +65,34 @@ function ReconInner() {
   }, []);
 
   return (
-    <AppShell title="Recon">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-4xl animate-fade-in-up space-y-8">
-          <PageHero
-            icon={Radar}
-            eyebrow="Adversary Intelligence Recon"
-            title="Domain and credential exposure across the adversary corpus."
-            subtitle="Search Falcon Adversary Intelligence Recon for mentions of a domain or email. Includes exposed credentials and existing alert coverage."
-          />
+    <AppShell title="Leaked data">
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-4xl space-y-6">
+          <PageHero eyebrow="Leaked data" title="Where your domains and emails turn up in breaches, the dark web and paste sites." />
 
-          <div className="border border-neutral-800 bg-neutral-950 p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(input);
+            }}
+          >
             <div className="flex gap-2">
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    run(input);
-                  }
-                }}
-                placeholder="domain (e.g. example.com) or email (e.g. user@example.com)"
-                className="flex-1 border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 font-mono text-base text-neutral-100 placeholder:text-neutral-600 focus:border-brand-700 focus:outline-none"
+                aria-label="Domain or email"
+                placeholder="Domain or email address"
+                autoComplete="off"
+                className={textField}
               />
-              <button
-                onClick={() => run(input)}
-                disabled={!canRun}
-                className="flex items-center gap-1.5 rounded-md bg-brand-600 px-5 py-2.5 font-mono text-[12px] font-semibold uppercase tracking-[0.16em] text-white shadow-[0_0_24px_-4px_rgba(220,38,38,0.55),inset_0_1px_0_rgba(255,255,255,0.12)] transition-[background-color,box-shadow] duration-150 hover:bg-brand-500 hover:shadow-[0_0_32px_-4px_rgba(239,68,68,0.7),inset_0_1px_0_rgba(255,255,255,0.18)] disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600 disabled:shadow-none"
-              >
-                Run recon
+              <button type="submit" disabled={!canRun} title="Read-only. Uses Claude credit." className={primaryButton}>
+                Search
               </button>
             </div>
-            <div className="mt-2 flex items-center justify-between text-sm">
-              <span className="text-neutral-500">
-                Auto-detected:{" "}
-                <span
-                  className={
-                    detected === "unknown"
-                      ? "font-mono text-neutral-600"
-                      : "font-mono text-oxblood-300"
-                  }
-                >
-                  {input.trim() ? detected : "—"}
-                </span>
-              </span>
-              <span className="text-neutral-600">
-                Tip: configure OUTBOUND_WEBHOOK_URL to post the report to Slack / Telegram / Teams.
-              </span>
-            </div>
-          </div>
+            {input.trim() && detected === "unknown" && (
+              <p className="mt-2 text-sm text-neutral-400">That isn&apos;t a domain or an email address.</p>
+            )}
+          </form>
 
           <div>
             <AgentRun
@@ -125,13 +103,6 @@ function ReconInner() {
                 submitted ? `Recon · ${submitted.query}` : "Recon"
               }
               webhookSource="recon"
-              emptyHint={
-                <div className="border border-dashed border-neutral-800 bg-neutral-950/60 p-8 text-center">
-                  <div className="text-lg font-semibold text-white">
-                    Enter a domain or email to begin.
-                  </div>
-                </div>
-              }
             />
           </div>
         </div>

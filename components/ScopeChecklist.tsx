@@ -24,22 +24,22 @@ type ScopeRow = {
 
 const SCOPES: Record<Tier, ScopeRow[]> = {
   core: [
-    { consoleName: "Alerts", read: true, write: true, unlocks: "/queue Triage Brief; agent verdict updates (true_positive / false_positive / closed)" },
-    { consoleName: "Detections", read: true, write: false, unlocks: "Legacy detections API (CrowdStrike retiring; Alerts is the canonical surface)" },
-    { consoleName: "Hosts", read: true, write: true, unlocks: "/hosts; queue containment overlay; IR Phase 1 host containment" },
-    { consoleName: "Host Group", read: true, write: true, unlocks: "IR Phase 1 quarantine + Phase 4 restoration" },
-    { consoleName: "Real Time Response", read: true, write: true, unlocks: "Cleanup catalog session lifecycle; falconscript catalog" },
-    { consoleName: "Real Time Response (Admin)", read: true, write: true, unlocks: "Patching catalog (script upload + admin commands); IR Phase 2 cleanup execution" },
-    { consoleName: "Vulnerabilities", read: true, write: false, unlocks: "/vulnerabilities; patch-plan agent" },
-    { consoleName: "Indicators (Custom)", read: true, write: true, unlocks: "Custom IOC management (allow/block hashes/domains); chat IOC workflow" },
-    { consoleName: "Custom IOA Rules", read: true, write: true, unlocks: "Custom IOA rule management" },
-    { consoleName: "Firewall Management", read: true, write: true, unlocks: "Firewall rule group management" },
-    { consoleName: "Sensor Usage", read: true, write: false, unlocks: "Cost / sensor consumption context" },
-    { consoleName: "Scheduled Reports", read: true, write: false, unlocks: "Scheduled jobs (patch digest, daily briefing); save-as-report from /ngsiem" },
-    { consoleName: "NGSIEM (Investigate)", read: true, write: true, unlocks: "/ngsiem and every event search, including process trees and host changes (starting a search needs write)" },
-    { consoleName: "NGSIEM Data Connections API", read: true, write: false, unlocks: "/ngsiem pipeline-health strip · connector inventory" },
-    { consoleName: "NGSIEM Parsers", read: true, write: false, unlocks: "/ngsiem pipeline-health strip · parser inventory" },
-    { consoleName: "NGSIEM Lookup Files", read: true, write: false, unlocks: "/ngsiem pipeline-health strip · lookup-file inventory" },
+    { consoleName: "Alerts", read: true, write: true, unlocks: "Detections, and marking them true or false positive or closed" },
+    { consoleName: "Detections", read: true, write: false, unlocks: "Older detections API" },
+    { consoleName: "Hosts", read: true, write: true, unlocks: "Hosts, and isolating them" },
+    { consoleName: "Host Group", read: true, write: true, unlocks: "Quarantine groups during incident response" },
+    { consoleName: "Real Time Response", read: true, write: true, unlocks: "Cleanup scripts" },
+    { consoleName: "Real Time Response (Admin)", read: true, write: true, unlocks: "Patching and cleanup scripts" },
+    { consoleName: "Vulnerabilities", read: true, write: false, unlocks: "Vulnerabilities and patch plans" },
+    { consoleName: "Indicators (Custom)", read: true, write: true, unlocks: "Blocking or allowing hashes, domains and IPs" },
+    { consoleName: "Custom IOA Rules", read: true, write: true, unlocks: "Custom behaviour rules" },
+    { consoleName: "Firewall Management", read: true, write: true, unlocks: "Firewall rules" },
+    { consoleName: "Sensor Usage", read: true, write: false, unlocks: "Sensor counts" },
+    { consoleName: "Scheduled Reports", read: true, write: false, unlocks: "Scheduled reports" },
+    { consoleName: "NGSIEM (Investigate)", read: true, write: true, unlocks: "Log search, process trees and host changes. Starting a search needs write" },
+    { consoleName: "NGSIEM Data Connections API", read: true, write: false, unlocks: "Log sources on Log search" },
+    { consoleName: "NGSIEM Parsers", read: true, write: false, unlocks: "Parser count on Log search" },
+    { consoleName: "NGSIEM Lookup Files", read: true, write: false, unlocks: "Lookup file count on Log search" },
   ],
   // Falcon Discover asset/account/application inventory — backs the /discover
   // surface. The 2026-06-08 live probe (scripts/falcon-scope-probe.mjs)
@@ -50,7 +50,7 @@ const SCOPES: Record<Tier, ScopeRow[]> = {
   // editions label it "Falcon Discover". If the row below doesn't match your
   // console's API-scope list, grant the closest asset-inventory equivalent.
   discover: [
-    { consoleName: "Assets (Falcon Discover)", read: true, write: false, unlocks: "/discover inventory — managed + unmanaged endpoints, installed applications, local / AD accounts and logins" },
+    { consoleName: "Assets (Falcon Discover)", read: true, write: false, unlocks: "Assets: devices, apps and accounts" },
   ],
   // New in falcon-mcp 0.10.0 (replaced the removed Incidents module).
   // Scope names per the upstream cases module's documented requirements:
@@ -58,38 +58,38 @@ const SCOPES: Record<Tier, ScopeRow[]> = {
   // without these the nav item hides and the page shows a scope-pending
   // banner — so granting them is the single switch that lights it up.
   cases: [
-    { consoleName: "Cases", read: true, write: true, unlocks: "/cases dashboard (read); agent case workflow — create / update / attach alert+event evidence / tag (write, approval-gated)" },
-    { consoleName: "Case Templates", read: true, write: false, unlocks: "Template-driven case creation (falcon_list_case_templates → create_case with a template)" },
+    { consoleName: "Cases", read: true, write: true, unlocks: "Cases, and creating or updating them" },
+    { consoleName: "Case Templates", read: true, write: false, unlocks: "Creating cases from a template" },
   ],
   // New in falcon-mcp 0.11.0 (quarantine, correlationrules, dataprotection
   // modules). Each backs a staged decision-doc surface — without the scope the
   // nav item hides and the page shows a scope-pending banner. Writes on
   // quarantine + correlation are approval-gated in chat.
   falcon011: [
-    { consoleName: "Quarantine", read: true, write: true, unlocks: "/quarantine review (read); release / unrelease / delete quarantined files (write, approval-gated in chat)" },
-    { consoleName: "Correlation Rules", read: true, write: true, unlocks: "/correlation rule-health review (read); create / update / delete correlation rules (write, approval-gated in chat). Tenant also exposes a separate Correlation Rules Admin scope." },
-    { consoleName: "Data Protection", read: true, write: true, unlocks: "/data-protection exposure posture (read); create content patterns / classifications / policies (write, approval-gated in chat)" },
+    { consoleName: "Quarantine", read: true, write: true, unlocks: "Quarantined files, and releasing or deleting them" },
+    { consoleName: "Correlation Rules", read: true, write: true, unlocks: "Correlation rules, and changing them" },
+    { consoleName: "Data Protection", read: true, write: true, unlocks: "Data protection, and creating policies" },
   ],
   intel: [
-    { consoleName: "Falcon Intelligence: Actors", read: true, write: false, unlocks: "/intel actor catalog + per-actor detail" },
-    { consoleName: "Falcon Intelligence: Indicators", read: true, write: false, unlocks: "Hash/IP/domain reputation precheck (used before falcon_add_ioc)" },
-    { consoleName: "Monitoring Rules (Falcon Intelligence Recon)", read: true, write: false, unlocks: "/recon dark web / breach / paste / Telegram exposure" },
-    { consoleName: "MalQuery", read: true, write: false, unlocks: "/malquery hash lineage" },
-    { consoleName: "Threat Graph", read: true, write: false, unlocks: "/pivot execution-lineage mode (hash-only)" },
-    { consoleName: "Workflow", read: true, write: true, unlocks: "/workflows Fusion SOAR posture + on-demand execute" },
+    { consoleName: "Falcon Intelligence: Actors", read: true, write: false, unlocks: "Adversaries and threat reports" },
+    { consoleName: "Falcon Intelligence: Indicators", read: true, write: false, unlocks: "Checking what Falcon already knows about a hash, IP or domain" },
+    { consoleName: "Monitoring Rules (Falcon Intelligence Recon)", read: true, write: false, unlocks: "Leaked data" },
+    { consoleName: "MalQuery", read: true, write: false, unlocks: "MalQuery" },
+    { consoleName: "Threat Graph", read: true, write: false, unlocks: "Indicator lookups for file hashes" },
+    { consoleName: "Workflow", read: true, write: true, unlocks: "Workflows, and running them" },
   ],
   identity: [
-    { consoleName: "Identity Protection Sensors", read: true, write: false, unlocks: "/identity sensor posture (enforcement modes, status causes)" },
-    { consoleName: "Identity Protection Entities", read: true, write: false, unlocks: "/identity risky users (GraphQL); /queue identity rows" },
-    { consoleName: "Identity Protection Detections", read: true, write: false, unlocks: "/identity active IDP detections; /queue identity rows" },
-    { consoleName: "Identity Protection Timeline", read: true, write: false, unlocks: "Per-entity activity timeline (used by /identity)" },
+    { consoleName: "Identity Protection Sensors", read: true, write: false, unlocks: "Domain controller sensors on Identity" },
+    { consoleName: "Identity Protection Entities", read: true, write: false, unlocks: "Risky users" },
+    { consoleName: "Identity Protection Detections", read: true, write: false, unlocks: "Identity detections" },
+    { consoleName: "Identity Protection Timeline", read: true, write: false, unlocks: "A user's recent activity" },
   ],
   // New in falcon-mcp 0.19.0 (Guardian module — the AIDR platform surface).
   // 25 read-only tools for AI-agent activity; backs the dashboard "AI agent
   // activity" tile. Staged — without AIDR:read the tile hides and the panel
   // reports scope-pending.
   aidr: [
-    { consoleName: "AIDR", read: true, write: false, unlocks: "Dashboard “AI agent activity” tile (Guardian) — AI agents, sessions, tools, prompts, models, and Agentic Threat Scores in the tenant" },
+    { consoleName: "AIDR", read: true, write: false, unlocks: "AI agents on AI use" },
   ],
   // New in falcon-mcp 0.10.0 (cloud + shield modules). Agent-reachable in
   // chat only — no dedicated page — so read-only and entirely optional;
@@ -102,45 +102,21 @@ const SCOPES: Record<Tier, ScopeRow[]> = {
   // renamed Cloud Security scopes across editions — match against your
   // tenant's actual API-scope list if a label differs.
   cloud: [
-    { consoleName: "Cloud Security API Detections", read: true, write: true, unlocks: "Cloud misconfiguration (IOM/IOA) findings; suppression rules (write — approval-gated)" },
-    { consoleName: "Cloud Security API Assets", read: true, write: false, unlocks: "Cloud asset inventory (CSPM)" },
-    { consoleName: "Cloud Security Policies", read: true, write: false, unlocks: "Compliance frameworks and controls" },
-    { consoleName: "Falcon Container Image", read: true, write: false, unlocks: "Container image vulnerability search and assessed images" },
-    { consoleName: "Kubernetes Protection", read: true, write: false, unlocks: "Kubernetes container inventory + counts" },
-    { consoleName: "Falcon Shield (SaaS Security)", read: true, write: false, unlocks: "SaaS posture: security checks, alerts, users / apps / devices, data shares, integrations, system logs" },
+    { consoleName: "Cloud Security API Detections", read: true, write: true, unlocks: "Cloud misconfigurations and suppression rules" },
+    { consoleName: "Cloud Security API Assets", read: true, write: false, unlocks: "Cloud assets" },
+    { consoleName: "Cloud Security Policies", read: true, write: false, unlocks: "Compliance frameworks" },
+    { consoleName: "Falcon Container Image", read: true, write: false, unlocks: "Container image vulnerabilities" },
+    { consoleName: "Kubernetes Protection", read: true, write: false, unlocks: "Kubernetes containers" },
+    { consoleName: "Falcon Shield (SaaS Security)", read: true, write: false, unlocks: "SaaS security checks and alerts" },
   ],
   optional: [
-    { consoleName: "CAO Hunting", read: true, write: false, unlocks: "Tool surfaced but kept out of hot prompts; not in Falcon Go/Pro editions" },
+    { consoleName: "CAO Hunting", read: true, write: false, unlocks: "Hunting guides from CrowdStrike" },
     // eyas-mcp falconcomplete module (6f0b394). Read-only in Eyas: the three
     // Message Center writes are held back at the bridge, so write isn't needed.
-    { consoleName: "Message Center", read: true, write: false, unlocks: "Agent can search and read Falcon Complete / Support cases and their message threads, and count cases (chat only)" },
-    { consoleName: "Falcon Complete Dashboards", read: true, write: false, unlocks: "Agent can report Falcon Complete alert, escalation, remediation and block / allow list counts (chat only)" },
+    { consoleName: "Message Center", read: true, write: false, unlocks: "Falcon Complete and Support messages" },
+    { consoleName: "Falcon Complete Dashboards", read: true, write: false, unlocks: "Falcon Complete activity counts" },
   ],
 };
-
-// FALCON_MCP_MODULES tokens — these go into the comma-separated env var that
-// configures which falcon-mcp modules to enable. Note these are NOT scope
-// names; they're falcon-mcp module names (which may differ from the console
-// scope label and reject underscored forms — `customioa` not `custom_ioa`).
-const MCP_MODULES = [
-  { token: "detections", needs: "Detections / Alerts read" },
-  { token: "hosts", needs: "Hosts read (write for containment)" },
-  { token: "spotlight", needs: "Vulnerabilities read" },
-  { token: "intel", needs: "Falcon Intelligence Actors + Indicators read" },
-  { token: "rtr", needs: "Real Time Response (read+write) + Admin (read+write)" },
-  { token: "firewall", needs: "Firewall Management read+write" },
-  { token: "customioa", needs: "Custom IOA Rules read+write (no underscore)" },
-  { token: "discover", needs: "Discover read" },
-  { token: "ioc", needs: "Indicators (Custom) read+write" },
-  { token: "sensorusage", needs: "Sensor Usage read (no underscore)" },
-  { token: "scheduledreports", needs: "Scheduled Reports read+write (no underscore)" },
-  { token: "ngsiem", needs: "NGSIEM (Investigate) read+write (starting a search needs write)" },
-  { token: "cases", needs: "Cases read+write + Case Templates read (new in 0.10.0; replaced the removed `incidents` module)" },
-  { token: "cloud", needs: "Cloud Security API Detections + Cloud Security API Assets + Falcon Container Image + Kubernetes Protection read (new in 0.10.0)" },
-  { token: "shield", needs: "Falcon Shield / SaaS Security read (new in 0.10.0)" },
-  { token: "guardian", needs: "AIDR read (new in 0.19.0 — AI-agent activity / Guardian)" },
-  { token: "falconcomplete", needs: "Message Center read + Falcon Complete Dashboards read (no underscore)" },
-];
 
 // Console scope name → the live capability key reported by /api/health for the
 // ACTIVE environment. Only the staged / optional surfaces are probed per-env
@@ -203,7 +179,7 @@ function TierBlock({
 }) {
   return (
     <div>
-      <div className="mb-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-300">
+      <div className="mb-1.5 text-xs font-semibold text-neutral-300">
         {title}
       </div>
       <ul className="space-y-1.5">
@@ -221,12 +197,12 @@ function TierBlock({
             </div>
             <div className="flex shrink-0 items-start gap-1 pt-0.5">
               {s.read && (
-                <span className="rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-neutral-300">
+                <span className="rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-xs text-neutral-300">
                   read
                 </span>
               )}
               {s.write && (
-                <span className="rounded border border-amber-900/60 bg-amber-950/40 px-1 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-amber-200">
+                <span className="rounded border border-amber-900/60 bg-amber-950/40 px-1 py-0.5 text-xs text-amber-200">
                   write
                 </span>
               )}
@@ -265,21 +241,17 @@ export default function ScopeChecklist({
           ) : (
             <ChevronRight className="h-4 w-4 text-neutral-500" />
           )}
-          <span>What Falcon API scopes does this app need?</span>
+          <span>Which Falcon permissions does Eyas use?</span>
         </span>
-        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500">
-          {open ? "hide" : "show"}
+        <span className="text-xs text-neutral-500">
+          {open ? "Hide" : "Show"}
         </span>
       </button>
 
       {open && (
         <div className="space-y-4 border-t border-neutral-800 px-3 py-3">
           <p className="text-[12px] leading-snug text-neutral-400">
-            Tick these on the API client whose ID + secret you paste above. Falcon
-            console → <span className="font-mono">Support → API Clients and Keys</span>.
-            Surfaces backed by missing scopes degrade cleanly (the page renders a
-            scope-pending message and the sidebar nav item hides) — you can grant
-            more later without touching this app.
+            Tick these on your API client in Falcon, under Support, API Clients and Keys. Pages without their permission stay hidden, and you can add more at any time.
           </p>
 
           {capStates && (
@@ -289,74 +261,42 @@ export default function ScopeChecklist({
                 <span className="text-neutral-300">{envName ?? "the active environment"}</span>:
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" /> available
+                <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" /> Available
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="inline-block h-2 w-2 rounded-full bg-red-500" /> not granted
+                <span className="inline-block h-2 w-2 rounded-full bg-red-500" /> Not granted
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="inline-block h-2 w-2 rounded-full bg-neutral-700" /> not checked
-                (core / baseline)
+                <span className="inline-block h-2 w-2 rounded-full bg-neutral-700" /> Not checked
               </span>
             </div>
           )}
 
-          <TierBlock title="Core endpoint security (recommended for everyone)" rows={SCOPES.core} capStates={capStates} />
-          <TierBlock title="Asset inventory (grant to light up /discover)" rows={SCOPES.discover} capStates={capStates} />
-          <TierBlock title="Case management (new — grant to light up /cases)" rows={SCOPES.cases} capStates={capStates} />
-          <TierBlock title="Quarantine · Correlation Rules · Data Protection" rows={SCOPES.falcon011} capStates={capStates} />
-          <TierBlock title="Threat intelligence + hunting" rows={SCOPES.intel} capStates={capStates} />
+          <TierBlock title="Endpoint security, recommended for everyone" rows={SCOPES.core} capStates={capStates} />
+          <TierBlock title="Assets" rows={SCOPES.discover} capStates={capStates} />
+          <TierBlock title="Cases" rows={SCOPES.cases} capStates={capStates} />
+          <TierBlock title="Quarantine, correlation rules and data protection" rows={SCOPES.falcon011} capStates={capStates} />
+          <TierBlock title="Threat intelligence and hunting" rows={SCOPES.intel} capStates={capStates} />
           <TierBlock
-            title="Identity Protection (only if your tenant has IDP licensed + AD sensors deployed)"
+            title="Identity protection, if you have it"
             rows={SCOPES.identity}
             capStates={capStates}
           />
           <TierBlock
-            title="AI agent activity — Guardian / AIDR"
+            title="AI agent activity (AIDR)"
             rows={SCOPES.aidr}
             capStates={capStates}
           />
           <TierBlock
-            title="Cloud + SaaS Security (agent-only in chat; no page; entirely optional)"
+            title="Cloud and SaaS security, optional, used only in chat"
             rows={SCOPES.cloud}
             capStates={capStates}
           />
-          <TierBlock title="Tool surfaced but not actively required" rows={SCOPES.optional} capStates={capStates} />
+          <TierBlock title="Optional" rows={SCOPES.optional} capStates={capStates} />
 
-          <p className="text-[11px] leading-snug text-neutral-500">
-            The Cloud + SaaS Security tools are reachable only when the agent
-            chooses them in chat — there is no dedicated page and nothing
-            depends on them. Without the scope they return a scope-pending
-            notice and nothing breaks. CrowdStrike has relabelled Cloud
-            Security scopes across editions; if a name above doesn&apos;t
-            match your tenant&apos;s API-scope list, grant the closest Cloud
-            Security / SaaS Security equivalent.
+          <p className="text-xs text-neutral-500">
+            Scope names vary a little between Falcon editions. If one doesn&apos;t match your list, pick the closest.
           </p>
-
-          <div>
-            <div className="mb-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-300">
-              FALCON_MCP_MODULES tokens (the Modules field above)
-            </div>
-            <p className="text-[11px] leading-snug text-neutral-500">
-              The Modules field uses eyas-mcp module names, not console scope
-              labels. Two gotchas:{" "}
-              <span className="text-neutral-300">no underscores</span> (use{" "}
-              <span className="font-mono">customioa</span>, not{" "}
-              <span className="font-mono">custom_ioa</span>); modules silently
-              omit if their underlying scope isn't granted.
-            </p>
-            <ul className="mt-1.5 space-y-0.5">
-              {MCP_MODULES.map((m) => (
-                <li
-                  key={m.token}
-                  className="grid grid-cols-[8rem_1fr] gap-x-2 px-2 py-0.5 text-[11px]"
-                >
-                  <span className="font-mono text-neutral-200">{m.token}</span>
-                  <span className="text-neutral-500">{m.needs}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
       )}
     </div>

@@ -12,10 +12,10 @@ test(`investigate ${HOST} — capture overflow + render diagnostics`, async ({ p
   await page.setViewportSize({ width: 1280, height: 900 });
 
   await page.goto(`/investigate?host=${encodeURIComponent(HOST)}`);
-  await page.getByRole("heading", { name: /Per-host deep-dive/i }).waitFor();
+  await page.getByRole("heading", { name: "Host report" }).waitFor();
 
-  // Wait for the agent run's "done" pills (iterations + tools).
-  await page.getByText(/iters?$/i).first().waitFor({ timeout: 150_000 });
+  // Wait for the report.
+  await page.locator("[data-print-target] .markdown").first().waitFor({ timeout: 150_000 });
 
   // Settle a beat for final layout.
   await page.waitForTimeout(800);

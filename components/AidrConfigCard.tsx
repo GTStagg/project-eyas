@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { ShieldCheck, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 
 // Per-environment CrowdStrike AI Detection and Response (AIDR) credential
 // card. Operates on the currently-active environment —
@@ -15,7 +15,7 @@ import { ShieldCheck, Pencil } from "lucide-react";
 
 const inputClass =
   "mt-1 block w-full rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 outline-none focus:border-neutral-600";
-const labelClass = "block text-xs font-medium uppercase tracking-wider text-neutral-400";
+const labelClass = "block text-xs font-medium text-neutral-400";
 const hintClass = "mt-1 text-xs text-neutral-500";
 
 type EnvironmentView = {
@@ -116,37 +116,28 @@ export default function AidrConfigCard() {
 
   if (!active) {
     return (
-      <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
+      <div className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5 sm:p-6">
         <div className="text-sm text-neutral-500">Loading AI Detection and Response config…</div>
       </div>
     );
   }
 
   return (
-    <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
-      <div className="flex items-start gap-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-brand-900/40 bg-brand-950/40 text-oxblood-400">
-          <ShieldCheck className="h-5 w-5" strokeWidth={1.75} />
-        </div>
+    <div className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
-          <div className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-400">
-            AIDR
-          </div>
-          <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white">
+          <h2 className="text-lg font-semibold tracking-tight text-neutral-50">
             AI Detection and Response
           </h2>
-          <p className="mt-1.5 text-sm text-neutral-400">
-            Optional. When configured, every chat prompt and every assistant
-            response is scanned by CrowdStrike for prompt injection, sensitive
-            data, jailbreak attempts, and policy violations before reaching
-            you. Credential applies to the active environment ({active.name}).
+          <p className="mt-1 text-sm leading-relaxed text-neutral-400">
+            Optional. CrowdStrike AIDR checks every chat message and answer in {active.name} for prompt injection and sensitive data.
           </p>
         </div>
         {!editing && (
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-neutral-200 hover:border-neutral-700 hover:bg-neutral-800"
+            className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-200 hover:border-neutral-700 hover:bg-neutral-800"
           >
             <Pencil className="h-3.5 w-3.5" strokeWidth={2} />
             Edit
@@ -226,7 +217,7 @@ export default function AidrConfigCard() {
               type="button"
               onClick={handleSave}
               disabled={pending}
-              className="inline-flex items-center gap-1.5 rounded-md border border-brand-800 bg-brand-900/40 px-4 py-2 text-xs font-medium uppercase tracking-wider text-white hover:border-brand-700 hover:bg-brand-900/60 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-transparent px-4 py-2 text-xs font-medium text-white hover:border-neutral-600 hover:bg-neutral-900 disabled:opacity-50"
             >
               {pending ? "Saving…" : "Save"}
             </button>
@@ -235,7 +226,7 @@ export default function AidrConfigCard() {
                 type="button"
                 onClick={handleDisable}
                 disabled={pending}
-                className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-4 py-2 text-xs font-medium uppercase tracking-wider text-neutral-200 hover:border-neutral-700 hover:bg-neutral-800 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-4 py-2 text-xs font-medium text-neutral-200 hover:border-neutral-700 hover:bg-neutral-800 disabled:opacity-50"
               >
                 Disable AIDR
               </button>
@@ -247,7 +238,7 @@ export default function AidrConfigCard() {
                 resetForm();
               }}
               disabled={pending}
-              className="inline-flex items-center gap-1.5 rounded-md border border-transparent bg-transparent px-4 py-2 text-xs font-medium uppercase tracking-wider text-neutral-400 hover:text-neutral-200 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-transparent bg-transparent px-4 py-2 text-xs font-medium text-neutral-400 hover:text-neutral-200 disabled:opacity-50"
             >
               Cancel
             </button>

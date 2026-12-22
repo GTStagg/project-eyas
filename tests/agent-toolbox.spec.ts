@@ -24,10 +24,9 @@ test("agent toolbox renders the live tool catalog with working filters", async (
   await page.goto("/agent-toolbox", { waitUntil: "domcontentloaded", timeout: 60_000 });
 
   // Hero is explicitly labeled as a developer reference surface.
-  await expect(page.getByText("developer surface")).toBeVisible({ timeout: 30_000 });
   await expect(
-    page.getByRole("heading", { name: "One AI, the entire live Falcon tool surface." }),
-  ).toBeVisible();
+    page.getByRole("heading", { name: "Agent toolbox" }),
+  ).toBeVisible({ timeout: 30_000 });
 
   // Catalog is populated: a known read-only falcon-mcp tool row is actually
   // visible (not just a header count).
@@ -36,10 +35,10 @@ test("agent toolbox renders the live tool catalog with working filters", async (
   // A known approval-gated extension tool is also present by default.
   await expect(page.getByText("falcon_contain_hosts", { exact: true })).toBeVisible();
 
-  // Search narrows the list: "host_contain" keeps the containment tool and drops
+  // Search narrows the list: "contain_hosts" keeps the containment tool and drops
   // the detections search tool entirely.
   const search = page.getByPlaceholder("Filter tools…");
-  await search.fill("host_contain");
+  await search.fill("contain_hosts");
   await expect(page.getByText("falcon_contain_hosts", { exact: true })).toBeVisible();
   await expect(page.getByText("falcon_search_detections", { exact: true })).toHaveCount(0);
   await search.fill("");
@@ -67,13 +66,10 @@ test("agent toolbox renders the live tool catalog with working filters", async (
     has: page.getByText("Why are some native writes not shown?"),
   });
   await why.locator("summary").click();
-  await expect(why.getByText("falcon_update_detections", { exact: true })).toBeVisible();
+  await expect(why.getByText("falcon_create_exclusion", { exact: true })).toBeVisible();
 
-  // The page is reachable from the nav rail's dedicated Reference group — a
-  // developer surface intentionally segregated from the operator nav groups.
-  // Desktop (0.9.0+): icon rail; hovering a group opens its flyout.
+  // The menu shows the page you're on, even when its group is closed.
   const rail = page.getByRole("complementary", { name: "Primary navigation" });
-  await rail.getByRole("button", { name: "Reference", exact: true }).hover();
   await expect(rail.getByRole("link", { name: "Agent toolbox" })).toBeVisible();
 
   expect(consoleErrors.filter(filterDevModeNoise)).toEqual([]);

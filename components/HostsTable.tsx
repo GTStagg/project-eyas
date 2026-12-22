@@ -1,8 +1,9 @@
 "use client";
 
+import HostReportLink from "./HostReportLink";
 import { useState } from "react";
 import Link from "next/link";
-import { MessageSquare, Microscope, Server } from "lucide-react";
+import { MessageSquare, Server } from "lucide-react";
 import { buildPrimerHref } from "@/components/primerHandoff";
 
 export type Host = {
@@ -67,9 +68,9 @@ export default function HostsTable({ items }: { items: Host[] }) {
   }
 
   return (
-    <div className="mt-6 overflow-x-auto rounded-md border border-neutral-800 bg-neutral-950/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]">
+    <div className="mt-6 overflow-x-auto rounded-md border border-neutral-800 bg-neutral-950/40">
       <table className="w-full min-w-[820px] text-left text-[15px]">
-        <thead className="sticky top-0 z-10 bg-gradient-to-b from-neutral-900 to-neutral-950 font-mono text-[12px] uppercase tracking-[0.14em] text-neutral-400 backdrop-blur">
+        <thead className="sticky top-0 z-10 text-[13px] text-neutral-400 backdrop-blur">
           <tr className="border-b border-brand-900/40">
             <th className="px-4 py-3 font-semibold">Hostname</th>
             <th className="px-4 py-3 font-semibold">Platform · OS</th>
@@ -110,7 +111,7 @@ function Row({ h, zebra }: { h: Host; zebra: boolean }) {
           }
         }}
       >
-        <td className="px-4 py-2.5 font-medium text-neutral-100 group-hover:text-oxblood-200">{h.hostname ?? "—"}</td>
+        <td className="px-4 py-2.5 font-medium text-neutral-100 group-hover:text-neutral-50">{h.hostname ?? "—"}</td>
         <td className="px-4 py-2.5 text-neutral-300">
           <span className={`mr-2 inline-flex items-center rounded px-1.5 py-0.5 text-xs ${platTone}`}>
             {h.platform_name ?? "?"}
@@ -147,19 +148,12 @@ function Row({ h, zebra }: { h: Host; zebra: boolean }) {
                 )}
                 onClick={(e) => e.stopPropagation()}
                 title="Open a free-form chat about this host"
-                className="inline-flex items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 py-1 text-xs font-medium text-neutral-300 transition-all hover:border-brand-700/50 hover:text-oxblood-200"
+                className="inline-flex items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 py-1 text-xs font-medium text-neutral-300 transition-all hover:border-neutral-600 hover:text-neutral-50"
               >
                 <MessageSquare className="h-3 w-3" strokeWidth={2.5} />
                 Ask
               </Link>
-              <Link
-                href={`/investigate?host=${encodeURIComponent(h.hostname)}`}
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 py-1 text-xs font-medium text-oxblood-400 transition-all hover:border-brand-700/50 hover:bg-brand-600/10 hover:text-oxblood-300"
-              >
-                <Microscope className="h-3 w-3" strokeWidth={2.5} />
-                Investigate
-              </Link>
+              <HostReportLink host={h.hostname} onClick={(e) => e.stopPropagation()} />
             </div>
           ) : null}
         </td>
@@ -181,7 +175,7 @@ function Row({ h, zebra }: { h: Host; zebra: boolean }) {
               <Field label="RFM" value={h.reduced_functionality_mode} />
             </div>
             <details className="mt-3">
-              <summary className="cursor-pointer text-xs uppercase tracking-wider text-neutral-500 hover:text-neutral-300">
+              <summary className="cursor-pointer text-xs text-neutral-500 hover:text-neutral-300">
                 Raw host JSON
               </summary>
               <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded bg-neutral-900 px-3 py-2 font-mono text-xs text-neutral-400">
@@ -199,7 +193,7 @@ function Field({ label, value, mono }: { label: string; value?: string; mono?: b
   if (!value) return null;
   return (
     <div>
-      <div className="text-xs uppercase tracking-wider text-neutral-500">{label}</div>
+      <div className="text-xs text-neutral-500">{label}</div>
       <div className={`text-neutral-200 ${mono ? "font-mono break-all text-sm" : "text-sm"}`}>
         {value}
       </div>

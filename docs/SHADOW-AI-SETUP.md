@@ -1,6 +1,6 @@
 # Shadow-AI Banned prerequisites
 
-The Shadow-AI Banned enforcement assumes a host group + per-platform prevention policies + per-platform Custom IOA rule groups exist on the tenant. The /config "Shadow-AI Banned setup" card stands them up automatically; this document is the reference for what gets created, why, and how to verify it manually.
+The Shadow-AI Banned enforcement assumes a host group + per-platform prevention policies + per-platform Custom IOA rule groups exist on the tenant. The /config "Blocking AI tools" card stands them up automatically; this document is the reference for what gets created, why, and how to verify it manually.
 
 The model is **default-allow, opt-in to enforcement**: standard prevention policies do NOT have the Shadow-AI rule group attached; users CAN install AI tools by default. The operator only intervenes when a specific user/host needs to be blocked — they add the host to the `Project Eyas - Shadow-AI Banned` group, the banned policy wins by precedence, and the rule group fires for that host only.
 

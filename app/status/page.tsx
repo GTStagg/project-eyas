@@ -1,5 +1,6 @@
-import { ArrowUpRight, Plug2, Package, Activity, KeyRound, History } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import AppShell from "@/components/AppShell";
+import PageHero from "@/components/PageHero";
 import SessionsCard from "@/components/SessionsCard";
 import ScopeChecklist, { type ScopeCapStates } from "@/components/ScopeChecklist";
 import { getActiveEnvironment, getActiveEnvironmentId } from "@/lib/config/environments";
@@ -60,67 +61,62 @@ export default async function Status() {
 
   return (
     <AppShell title="Status">
-      <main className="flex-1 px-6 py-12">
-        <div className="mx-auto max-w-3xl animate-fade-in-up space-y-6">
-          {/* ── Health ─────────────────────────────────────────── */}
-          <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
-            <div className="flex items-start gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-brand-900/40 bg-brand-950/40 text-oxblood-400">
-                <Activity className="h-5 w-5" strokeWidth={1.75} />
-              </div>
-              <div className="flex-1">
-                <div className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-400">
-                  Health
-                </div>
-                <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-white">
-                  {overall === "ok"
-                    ? "All systems go"
-                    : overall === "initializing"
-                      ? "Setting up…"
-                      : "Degraded"}
-                </h1>
-                <p className="mt-1.5 text-base text-neutral-400">
-                  Connectivity and auth checks for the underlying services.
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-3xl space-y-6">
+          <PageHero
+            eyebrow="Status"
+            title={
+              overall === "ok"
+                ? "Everything is connected."
+                : overall === "initializing"
+                  ? "Still connecting."
+                  : "Something isn't connected."
+            }
+          />
+          <div className="space-y-2">
+            <ProbeRow label="Anthropic" hint="Your key works and the model is available." probe={health.anthropic} />
+            <ProbeRow label="CrowdStrike Falcon" hint="Connected with your API permissions." probe={health.falconMcp} />
+          </div>
+
+          {/* ── Posture history ────────────────────────────────── */}
+          <PostureHistoryCard
+            count={postureHistory.count}
+            lastCapturedAt={postureHistory.lastCapturedAt}
+            lastPartial={postureHistory.lastPartial}
+          />
+
+          {/* ── Scopes ─────────────────────────────────────────── */}
+          <div className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-semibold tracking-tight text-neutral-50">
+                  Falcon permissions
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed text-neutral-400">
+                  What each Falcon API permission unlocks. Add them to your API client in Falcon under Support, API Clients and Keys. Pages you don&apos;t have access to stay out of the menu.
                 </p>
               </div>
-              <StatusDot status={overall} large />
             </div>
-
-            <div className="mt-6 space-y-2">
-              <ProbeRow
-                label="Anthropic"
-                hint="Confirms the saved key reaches Anthropic and your model is available."
-                probe={health.anthropic}
-              />
-              <ProbeRow
-                label="CrowdStrike Falcon"
-                hint="Connects to Falcon and lists the tools available with your current API permissions."
-                probe={health.falconMcp}
-              />
+            <div className="mt-6">
+              <ScopeChecklist initiallyOpen capStates={capStates} envName={envName} />
             </div>
           </div>
 
-          {/* Cards below Health are ordered alphabetically by section title:
-              Build → Diagnostics → Posture history → Scopes → Sessions. */}
+          {/* ── Sessions ───────────────────────────────────────── */}
+          <SessionsCard />
 
           {/* ── Build ──────────────────────────────────────────── */}
-          <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
-            <div className="flex items-start gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-brand-900/40 bg-brand-950/40 text-oxblood-400">
-                <Package className="h-5 w-5" strokeWidth={1.75} />
-              </div>
+          <div className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-4">
               <div>
-                <div className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-400">
-                  Build
-                </div>
-                <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-white">
+                <h2 className="text-lg font-semibold tracking-tight text-neutral-50">
                   {buildInfo.mode === "standalone"
                     ? buildInfo.bundle.buildKind === "docker"
                       ? "Container image"
                       : "Standalone bundle"
                     : "Development build"}
-                </h1>
-                <p className="mt-1.5 text-base text-neutral-400">
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed text-neutral-400">
                   {buildInfo.mode === "standalone"
                     ? "Versions are pinned at the time the build was made."
                     : "Versions are resolved live as the app runs."}
@@ -137,7 +133,7 @@ export default async function Status() {
                   <KV label="Node (build host)" value={buildInfo.bundle.nodeVersion} />
                   <KV label="Node (runtime)" value={buildInfo.runtime.node} />
                 </Group>
-                <Group title="Pinned upstream">
+                <Group title="Included versions">
                   <KV
                     label={buildInfo.bundle.mcpServer?.package ?? "MCP server"}
                     value={buildInfo.bundle.pins["mcp-server"]}
@@ -150,7 +146,7 @@ export default async function Status() {
                   )}
                 </Group>
                 {buildInfo.bundle.wheelTarget && (
-                  <Group title="Wheel target">
+                  <Group title="Built for">
                     <KV label="Python" value={buildInfo.bundle.wheelTarget.pythonVersion} />
                     <KV label="Platform" value={buildInfo.bundle.wheelTarget.platform} />
                   </Group>
@@ -160,27 +156,21 @@ export default async function Status() {
               <Group title="Live versions">
                 <KV label="Node (runtime)" value={buildInfo.runtime.node} />
                 <KV
-                  label="MCP server (resolved)"
+                  label="Falcon server version"
                   value={buildInfo.mcpServer?.version ?? buildInfo.mcpError ?? "not reachable"}
                   warn={!buildInfo.mcpServer}
                 />
-                <KV label="server name" value={buildInfo.mcpServer?.name ?? "—"} />
+                <KV label="Falcon server" value={buildInfo.mcpServer?.name ?? "—"} />
               </Group>
             )}
           </div>
 
           {/* ── Endpoints ──────────────────────────────────────── */}
-          <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
-            <div className="flex items-start gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-brand-900/40 bg-brand-950/40 text-oxblood-400">
-                <Plug2 className="h-5 w-5" strokeWidth={1.75} />
-              </div>
+          <div className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-4">
               <div>
-                <div className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-400">
-                  Diagnostics
-                </div>
-                <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-white">Endpoints</h1>
-                <p className="mt-1.5 text-base text-neutral-400">Direct links to the underlying data, useful when troubleshooting.</p>
+                <h2 className="text-lg font-semibold tracking-tight text-neutral-50">Endpoints</h2>
+                <p className="mt-1 text-sm leading-relaxed text-neutral-400">Direct links to the underlying data, useful when troubleshooting.</p>
               </div>
             </div>
 
@@ -192,46 +182,6 @@ export default async function Status() {
               <Row label="Health checks" value="/api/health" />
             </Group>
           </div>
-
-          {/* ── Posture history ────────────────────────────────── */}
-          <PostureHistoryCard
-            count={postureHistory.count}
-            lastCapturedAt={postureHistory.lastCapturedAt}
-            lastPartial={postureHistory.lastPartial}
-          />
-
-          {/* ── Scopes ─────────────────────────────────────────── */}
-          <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
-            <div className="flex items-start gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-brand-900/40 bg-brand-950/40 text-oxblood-400">
-                <KeyRound className="h-5 w-5" strokeWidth={1.75} />
-              </div>
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-400">
-                  Scopes
-                </div>
-                <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-white">
-                  Falcon API scopes
-                </h1>
-                <p className="mt-1.5 text-base text-neutral-400">
-                  Every console scope this app can use, by tier — what it
-                  unlocks and which surfaces light up. Grant on the API client
-                  whose ID + secret powers this console (Falcon →{" "}
-                  <span className="font-mono text-neutral-300">
-                    Support → API Clients and Keys
-                  </span>
-                  ). Surfaces with missing scopes degrade cleanly; the sidebar
-                  hides their nav items automatically.
-                </p>
-              </div>
-            </div>
-            <div className="mt-6">
-              <ScopeChecklist initiallyOpen capStates={capStates} envName={envName} />
-            </div>
-          </div>
-
-          {/* ── Sessions ───────────────────────────────────────── */}
-          <SessionsCard />
         </div>
       </main>
     </AppShell>
@@ -255,19 +205,13 @@ function PostureHistoryCard({
   lastPartial: boolean;
 }) {
   return (
-    <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
-      <div className="flex items-start gap-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-brand-900/40 bg-brand-950/40 text-oxblood-400">
-          <History className="h-5 w-5" strokeWidth={1.75} />
-        </div>
+    <div className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-400">
-            Posture history
-          </div>
-          <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-white">
-            Trend snapshots
-          </h1>
-          <p className="mt-1.5 text-base text-neutral-400">
+          <h2 className="text-lg font-semibold tracking-tight text-neutral-50">
+            Daily record
+          </h2>
+          <p className="mt-1 text-sm leading-relaxed text-neutral-400">
             A daily record of detections, vulnerabilities, coverage, and policy
             posture, so you can see how this tenant moves week over week.
           </p>
@@ -286,7 +230,7 @@ function PostureHistoryCard({
           <KV label="Snapshots stored" value={String(count)} />
           <KV
             label="Coverage"
-            value={lastPartial ? "Partial — some areas unavailable" : "All areas captured"}
+            value={lastPartial ? "Partial, some areas unavailable" : "All areas captured"}
             warn={lastPartial}
           />
         </Group>
@@ -318,7 +262,7 @@ function ProbeRow({
             <span className="font-medium text-neutral-100">{label}</span>
             <StatusBadge status={probe.status} />
             {probe.status !== "disabled" && (
-              <span className="font-mono text-xs text-neutral-500">{probe.latencyMs} ms</span>
+              <span className="text-xs text-neutral-500">{probe.latencyMs} ms</span>
             )}
           </div>
           <div className="mt-0.5 text-xs text-neutral-500">{hint}</div>
@@ -331,7 +275,7 @@ function ProbeRow({
             <div
               className={
                 probe.status === "error"
-                  ? "text-oxblood-400"
+                  ? "text-red-300"
                   : probe.status === "initializing"
                     ? "text-amber-300"
                     : "text-neutral-500"
@@ -346,40 +290,38 @@ function ProbeRow({
   );
 }
 
-function StatusDot({ status, large = false }: { status: ProbeStatus; large?: boolean }) {
-  const size = large ? "h-3 w-3" : "h-2.5 w-2.5";
-  const ring = large ? "ring-4" : "ring-2";
+function StatusDot({ status }: { status: ProbeStatus }) {
   const color =
     status === "ok"
-      ? "bg-emerald-400 ring-emerald-400/15"
+      ? "bg-emerald-400"
       : status === "initializing"
-        ? "bg-amber-400 ring-amber-400/15 animate-pulse"
+        ? "bg-amber-400 animate-pulse"
         : status === "error"
-          ? "bg-red-500 ring-red-500/15"
-          : "bg-neutral-500 ring-neutral-500/15";
-  return <span className={`inline-block shrink-0 rounded-full ${size} ${ring} ${color}`} />;
+          ? "bg-red-500"
+          : "bg-neutral-500";
+  return <span className={`inline-block shrink-0 rounded-full h-2.5 w-2.5 ${color}`} />;
 }
 
 function StatusBadge({ status }: { status: ProbeStatus }) {
   const text =
     status === "ok"
-      ? "ok"
+      ? "Connected"
       : status === "initializing"
-        ? "setup"
+        ? "Connecting"
         : status === "error"
-          ? "error"
-          : "disabled";
+          ? "Failed"
+          : "Off";
   const cls =
     status === "ok"
       ? "border-emerald-900/60 bg-emerald-950/40 text-emerald-300"
       : status === "initializing"
         ? "border-amber-900/60 bg-amber-950/40 text-amber-300"
         : status === "error"
-          ? "border-red-900/60 bg-red-950/40 text-oxblood-300"
+          ? "border-red-900/60 bg-red-950/40 text-red-300"
           : "border-neutral-800 bg-neutral-900 text-neutral-400";
   return (
     <span
-      className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${cls}`}
+      className={`inline-flex items-center rounded border px-1.5 py-0.5 text-xs ${cls}`}
     >
       {text}
     </span>
@@ -389,7 +331,7 @@ function StatusBadge({ status }: { status: ProbeStatus }) {
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mt-8">
-      <h2 className="text-[13px] font-semibold uppercase tracking-[0.10em] text-neutral-400">
+      <h2 className="text-[13px] font-semibold text-neutral-400">
         {title}
       </h2>
       <div className="mt-3 overflow-hidden rounded-lg border border-neutral-800 bg-neutral-950/60">
@@ -403,10 +345,10 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <a
       href={value}
-      className="group flex items-center justify-between gap-4 border-b border-neutral-800/80 px-4 py-2.5 transition-colors last:border-0 hover:bg-brand-950/15"
+      className="group flex items-center justify-between gap-4 border-b border-neutral-800/80 px-4 py-2.5 transition-colors last:border-0 hover:bg-neutral-900/50"
     >
       <span className="text-neutral-300 group-hover:text-white">{label}</span>
-      <span className="inline-flex items-center gap-1 font-mono text-sm text-sky-400 group-hover:text-sky-300">
+      <span className="inline-flex items-center gap-1 font-mono text-sm text-neutral-400 group-hover:text-neutral-100">
         {value}
         <ArrowUpRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100" strokeWidth={2.25} />
       </span>

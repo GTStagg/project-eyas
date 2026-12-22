@@ -17,14 +17,14 @@ test("Cross-host campaigns panel renders when tenant has clusters", async ({ pag
   const campaigns = (apiJson?.campaigns ?? []) as unknown[];
 
   await page.goto("/queue", { waitUntil: "networkidle" });
-  await expect(page.getByText(/^total$/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: /Work these first/ })).toBeVisible({ timeout: 30_000 });
 
   if (campaigns.length === 0) {
     test.skip(true, "Tenant has no cross-host campaigns — nothing to assert.");
   }
 
   // Section heading renders.
-  await expect(page.getByText(/cross-host \/\/ campaigns/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Linked across hosts/ })).toBeVisible();
 
   // At least one Reconstruct hand-off button exists.
   const reconstruct = page.getByRole("button", { name: /^Reconstruct$/ });

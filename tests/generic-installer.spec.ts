@@ -37,8 +37,8 @@ test("capability-gap badge + affordances on /vulnerabilities (or none if tenant 
   console.log("[probe] By-patch rows:", rowCount);
   expect(rowCount).toBeGreaterThan(0); // regression: curated table still renders
 
-  // The generic-installer coverage-gap badge (label text "generic installer").
-  const gapBadges = page.getByText("generic installer", { exact: false });
+  // The generic-installer coverage-gap badge ("Vendor installer").
+  const gapBadges = page.getByText("Vendor installer", { exact: true });
   const gapCount = await gapBadges.count();
   console.log("[probe] capability-gap badges visible:", gapCount);
 
@@ -48,12 +48,12 @@ test("capability-gap badge + affordances on /vulnerabilities (or none if tenant 
     );
   } else {
     // A gap row exists — assert the feature renders end-to-end.
-    const gapRow = page.locator("tr.cursor-pointer", { has: page.getByText("generic installer") }).first();
+    const gapRow = page.locator("tr.cursor-pointer", { has: page.getByText("Vendor installer", { exact: true }) }).first();
     await gapRow.click();
 
     // Both affordances present, in operator language (no tool names / jargon).
-    const installBtn = page.getByRole("button", { name: /generic installer|install/i }).first();
-    const saveBtn = page.getByRole("button", { name: /save.*profile|save as profile/i }).first();
+    const installBtn = page.getByRole("button", { name: /Install from vendor/ }).first();
+    const saveBtn = page.getByRole("button", { name: /Save the link/ }).first();
     await expect(installBtn).toBeVisible({ timeout: 30_000 });
     await expect(saveBtn).toBeVisible({ timeout: 30_000 });
 

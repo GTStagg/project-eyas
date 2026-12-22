@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RefreshCw, AlertTriangle } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import QueueTable from "./QueueTable";
 import CampaignsPanel from "./CampaignsPanel";
+import { Notice, SkeletonRows, smallButton } from "./ui";
 import type { QueueRow } from "@/lib/queue/rank";
 import type { Campaign } from "@/lib/queue/campaigns";
 
@@ -53,91 +54,31 @@ export default function QueueClient({ irEnabled }: { irEnabled: boolean }) {
     void refresh();
   }, []);
 
+  if (error) return <Notice tone="error">{error}</Notice>;
+  if (!rows) return <SkeletonRows rows={6} />;
+
   return (
-    <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-neutral-900 bg-neutral-950/60 px-4 py-3">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[12px] uppercase tracking-[0.12em] text-neutral-400">
-          {meta ? (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-3 text-sm text-neutral-400">
+        <p>
+          {meta && (
             <>
-              <span>
-                <span className="text-neutral-500">total</span>{" "}
-                <span className="text-white">{meta.total}</span>
-              </span>
-              <span>
-                <span className="text-neutral-500">endpoint</span>{" "}
-                <span className="text-neutral-200">{meta.epp}</span>
-              </span>
-              {meta.idp > 0 && (
-                <span>
-                  <span className="text-neutral-500">identity</span>{" "}
-                  <span className="text-teal-300">{meta.idp}</span>
-                </span>
-              )}
-              <span>
-                <span className="text-neutral-500">top</span>{" "}
-                <span className="text-oxblood-300">{meta.top}</span>
-              </span>
-              <span>
-                <span className="text-neutral-500">active</span>{" "}
-                <span className="text-amber-300">{meta.active}</span>
-              </span>
-              <span>
-                <span className="text-neutral-500">stale</span>{" "}
-                <span className="text-neutral-300">{meta.stale}</span>
-              </span>
-              <span>
-                <span className="text-neutral-500">contained hosts</span>{" "}
-                <span className="text-teal-300">{meta.contained_overlay}</span>
-              </span>
-              {meta.campaigns !== undefined && meta.campaigns > 0 && (
-                <span>
-                  <span className="text-neutral-500">campaigns</span>{" "}
-                  <span className="text-orange-300">{meta.campaigns}</span>
-                </span>
-              )}
-              <span>
-                <span className="text-neutral-500">window</span>{" "}
-                <span className="text-neutral-300">{meta.window_days}d</span>
-              </span>
+              <strong className="font-semibold text-neutral-50">{meta.total}</strong> open
+              {meta.idp > 0 && <>, {meta.idp} from identity</>}
+              {meta.contained_overlay > 0 && <>, {meta.contained_overlay} on isolated hosts</>}
             </>
-          ) : loading ? (
-            <span className="text-neutral-500">loading…</span>
-          ) : (
-            <span className="text-neutral-500">no data</span>
           )}
-        </div>
+        </p>
         <div className="flex items-center gap-3">
-          {loadedAt && !loading && (
-            <span className="font-mono text-[11px] text-neutral-500">
-              loaded {loadedAt.toLocaleTimeString()}
-            </span>
-          )}
-          <button
-            onClick={refresh}
-            disabled={loading}
-            className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-300 transition hover:border-neutral-700 hover:text-white disabled:opacity-50"
-          >
-            <RefreshCw
-              className={`h-3 w-3 ${loading ? "animate-spin" : ""}`}
-              strokeWidth={1.75}
-            />
-            Refresh
+          {loadedAt && !loading && <span className="hidden text-xs text-neutral-500 sm:inline">Updated {loadedAt.toLocaleTimeString()}</span>}
+          <button type="button" onClick={refresh} disabled={loading} aria-label="Refresh" className={smallButton}>
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           </button>
         </div>
       </div>
-
-      {error && (
-        <div className="mb-5 flex items-start gap-2 rounded-md border border-red-900 bg-red-950/40 px-4 py-3 font-mono text-xs text-red-200">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {!error && campaigns && campaigns.length > 0 && (
-        <CampaignsPanel campaigns={campaigns} />
-      )}
-
-      {!error && rows && <QueueTable rows={rows} irEnabled={irEnabled} />}
+      <QueueTable rows={rows} irEnabled={irEnabled}>
+        {campaigns && campaigns.length > 0 && <CampaignsPanel campaigns={campaigns} />}
+      </QueueTable>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { Brain, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 
 type Mode = "apiKey" | "authToken";
 
@@ -20,7 +20,7 @@ type Policy = {
 
 const inputClass =
   "mt-1 block w-full rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 outline-none focus:border-neutral-600";
-const labelClass = "block text-xs font-medium uppercase tracking-wider text-neutral-400";
+const labelClass = "block text-xs font-medium text-neutral-400";
 const hintClass = "mt-1 text-xs text-neutral-500";
 
 export default function AnthropicConfigCard({ gatewayOnly }: { gatewayOnly: boolean }) {
@@ -131,36 +131,30 @@ export default function AnthropicConfigCard({ gatewayOnly }: { gatewayOnly: bool
 
   if (!view) {
     return (
-      <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
+      <div className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5 sm:p-6">
         <div className="text-sm text-neutral-500">Loading Anthropic config…</div>
       </div>
     );
   }
 
   return (
-    <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
-      <div className="flex items-start gap-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-brand-900/40 bg-brand-950/40 text-oxblood-400">
-          <Brain className="h-5 w-5" strokeWidth={1.75} />
-        </div>
+    <div className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
-          <div className="text-xs font-semibold uppercase tracking-[0.14em] text-oxblood-400">
-            Anthropic
-          </div>
-          <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white">
-            LLM credentials
+          <h2 className="text-lg font-semibold tracking-tight text-neutral-50">
+            Claude
           </h2>
-          <p className="mt-1.5 text-sm text-neutral-400">
+          <p className="mt-1 text-sm leading-relaxed text-neutral-400">
             {gatewayOnly
               ? "This build connects to Anthropic through the organization gateway. Edit the auth token or model below."
-              : "Edit the API key or gateway auth token. Saving runs a quick connection test and only writes if it succeeds."}
+              : "Your Anthropic key and model. A new key is tested before it's saved."}
           </p>
         </div>
         {!editing && (
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-neutral-200 hover:border-neutral-700 hover:bg-neutral-800"
+            className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-neutral-200 hover:border-neutral-700 hover:bg-neutral-800"
           >
             <Pencil className="h-3.5 w-3.5" strokeWidth={2} />
             Edit
@@ -207,7 +201,7 @@ export default function AnthropicConfigCard({ gatewayOnly }: { gatewayOnly: bool
                     key={m}
                     type="button"
                     onClick={() => setMode(m)}
-                    className={`rounded px-3 py-1.5 text-xs font-mono uppercase tracking-wider transition-colors ${
+                    className={`rounded px-3 py-1.5 text-xs transition-colors ${
                       mode === m
                         ? "bg-neutral-800 text-neutral-100"
                         : "text-neutral-400 hover:text-neutral-200"
@@ -238,7 +232,7 @@ export default function AnthropicConfigCard({ gatewayOnly }: { gatewayOnly: bool
               className={inputClass}
             />
             <p className={hintClass}>
-              Stored only on this device — never displayed in the browser.
+              Stored only on this device and never shown again.
               Leave blank to keep the current credential.
             </p>
           </div>
@@ -349,7 +343,7 @@ export default function AnthropicConfigCard({ gatewayOnly }: { gatewayOnly: bool
               type="button"
               onClick={handleSave}
               disabled={pending}
-              className="inline-flex items-center gap-1.5 rounded-md border border-brand-800 bg-brand-900/40 px-4 py-2 text-xs font-medium uppercase tracking-wider text-white hover:border-brand-700 hover:bg-brand-900/60 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-transparent px-4 py-2 text-xs font-medium text-white hover:border-neutral-600 hover:bg-neutral-900 disabled:opacity-50"
             >
               {pending ? "Saving…" : "Save"}
             </button>
@@ -357,7 +351,7 @@ export default function AnthropicConfigCard({ gatewayOnly }: { gatewayOnly: bool
               type="button"
               onClick={handleTest}
               disabled={pending}
-              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-4 py-2 text-xs font-medium uppercase tracking-wider text-neutral-200 hover:border-neutral-700 hover:bg-neutral-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-4 py-2 text-xs font-medium text-neutral-200 hover:border-neutral-700 hover:bg-neutral-800 disabled:opacity-50"
             >
               {pending ? "Testing…" : "Test connection"}
             </button>
@@ -368,7 +362,7 @@ export default function AnthropicConfigCard({ gatewayOnly }: { gatewayOnly: bool
                 resetForm();
               }}
               disabled={pending}
-              className="inline-flex items-center gap-1.5 rounded-md border border-transparent bg-transparent px-4 py-2 text-xs font-medium uppercase tracking-wider text-neutral-400 hover:text-neutral-200 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-transparent bg-transparent px-4 py-2 text-xs font-medium text-neutral-400 hover:text-neutral-200 disabled:opacity-50"
             >
               Cancel
             </button>

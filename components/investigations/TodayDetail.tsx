@@ -1,0 +1,194 @@
+"use client";
+
+import Link from "next/link";
+import { FileText, Link2, Loader2 } from "lucide-react";
+import type { InboxItem, SubjectDetection } from "@/lib/investigations/types";
+import { IrChip, endpointIrEligibility, identityIrEligibility } from "../irEligibility";
+import { buildPrimerHref } from "../primerHandoff";
+import { smallButton } from "../ui";
+import { VerdictChip, ago, isRunning, plural, primaryButton, quietButton, severityBar } from "./shared";
+
+const RELATED = {
+  file: "The same file set off detections on",
+  command: "The same kind of command set off detections on",
+  user: "The same account shows up on",
+};
+
+type Group = { name: string; count: number; severity: number; technique?: string };
+
+function groupByName(detections: SubjectDetection[]): Group[] {
+  const by = new Map<string, Group>();
+  for (const d of detections) {
+    const g = by.get(d.name) ?? { name: d.name, count: 0, severity: 0, technique: d.technique ?? d.tactic };
+    g.count += 1;
+    g.severity = Math.max(g.severity, d.severity);
+    by.set(d.name, g);
+  }
+  return [...by.values()].sort((a, b) => b.severity - a.severity || b.count - a.count);
+}
+
+/** What a row on Today is about, and what can be done with it. */
+export default function TodayDetail({
+  item,
+  irEnabled,
+  busy,
+  onStart,
+}: {
+  item: InboxItem;
+  irEnabled: boolean;
+  busy: boolean;
+  onStart: () => void;
+}) {
+  const { subject, investigation: inv, newSince, related } = item;
+  const groups = groupByName(subject.detections);
+  const count = subject.detections.length + subject.omitted;
+  const users = [...new Set(subject.detections.map((d) => d.user).filter((u): u is string => Boolean(u)))];
+  const command = subject.detections.filter((d) => d.cmdline).sort((a, b) => b.severity - a.severity)[0]?.cmdline;
+  const usable = inv && (inv.status === "ready" || isRunning(inv));
+  const canStart = !usable || newSince > 0;
+  const ir =
+    subject.kind === "host"
+      ? endpointIrEligibility({ device_id: subject.aid, hostname: subject.hostname, platform_name: subject.platform }, irEnabled)
+      : subject.kind === "identity"
+        ? identityIrEligibility(subject.user?.split("\\").pop(), irEnabled)
+        : null;
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h2 className="break-words text-xl font-semibold tracking-tight text-white">{subject.title}</h2>
+        <p className="mt-1 text-sm text-neutral-400">
+          {subject.severityName} · {plural(count, "detection")}
+          {subject.newestAt ? ` · latest ${ago(subject.newestAt)}` : ""}
+          {subject.platform ? ` · ${subject.platform}` : ""}
+          {subject.contained && <span className="text-teal-300"> · Isolated from the network</span>}
+        </p>
+      </div>
+
+      {usable && (
+        <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-3.5">
+          {isRunning(inv) ? (
+            <p className="flex items-center gap-2 text-sm text-neutral-200">
+              <Loader2 className="h-4 w-4 animate-spin text-neutral-400" />
+              {inv.phase}…
+            </p>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                {inv.decision ? (
+                  <VerdictChip verdict={inv.decision} />
+                ) : (
+                  inv.verdict && <VerdictChip verdict={inv.verdict} prefix={inv.verdict === "inconclusive" ? undefined : "Likely"} />
+                )}
+                <span className="text-xs text-neutral-500">{inv.decision ? "Your decision" : "Proposed, waiting for you"}</span>
+              </div>
+              {inv.headline && <p className="mt-2 text-[15px] leading-snug text-neutral-100">{inv.headline}</p>}
+            </>
+          )}
+          {newSince > 0 && <p className="mt-2 text-xs text-amber-300">{plural(newSince, "detection")} arrived after this.</p>}
+        </div>
+      )}
+      {inv?.status === "failed" && <p className="text-sm text-amber-300">The last investigation didn&apos;t finish.</p>}
+
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {usable && (
+            <Link href={`/investigations/${inv.id}`} className={primaryButton}>
+              {inv.status === "ready" && !inv.decision ? "Review and decide" : "Open investigation"}
+            </Link>
+          )}
+          {canStart && (
+            <button type="button" className={usable ? quietButton : primaryButton} disabled={busy} onClick={onStart}>
+              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {inv ? "Investigate again" : "Investigate"}
+            </button>
+          )}
+          {subject.hostname && (
+            <Link href={`/investigate?host=${encodeURIComponent(subject.hostname)}`} className={smallButton}>
+              <FileText className="h-3.5 w-3.5" />
+              Host report
+            </Link>
+          )}
+          {ir && <IrChip eligibility={ir} label={subject.kind === "identity" ? "Identity IR" : "IR"} />}
+        </div>
+        {canStart && <p className="text-xs text-neutral-500">Read-only, a few minutes. Uses Claude credit.</p>}
+      </div>
+
+      {related && (
+        <div className="rounded-lg border border-orange-900/70 bg-orange-950/20 p-3.5 text-sm">
+          <p className="flex gap-2 text-neutral-200">
+            <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-orange-300" />
+            <span>
+              {RELATED[related.basis]}{" "}
+              <span className="font-medium text-neutral-50">
+                {related.others.slice(0, 3).join(", ")}
+                {related.others.length > 3 ? ` and ${related.others.length - 3} more` : ""}
+              </span>
+              .
+            </span>
+          </p>
+          <Link href={buildPrimerHref(related.primer)} className="ml-6 mt-1.5 inline-block text-neutral-300 underline underline-offset-4 hover:text-white">
+            Trace it across hosts
+          </Link>
+        </div>
+      )}
+
+      <Block title="What was detected">
+        <ul className="space-y-2.5">
+          {groups.slice(0, 6).map((g) => (
+            <li key={g.name} className="flex gap-2.5">
+              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${severityBar(g.severity)}`} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-neutral-100">
+                  {g.name}
+                  {g.count > 1 && <span className="ml-1.5 text-neutral-500">×{g.count}</span>}
+                </span>
+                {g.technique && <span className="block text-xs text-neutral-500">{g.technique}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+        {(groups.length > 6 || subject.omitted > 0) && (
+          <p className="mt-2.5 text-xs text-neutral-500">
+            {[
+              groups.length > 6 && `${plural(groups.length - 6, "more kind")}`,
+              subject.omitted > 0 && `${plural(subject.omitted, "older or lower-ranked detection")} not listed`,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+            . <Link href="/queue" className="underline underline-offset-4 hover:text-neutral-200">See all detections</Link>
+          </p>
+        )}
+      </Block>
+
+      {users.length > 0 && subject.kind === "host" && (
+        <Block title={users.length === 1 ? "Account involved" : "Accounts involved"}>
+          <p className="break-words text-neutral-200">{users.slice(0, 5).join(", ")}</p>
+        </Block>
+      )}
+
+      {command && (
+        <Block title="Command behind the most severe one">
+          <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-neutral-950 p-3 font-mono text-xs leading-relaxed text-neutral-300">
+            {command}
+          </pre>
+        </Block>
+      )}
+
+      {subject.reasons.length > 0 && (
+        <Block title="Why it's ranked here">
+          <p className="text-neutral-300">{subject.reasons.join(", ")}</p>
+        </Block>
+      )}
+    </div>
+  );
+}
+
+function Block({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="border-t border-neutral-800 pt-4 text-sm">
+      <h3 className="mb-2 text-[13px] text-neutral-500">{title}</h3>
+      {children}
+    </div>
+  );
+}

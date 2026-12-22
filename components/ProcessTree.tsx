@@ -161,7 +161,7 @@ export default function ProcessTree({
 
   return (
     <div className="rounded-md border border-neutral-800 bg-neutral-950/60 p-3">
-      <div className="mb-2 flex items-center gap-2 text-xs uppercase tracking-wider text-neutral-500">
+      <div className="mb-2 flex items-center gap-2 text-xs text-neutral-500">
         <GitBranch className="h-3.5 w-3.5" strokeWidth={1.75} />
         Process tree · delivery vector
       </div>
@@ -197,7 +197,7 @@ function DataView({ data }: { data: Response }) {
         <div className={`rounded border p-3 ${tone}`}>
           <div className="flex items-baseline justify-between gap-2">
             <div className="text-sm font-semibold">{vectorHeadline(v.kind)}</div>
-            <div className="font-mono text-[10px] uppercase tracking-[0.14em] opacity-80">
+            <div className="text-xs opacity-80">
               {CONFIDENCE_LABEL[v.confidence] ?? v.confidence}
             </div>
           </div>
@@ -212,7 +212,7 @@ function DataView({ data }: { data: Response }) {
       )}
 
       <div>
-        <div className="mb-1 text-[11px] uppercase tracking-wider text-neutral-500">
+        <div className="mb-1 text-xs text-neutral-500">
           Ancestry (root → pivot)
         </div>
         <ol className="space-y-0.5">
@@ -224,7 +224,7 @@ function DataView({ data }: { data: Response }) {
 
       {(data.descendants?.length ?? 0) > 0 && (
         <div>
-          <div className="mb-1 text-[11px] uppercase tracking-wider text-neutral-500">
+          <div className="mb-1 text-xs text-neutral-500">
             Descendants ({data.descendants?.length ?? 0}
             {data.truncated ? "+" : ""}) · blast radius
           </div>
@@ -241,7 +241,7 @@ function DataView({ data }: { data: Response }) {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-3 pt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-neutral-600">
+      <div className="flex flex-wrap gap-3 pt-1 text-xs text-neutral-600">
         <span>events scanned {data.events_scanned ?? 0}</span>
         {data.window_widened && (
           <span className="text-amber-400">window widened ±60m for parent lookup</span>
@@ -292,13 +292,13 @@ function NodeRow({
             <span className="text-[10px] text-neutral-500">· {node.user}</span>
           )}
           {isPivot && (
-            <span className="rounded bg-red-900/60 px-1.5 text-[9px] uppercase tracking-wider text-red-200">
+            <span className="rounded bg-red-900/60 px-1.5 text-xs text-red-200">
               pivot
             </span>
           )}
           {node.blocked && (
             <span
-              className="rounded bg-emerald-900/50 px-1.5 text-[9px] uppercase tracking-wider text-emerald-200"
+              className="rounded bg-emerald-900/50 px-1.5 text-xs text-emerald-200"
               title="Falcon blocked this process before it ran"
             >
               blocked

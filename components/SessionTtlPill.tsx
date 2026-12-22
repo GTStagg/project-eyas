@@ -38,7 +38,7 @@ function fmtRemainingLong(ms: number): string {
 }
 
 function colorFor(ms: number): string {
-  if (ms <= 0) return "border-red-800/60 bg-red-950/40 text-oxblood-200";
+  if (ms <= 0) return "border-red-800/60 bg-red-950/40 text-red-300";
   if (ms < 24 * 60 * 60 * 1000) return "border-amber-800/60 bg-amber-950/40 text-amber-200";
   return "border-neutral-800 bg-neutral-950/60 text-neutral-400";
 }
@@ -59,7 +59,7 @@ export default function SessionTtlPill({ expiresAt, variant = "row" }: Props) {
   if (variant === "header") {
     return (
       <span
-        className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wide ${color}`}
+        className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs ${color}`}
         title={`Expires ${new Date(expiresAt).toLocaleString()}`}
       >
         <Clock className="h-3 w-3" strokeWidth={2} />
@@ -69,7 +69,7 @@ export default function SessionTtlPill({ expiresAt, variant = "row" }: Props) {
   }
   return (
     <span
-      className={`inline-flex items-center rounded border px-1.5 font-mono text-[10px] uppercase tracking-wide ${color}`}
+      className={`inline-flex items-center rounded border px-1.5 text-xs ${color}`}
       title={`Expires ${new Date(expiresAt).toLocaleString()}`}
     >
       {fmtRemaining(remaining)}

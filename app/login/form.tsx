@@ -10,7 +10,7 @@ export function LoginForm({ next }: { next: string }) {
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="next" value={next} />
       <div>
-        <label htmlFor="password" className="block text-xs font-medium uppercase tracking-wider text-neutral-400">
+        <label htmlFor="password" className="block text-xs font-medium text-neutral-400">
           Password
         </label>
         <input
@@ -24,7 +24,7 @@ export function LoginForm({ next }: { next: string }) {
         />
       </div>
       {state.error ? (
-        <p className="text-sm text-oxblood-400" role="alert">
+        <p className="text-sm text-red-300" role="alert">
           {state.error}
         </p>
       ) : null}

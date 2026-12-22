@@ -158,7 +158,7 @@ export default function ConversationList({
           <div className="flex items-start justify-between gap-2">
             <span
               className={`flex-1 truncate text-[13px] ${
-                active ? "text-oxblood-200" : "text-neutral-200"
+                active ? "text-red-300" : "text-neutral-200"
               }`}
               title={placeholderTitle(s)}
             >
@@ -169,12 +169,12 @@ export default function ConversationList({
               role="button"
               tabIndex={-1}
               title="Delete this conversation"
-              className="shrink-0 rounded p-0.5 text-neutral-600 opacity-0 transition-opacity hover:bg-neutral-900 hover:text-oxblood-300 group-hover:opacity-100"
+              className="shrink-0 rounded p-0.5 text-neutral-600 opacity-0 transition-opacity hover:bg-neutral-900 hover:text-neutral-50 group-hover:opacity-100"
             >
               <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
             </span>
           </div>
-          <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-500">
+          <div className="flex items-center gap-1.5 text-xs text-neutral-500">
             <span>
               {s.turnCount} {s.turnCount === 1 ? "turn" : "turns"}
             </span>
@@ -198,7 +198,7 @@ export default function ConversationList({
   const railBody = (
     <>
       <div className="flex items-center justify-between border-b border-neutral-800 px-3 py-3">
-        <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-neutral-500">
+        <span className="text-xs text-neutral-500">
           Conversations
         </span>
         <div className="flex items-center gap-1">
@@ -206,7 +206,7 @@ export default function ConversationList({
             type="button"
             onClick={handleNewChat}
             title="Start a new chat"
-            className="flex h-7 items-center gap-1 rounded border border-neutral-800 bg-neutral-950/40 px-2 font-mono text-[10px] uppercase tracking-[0.14em] text-neutral-400 hover:border-brand-700/60 hover:bg-neutral-900 hover:text-oxblood-200"
+            className="flex h-7 items-center gap-1 rounded border border-neutral-800 bg-neutral-950/40 px-2 text-xs text-neutral-400 hover:border-neutral-600 hover:bg-neutral-900 hover:text-white"
           >
             <Plus className="h-3 w-3" strokeWidth={2.5} />
             New
@@ -259,7 +259,7 @@ export default function ConversationList({
         )}
         {groups.map((g) => (
           <div key={g.label}>
-            <div className="sticky top-0 z-10 bg-neutral-950/90 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-neutral-600 backdrop-blur-sm">
+            <div className="sticky top-0 z-10 bg-neutral-950/90 px-3 py-1.5 text-xs text-neutral-600 backdrop-blur-sm">
               {g.label}
             </div>
             <ul className="divide-y divide-neutral-900">{g.items.map(renderRow)}</ul>

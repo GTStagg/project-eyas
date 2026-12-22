@@ -6,10 +6,10 @@ import { test, expect } from "@playwright/test";
 test("Anthropic card shows + edits the Chat output limit field", async ({ page }) => {
   await page.goto("/config");
 
-  // Scope to the Anthropic card (the only card with the "LLM credentials" heading).
+  // Scope to the Anthropic card (the only card with the "Claude" heading).
   const card = page
-    .locator("div.rounded-lg")
-    .filter({ has: page.getByRole("heading", { name: "LLM credentials" }) })
+    .locator("div.rounded-xl")
+    .filter({ has: page.getByRole("heading", { name: "Claude", exact: true }) })
     .first();
   await expect(card).toBeVisible();
 

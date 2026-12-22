@@ -6,19 +6,20 @@ Unofficial — not a CrowdStrike product. For the architecture overview see [`RE
 
 ---
 
-## Sidebar at a glance
+## The menu at a glance
 
-The left drawer (open it with the hamburger on mobile; it's pinned on desktop) groups every surface by intent:
+The menu is on the left (behind the menu button on a phone). **Today** and **Chat** sit on top; everything else is grouped by what you're doing:
 
-| Group | What it's for |
+| Group | Pages |
 |---|---|
-| **Triage** | Start of shift — Queue, Chat, Briefing |
-| **Pivot** | Drill into one host or one artifact — Investigate, Artifact pivot |
-| **Hunt** | Look across the tenant — Intel, NGSIEM, Recon, MalQuery |
-| **Posture** | Configuration health — Identity, Prevention, Workflows |
-| **Dashboards** | Raw browse — Detections, Hosts, Vulnerabilities |
-| **System** | Accountability + ops — IR runs, Scorecard, Cost ledger, health probes |
-| **Reference** | Developer reference — the **Agent toolbox** lists every Falcon action the assistant can use, each marked read-only or requiring approval; **Blueprint** is a developer guide that explains how a console like this one is built on eyas-mcp and Claude |
+| **Respond** | Detections, Hosts, Cases, Quarantined files, Response history |
+| **Look up** | Host report, Indicator, Log search, MalQuery |
+| **Threats** | Vulnerabilities, Adversaries, Threat report, Leaked data, AI use |
+| **Protection** | Prevention policies, Identity, Assets, Data protection, Correlation rules, Workflows |
+| **Reports** | Daily briefing, Scorecard, Cost |
+| **Settings** | Settings, Setup checklist, Status, and two developer pages: Agent toolbox and Blueprint |
+
+The menu remembers which groups you leave open, and shrinks to icons if you want the room. Press **Ctrl+K** (Cmd+K) to jump to a page, look up a host or indicator, or ask the agent.
 
 Items hide automatically when the underlying Falcon API scope isn't granted on the tenant.
 
@@ -26,25 +27,25 @@ Items hide automatically when the underlying Falcon API scope isn't granted on t
 
 ## SOC analyst — start of shift
 
-The intended flow is **Queue → hand-off → Chat**. Don't open Chat first and stare at a blank input.
+Start on **Today** (`/inbox`). It groups open detections by the host or person they belong to and puts the ones that need you first. The most urgent one is already open beside the list, with what was detected, the command behind it, and the buttons to act: **Investigate** (read-only, runs in the background), **Host report** and **IR**. If the same file, command or account shows up on another host, it says so.
 
 Every hand-off button (Triage, IR, Reconstruct, Tune, Patch, …) opens Chat with a **confirmation card**, not a wall of text. The card states in plain English what the action will do and why (e.g. *"Run guided incident response on WIN-ACCT-01 — contains the host, hunts persistence, and cleans confirmed threats; every step asks for your approval"*). You review, then click **Start**. If you want to see exactly what the agent is being told, expand **Instructions**; if you'd rather hand-edit it, **Edit as message**. Nothing runs until you Start.
 
-### 1. Open `/queue`
+### 1. Open Detections (`/queue`) for the full list
 
 Three buckets, ranked composite-score (severity × recency × per-host concentration × uncontained-critical bonus):
 
-- **Top priorities** — score ≥ 15 and fresh. Work these first.
-- **Active queue** — fresh and below the cutoff. Work after top.
-- **Stale (>7d)** — collapsed by default, separate review.
+- **Work these first** — score ≥ 15 and fresh. Work these first.
+- **Next up** — fresh and below the cutoff. Work after top.
+- **Open for more than a week** — collapsed by default, separate review.
 
 Each row shows the detection summary, host (with containment chip), severity, age, and tactic. Endpoint detections (`epp` source) and IDP rows are merged into one queue with a source chip. Identity-overlay enrichment is auto-attached: any top-bucket EPP row whose last-logged-in user has an open IDP detection or HIGH/CRITICAL identity risk score gets a sky / red `IdentityOverlapChip`.
 
-### 2. Read the **Triage Brief** above the queue
+### 2. Get a written summary
 
-5 sections — Executive verdict / 🔥 Top priorities / 🔁 Likely campaigns / 💤 Safe to defer / 🛠 Tuning candidates. Click **Generate triage** to run; takes 30–60s. The agent already saw the same data the table shows, so it won't tell you something the rows can't already prove.
+5 sections — Executive verdict / 🔥 Top priorities / 🔁 Likely campaigns / 💤 Safe to defer / 🛠 Tuning candidates. Click **Write summary** below the list to run; takes 30–60s. The agent already saw the same data the table shows, so it won't tell you something the rows can't already prove.
 
-### 3. Read the **Campaigns** card if it appears
+### 3. Check **Linked across hosts** if it appears
 
 Cross-host clustering by SHA-256 / image+technique / lateral-by-user. Each campaign card has a **Reconstruct** button that hands off to chat with the cluster pre-injected — useful when you suspect "is this one thing or many things?"
 
@@ -56,7 +57,7 @@ Hands off to chat with a focused primer that includes the row context (composite
 
 Same hand-off shape, different action — kicks the agentic IR workflow (see IR analyst section). Endpoint rows run host IR; identity rows show **Identity IR** (the user-account workflow with an endpoint cascade). The chip is always present; it's only *live* on a host/user that can actually run it and when IR is configured — otherwise it's greyed with a reason (see the IR analyst section for the three states).
 
-### Other Triage-group surfaces
+### Other places to start
 
 - **`/briefing`** — One-page send-to-stakeholder report. Print as PDF, post to a webhook, or schedule via the `SCHEDULES` env (`daily-briefing` job runs at the operator's chosen cadence). Not for interactive triage; use `/queue` for that.
 - **`/`** Chat — Free-form. The empty state is deliberately bare: a one-line intro and three one-click starter prompts. Use it for cross-module questions and write actions that don't fit a dedicated surface; for start-of-shift triage, open `/queue` first.
@@ -67,16 +68,18 @@ Same hand-off shape, different action — kicks the agentic IR workflow (see IR 
 
 ### Vulnerability triage and patching
 
-**`/vulnerabilities`** is the daily focus. Three hero cards at the top:
-1. **Drop everything** — exploited + has-fix
-2. **ExPRT Critical** — adversary-rated critical regardless of CVSS
-3. **Actively exploited** — count of CVEs in the CISA Known Exploited Vulnerabilities catalog (US-CERT confirms in-the-wild exploitation). Tile links to the KEV-filtered patch view.
+**`/vulnerabilities`** is the daily focus. Three totals at the top, counted across the whole tenant:
+1. **Being exploited** — open vulnerabilities known to be used in attacks: on CISA's Known Exploited Vulnerabilities list, or marked actively used by Falcon. Patch these first.
+2. **Critical or high risk** — by CrowdStrike's ExPRT rating, regardless of CVSS
+3. **Open in total**
+
+Click a total to load that list.
 
 Each table row carries a `KEV` chip and an `exploit:active` / `exploit:public` chip when the CVE record indicates known exploitation, so the per-row "why is this scary?" reads at a glance without expanding the row.
 
 Toggle `by-patch / flat / by-host` view. Filter chips (CISA KEV / exploited / has-fix / stale).
 
-A small **Run adversary attribution agent →** link sits beneath the hero strip for the optional Falcon Intel × Spotlight cross-reference (`/vulnerabilities/adversary-exposure`). Falcon Intel CVE→actor coverage is sparse — treat that surface as enrichment, not as the primary triage lens.
+A **See which CVEs are tied to a named adversary** link sits below the table for the optional Falcon Intel × Spotlight cross-reference (`/vulnerabilities/adversary-exposure`). Falcon Intel CVE→actor coverage is sparse — treat that surface as enrichment, not as the primary triage lens.
 
 Per-row **Patch** button proposes an RTR script from the curated catalog and runs it through the patch-plan flow with dry-run preview, host-target validation, and per-host approval gates. The catalog covers 25+ high-impact remediations across Windows, Linux (distro-agnostic apt/dnf/yum), and macOS PKG installs.
 
@@ -85,11 +88,11 @@ Per-row **Patch** button proposes an RTR script from the curated catalog and run
 **`/hosts`** is search-and-act, not pre-load:
 - **Find a host** — debounced hostname search (substring FQL on `hostname`)
 - **At-risk** — hosts with open critical/high vulns from the last 72h
-- **Network contained** — current containment list
-- **Group posture report** — collapsible agentic panel; click **Generate report** to get a posture decision document (group inventory + sample membership + posture flags + recommended actions). Pair with `/vulnerabilities` to plan staged rollouts.
+- **Isolated** — current containment list
+- **Host group report** — click **Write report** for a posture review (group inventory + sample membership + posture flags + recommended actions). Pair with `/vulnerabilities` to plan staged rollouts.
 - **Per-group expandable table** — lazy-loads up to 100 members per group on expand
 
-Per-row buttons on host rows: **Investigate** (deep-dive), **Add to IOC** (chat primer), **IR** (when quarantine group configured).
+Per-row buttons on host rows: **Host report** (a read-only deep-dive) and **IR**.
 
 ### Prevention policy posture
 
@@ -99,7 +102,7 @@ The page shows total/disabled/detect-only summary tiles, a per-platform breakdow
 
 ### Identity posture
 
-**`/identity`** — risky users, active IDP detections, sensor enforcement modes, policy posture. Click **Generate report** (no longer auto-runs — saves tokens). 5-section decision document:
+**`/identity`** — risky users, active IDP detections, sensor enforcement modes, policy posture. Click **Write report** (no longer auto-runs — saves tokens). 5-section decision document:
 - 🔥 Risky identities (high risk-score)
 - 🚨 Active IDP detections (last 14d, status open, tactic-bearing only — drops "Policy rule match" enforcement noise by default)
 - 🛡 Sensor posture (DC enforcement modes, status causes)
@@ -110,7 +113,7 @@ Filter overrides exposed if you need to include enforcement events or closed sta
 
 ### Fusion workflow posture
 
-**`/workflows`** — Fusion SOAR definition + recent execution audit. Click **Generate report**. Inventory + recent runs + failure flags + recommended actions. Read-only — Fusion edits still go through the Falcon console.
+**`/workflows`** — Fusion SOAR definition + recent execution audit. Click **Write report**. Inventory + recent runs + failure flags + recommended actions. Read-only — Fusion edits still go through the Falcon console.
 
 ---
 
@@ -118,7 +121,7 @@ Filter overrides exposed if you need to include enforcement events or closed sta
 
 ### The IR workflow lives in chat
 
-There is no dedicated IR page. The **IR** chip on `/queue` and `/hosts` rows hands off to chat. The chip is always visible so you know where IR lives: it's **live (amber)** on a Windows host with Real Time Response when IR is configured; **greyed with a tooltip** on a host that can't run it (non-Windows / RTR disabled); and **greyed, linking to Config** when IR hasn't been set up for the environment. Clicking a live chip opens Chat with a confirmation card ("Run guided incident response on \<name\>"); click **Start** to begin.
+There is no dedicated IR page. The **IR** chip on `/queue` and `/hosts` rows hands off to chat. The chip is always visible so you know where IR lives: it's **live (amber)** on a Windows host with Real Time Response when IR is configured; **greyed with a tooltip** on a host that can't run it (non-Windows / RTR disabled); and **greyed, linking to Settings** when IR hasn't been set up for the environment. Clicking a live chip opens Chat with a confirmation card ("Run guided incident response on \<name\>"); click **Start** to begin.
 
 Behind the card, the agent receives:
 
@@ -140,7 +143,7 @@ The agent loads the playbook, then walks five phases. **Every write is gated by 
 
 ### Incident report from an engagement
 
-Every engagement is recorded under **IR runs** (`/ir-runs`) — an audit trail keyed by host and start time. Open one for the technical replay (phase-by-phase tool calls, outcome, guardrails, per-turn breakdown). That view is for the responding analyst; the leadership write-up is one click away.
+Every engagement is recorded under **Response history** (`/ir-runs`) — an audit trail keyed by host and start time. Open one for the technical replay (phase-by-phase tool calls, outcome, guardrails, per-turn breakdown). That view is for the responding analyst; the leadership write-up is one click away.
 
 At the top of any engagement's detail page, click **Generate report**. A layered incident report streams in place:
 
@@ -165,7 +168,7 @@ Note: Falcon API can't toggle account-enabled — that's AD/IdP, not Falcon. The
 
 ## Hunt and free-form work
 
-- **`/intel`** — Threat actors with evidence in your tenant. **Generate exposure report** runs a 90-day deterministic enrichment server-side and joins it against Falcon Intel: (1) every detection's `has_adversary` / `adversary_ids` resolves to the canonical actor record (ground truth — same signal the Console uses for actor labels), (2) extracted hashes / domains / IPs reverse-lookup through Falcon Intel indicators (corroboration), (3) detection text is scanned for actor aliases (FANCY BEAR / APT28 / Conti / REvil / etc.) as a heuristic fallback. The agent only synthesizes the bundle; no per-detection LLM fan-out. Each evidence row in the report carries provenance so the operator can tell `falcon-attribution` (ground truth) from `text-mention` (heuristic). The pre-fetched `IntelHuntPanel` above the report shows top recent indicators bucketed as `active_in_tenant` / `covered_by_intel` / `watchlist_only`; per-match **Investigate** buttons hand off to chat.
+- **`/intel`** — Threat actors with evidence in your tenant. **Write report** runs a 90-day deterministic enrichment server-side and joins it against Falcon Intel: (1) every detection's `has_adversary` / `adversary_ids` resolves to the canonical actor record (ground truth — same signal the Console uses for actor labels), (2) extracted hashes / domains / IPs reverse-lookup through Falcon Intel indicators (corroboration), (3) detection text is scanned for actor aliases (FANCY BEAR / APT28 / Conti / REvil / etc.) as a heuristic fallback. The agent only synthesizes the bundle; no per-detection LLM fan-out. Each evidence row in the report carries provenance so the operator can tell `falcon-attribution` (ground truth) from `text-mention` (heuristic). Above the report, **Seen in your tenant this week** lists recent indicators found in your data; **Investigate** hands one to chat. Indicators not seen here are one click away.
 - **`/ngsiem`** — Natural-language → CQL translation, plus 60+ curated battle-tested playbooks organized by MITRE phase (under "Curated playbooks"). Run a playbook one-click; or type a question and let the agent compose the CQL.
 - **`/recon`** — Domain or email exposure across breaches, dark-web posts, paste sites, Telegram. One Recon corpus, faceted by `source_category`.
 - **`/malquery`** — Hash lineage across CrowdStrike's malware research corpus. Up to 25 hashes per run.
@@ -200,17 +203,17 @@ Two surfaces answer the questions leadership asks — *what has this console don
 
 ### Posture history (`/status`)
 
-A daily snapshot of the tenant's posture — detections, vulnerabilities, coverage, identity, prevention, data protection, and cases — is captured automatically and stored. The **Posture history** card on `/status` shows the latest capture time, how many snapshots are stored, and whether the last capture was complete. Trends compare each capture with the one from about a week earlier. Turn the daily capture on through the scheduler (the `posture-snapshot` job); it stores locally, so no webhook is needed.
+A daily snapshot of the tenant's posture — detections, vulnerabilities, coverage, identity, prevention, data protection, and cases — is captured automatically and stored. The **Daily record** card on `/status` shows the latest capture time, how many snapshots are stored, and whether the last capture was complete. Trends compare each capture with the one from about a week earlier. Turn the daily capture on through the scheduler (the `posture-snapshot` job); it stores locally, so no webhook is needed.
 
 ### Operations scorecard (`/scorecard`)
 
 A read-only readout of what this console has done for the active tenant over the trailing 30 days:
 
-- **Agentic operations** — incident-response engagements run, median time to close, detections resolved, and actions reviewed (allowed / declined / expired), each compared with the prior 30 days.
-- **Agentic activity** — total workflows run and a per-area breakdown (chat, briefings, investigations, hunts, …).
-- **Posture movement** — how the headline posture numbers moved, colored green when the move was in your favor and amber when it wasn't.
+- **Incident response** — incident-response engagements run, median time to close, detections resolved, and actions reviewed (allowed / declined / expired), each compared with the prior 30 days.
+- **Work done with Claude** — chats and reports run and a per-area breakdown (chat, briefings, investigations, hunts, …).
+- **Posture changes** — how the headline posture numbers moved, colored green when the move was in your favor and amber when it wasn't.
 
-Everything is scoped to the active tenant and computed locally — no AI, no extra Falcon calls — and reads as zeros on a fresh install until there's activity. Posture movement fills in once there are at least two snapshots.
+Everything is scoped to the active tenant and computed locally — no AI, no extra Falcon calls — and reads as zeros on a fresh install until there's activity. Posture changes fill in once there are at least two snapshots.
 
 ---
 

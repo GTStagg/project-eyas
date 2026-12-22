@@ -2,10 +2,10 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Search } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import AgentRun, { type AgentRunHandle } from "@/components/AgentRun";
 import PageHero from "@/components/PageHero";
+import { primaryButton, textField } from "@/components/ui";
 
 type ArtifactKind =
   | "sha256"
@@ -47,7 +47,7 @@ function kindLabel(kind: ArtifactKind): string {
     case "ipv6":
       return "IPv6";
     case "domain":
-      return "domain";
+      return "Domain";
     case "url":
       return "URL";
     default:
@@ -78,8 +78,6 @@ function PivotInner() {
 
   const detected = useMemo(() => detectKind(input), [input]);
   const isHash = HASH_KINDS.includes(detected);
-  const lineageAllowed = isHash;
-  const effectiveMode: Mode = lineageAllowed ? mode : "lookup";
   const canRun = input.trim().length > 0 && detected !== "unknown";
 
   const endpoint = submitted?.mode === "lineage" ? "/api/threat-graph" : "/api/lookup";
@@ -112,102 +110,60 @@ function PivotInner() {
   }, []);
 
   return (
-    <AppShell title="Pivot">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-4xl animate-fade-in-up space-y-8">
-          <PageHero
-            icon={Search}
-            eyebrow="Artifact pivot"
-            title="Cross-source pivot for any artifact."
-            subtitle="Paste a hash, IP, domain, or URL. Looks across Falcon Adversary Intelligence, your IOC list, recent detections, and 30 days of NGSIEM. Switch to Execution lineage for hashes."
-          />
+    <AppShell title="Indicator">
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-4xl space-y-6">
+          <PageHero eyebrow="Indicator" title="Look up a hash, IP, domain or URL across Falcon." />
 
-          <div className="border border-neutral-800 bg-neutral-950 p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(input);
+            }}
+          >
             <div className="flex gap-2">
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    run(input);
-                  }
-                }}
-                placeholder="SHA-256, MD5, IPv4, domain, or URL"
-                className="flex-1 border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 font-mono text-base text-neutral-100 placeholder:text-neutral-600 focus:border-brand-700 focus:outline-none"
+                aria-label="Indicator"
+                placeholder="Hash, IP address, domain or URL"
+                autoComplete="off"
+                spellCheck={false}
+                className={textField}
               />
-              <button
-                onClick={() => run(input)}
-                disabled={!canRun}
-                className="flex items-center gap-1.5 rounded-md bg-brand-600 px-5 py-2.5 font-mono text-[12px] font-semibold uppercase tracking-[0.16em] text-white shadow-[0_0_24px_-4px_rgba(220,38,38,0.55),inset_0_1px_0_rgba(255,255,255,0.12)] transition-[background-color,box-shadow] duration-150 hover:bg-brand-500 hover:shadow-[0_0_32px_-4px_rgba(239,68,68,0.7),inset_0_1px_0_rgba(255,255,255,0.18)] disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600 disabled:shadow-none"
-              >
-                Pivot
+              <button type="submit" disabled={!canRun} title="Read-only. Uses Claude credit." className={primaryButton}>
+                Look up
               </button>
             </div>
-
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
-              <div className="flex items-center gap-2">
-                <span className="text-neutral-500">Mode:</span>
-                <button
-                  type="button"
-                  onClick={() => setMode("lookup")}
-                  className={`rounded border px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors ${
-                    effectiveMode === "lookup"
-                      ? "border-brand-700 bg-brand-600/15 text-oxblood-200"
-                      : "border-neutral-800 bg-neutral-950 text-neutral-500 hover:border-neutral-700"
-                  }`}
-                >
-                  Cross-source lookup
-                </button>
-                <button
-                  type="button"
-                  onClick={() => lineageAllowed && setMode("lineage")}
-                  disabled={!lineageAllowed}
-                  title={lineageAllowed ? "" : "Hash artifact required"}
-                  className={`rounded border px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors ${
-                    effectiveMode === "lineage"
-                      ? "border-brand-700 bg-brand-600/15 text-oxblood-200"
-                      : "border-neutral-800 bg-neutral-950 text-neutral-500 hover:border-neutral-700"
-                  } disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-800`}
-                >
-                  Execution lineage
-                </button>
+            {input.trim() && (
+              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-neutral-400">
+                <span>{detected === "unknown" ? "That isn't a hash, IP address, domain or URL." : `${kindLabel(detected)} recognized`}</span>
+                {isHash && (
+                  <label className="inline-flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={mode === "lineage"}
+                      onChange={(e) => setMode(e.target.checked ? "lineage" : "lookup")}
+                      className="accent-brand-500"
+                    />
+                    Show which processes and hosts ran it instead
+                  </label>
+                )}
               </div>
-              <span className="text-neutral-500">
-                Auto-detected:{" "}
-                <span
-                  className={
-                    detected === "unknown"
-                      ? "font-mono text-neutral-600"
-                      : "font-mono text-oxblood-300"
-                  }
-                >
-                  {input.trim() ? kindLabel(detected) : "—"}
-                </span>
-              </span>
-            </div>
-          </div>
+            )}
+          </form>
 
-          <div>
-            <AgentRun
-              ref={ref}
-              endpoint={endpoint}
-              body={body}
-              webhookTitle={
-                submitted
-                  ? `${submitted.mode === "lineage" ? "Execution lineage" : "Artifact lookup"} · ${submitted.artifact}`
-                  : "Artifact pivot"
-              }
-              webhookSource={submitted?.mode === "lineage" ? "threat-graph" : "lookup"}
-              emptyHint={
-                <div className="border border-dashed border-neutral-800 bg-neutral-950/60 p-8 text-center">
-                  <div className="text-lg font-semibold text-white">
-                    Paste an indicator to begin.
-                  </div>
-                </div>
-              }
-            />
-          </div>
+          <AgentRun
+            ref={ref}
+            endpoint={endpoint}
+            body={body}
+            webhookTitle={
+              submitted
+                ? `${submitted.mode === "lineage" ? "Execution lineage" : "Artifact lookup"} · ${submitted.artifact}`
+                : "Artifact pivot"
+            }
+            webhookSource={submitted?.mode === "lineage" ? "threat-graph" : "lookup"}
+          />
         </div>
       </main>
     </AppShell>

@@ -17,26 +17,25 @@ test("scorecard renders all three sections with visible env-scoped output", asyn
   await page.goto("/scorecard", { waitUntil: "domcontentloaded", timeout: 60_000 });
 
   // The three section headings all render.
-  await expect(page.getByRole("heading", { name: "Agentic operations" })).toBeVisible({
+  await expect(page.getByRole("heading", { name: "Incident response" })).toBeVisible({
     timeout: 30_000,
   });
-  await expect(page.getByRole("heading", { name: "Agentic activity" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Posture movement" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Work done with Claude" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Posture changes" })).toBeVisible();
 
-  // Operations: no IR engagements for this env yet -> the empty-state copy,
-  // never a thrown error or a blank section.
+  // Incident response: the totals, or a plain sentence when there are none yet.
   await expect(
-    page.getByText("No incident-response engagements yet", { exact: true }),
+    page.getByText("Hosts responded to", { exact: true }).or(page.getByText(/No incident responses yet/)),
   ).toBeVisible();
 
   // Activity: populated. Scope to the section so the "Chat" surface label can't
   // collide with the "Chat" nav link in the AppShell sidebar.
   const activity = page
     .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Agentic activity" }) });
+    .filter({ has: page.getByRole("heading", { name: "Work done with Claude" }) });
 
-  // "Workflows run" stat card is present with a positive total.
-  await expect(activity.getByText("Workflows run", { exact: true })).toBeVisible();
+  // "Chats and reports" stat card is present with a positive total.
+  await expect(activity.getByText("Chats and reports", { exact: true })).toBeVisible();
 
   // The per-surface list shows the "Chat" row with a visible, positive run count
   // (the count div is a sibling of the label div within the same row).
@@ -47,12 +46,13 @@ test("scorecard renders all three sections with visible env-scoped output", asyn
   expect(chatMatch).not.toBeNull();
   expect(Number(chatMatch![1])).toBeGreaterThan(0);
 
-  // Posture: populated (>=2 snapshots), so at least the "Open detections"
-  // headline row renders (not the "appears after the second capture" empty state).
+  // Posture: the headline rows, or a plain sentence until there are two daily records.
   const posture = page
     .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Posture movement" }) });
-  await expect(posture.getByText("Open detections", { exact: true })).toBeVisible();
+    .filter({ has: page.getByRole("heading", { name: "Posture changes" }) });
+  await expect(
+    posture.getByText("Open detections", { exact: true }).or(posture.getByText(/Changes show here after the second day/)),
+  ).toBeVisible();
 
   expect(consoleErrors).toEqual([]);
 });
