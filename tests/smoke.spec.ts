@@ -78,11 +78,11 @@ for (const v of VIEWPORTS) {
         // doesn't match the server's, every page would redirect here.)
         expect(page.url(), `${p.path} should not redirect to /login`).not.toMatch(/\/login/);
 
-        // The TopBar (sticky header with hamburger) is rendered by every
-        // gated page via AppShell. If it's not visible the page is broken
+        // The TopBar's search button is rendered at every width by every
+        // gated page via AppShell (the hamburger is mobile-only). If it's not visible the page is broken
         // in a way the smoke should catch.
         await expect(
-          page.getByRole("button", { name: /open menu|close menu/i }),
+          page.getByRole("button", { name: "Search or ask" }),
           `${p.path} should render the AppShell TopBar`,
         ).toBeVisible({ timeout: 8000 });
 

@@ -668,7 +668,7 @@ function Next({ inv, irEnabled }: { inv: InvestigationDetail; irEnabled: boolean
   const verdict = inv.decision ?? inv.report?.verdict;
   const follow = `Continue the investigation of ${where}.${verdict ? ` Verdict so far: ${VERDICT_LABEL[verdict].toLowerCase()}.` : ""} Detections: ${subject.detections.map((d) => d.id).join(", ")}.`;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 [&>*]:justify-center">
       {subject.kind === "host" && (
         <IrChip
           size="md"
