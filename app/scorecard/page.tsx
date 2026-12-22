@@ -77,14 +77,9 @@ export default async function ScorecardPage() {
 
   return (
     <AppShell title="Scorecard">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-6xl animate-fade-in-up space-y-8">
-          <PageHero
-            icon={Gauge}
-            eyebrow="Operations scorecard"
-            title="What this console has accomplished for your tenant."
-            subtitle="Incident-response engagements, reviewed actions, and agentic work run from this console — and how your tenant's posture moved while it operated."
-          />
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-6xl space-y-8">
+          <PageHero eyebrow="Scorecard" title="What's been done from here, and how your posture moved." />
 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-neutral-500">
             <span>Trailing {scorecard.windowDays} days</span>

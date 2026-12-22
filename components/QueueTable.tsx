@@ -1,11 +1,14 @@
 "use client";
 
+import HostReportLink from "./HostReportLink";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Flame, ListChecks, Archive, MessageSquare, Search, ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { ChevronRight, MessageSquare } from "lucide-react";
 import type { QueueRow } from "@/lib/queue/rank";
 import { buildPrimerHref } from "./primerHandoff";
 import { endpointIrEligibility, identityIrEligibility, IrChip } from "./irEligibility";
+import { EmptyRow, Section, SeverityBadge, quietButton, severityName, smallButton } from "./ui";
 
 // Fire-and-forget claim: marks detection(s) in_progress server-side so they
 // stop resurfacing in the queue. Failure is non-blocking — navigate to chat
@@ -31,19 +34,11 @@ async function claim(ids: string | string[] | undefined): Promise<void> {
   }
 }
 
-const SEV_TONE: Record<string, string> = {
-  Critical: "bg-red-900/60 text-red-200 border border-red-800",
-  High: "bg-orange-900/60 text-orange-200 border border-orange-800",
-  Medium: "bg-yellow-900/60 text-yellow-100 border border-yellow-800",
-  Low: "bg-sky-900/60 text-sky-200 border border-sky-800",
-  Informational: "bg-neutral-800 text-neutral-300 border border-neutral-700",
-};
-
 // Cross-module identity-overlap chip. Renders only when the correlation
 // resolved a user. Two visual modes:
 //   - red, when the user has open IDP detections in the last 14d (the
 //     signature cross-module priority signal — endpoint AND identity hot)
-//   - sky, when the user is just IDP-known (risk score visible)
+//   - neutral, when the user is just IDP-known (risk score visible)
 // Severity-of-risk-score is shown as the suffix; HIGH/CRITICAL bumps to red
 // even without a current IDP detection.
 function IdentityOverlapChip({
@@ -54,33 +49,19 @@ function IdentityOverlapChip({
   const sev = (overlap.risk_score_severity ?? "").toUpperCase();
   const hot =
     overlap.idp_detection_count > 0 || sev === "HIGH" || sev === "CRITICAL";
-  const tone = hot
-    ? "border-red-800 bg-red-950/60 text-red-200"
-    : "border-sky-800 bg-sky-950/60 text-sky-200";
-  const label = overlap.last_login_user
-    ? `id: ${overlap.last_login_user}`
-    : "id resolved";
-  const suffix = sev ? ` · ${sev.toLowerCase()}` : "";
-  const det =
+  const parts = [
+    overlap.last_login_user ?? "User known",
+    sev ? `${sev.toLowerCase()} identity risk` : null,
     overlap.idp_detection_count > 0
-      ? ` · +${overlap.idp_detection_count} idp`
-      : "";
+      ? `${overlap.idp_detection_count} identity detection${overlap.idp_detection_count === 1 ? "" : "s"}`
+      : null,
+  ].filter(Boolean);
   return (
     <span
-      className={`rounded border px-1.5 py-0.5 font-mono text-[10px] tracking-[0.06em] ${tone}`}
-      title={
-        `Identity overlap — the host's last signed-in user. ` +
-        `User: ${overlap.last_login_user ?? "(unknown)"}${
-          overlap.primary_display_name
-            ? ` (${overlap.primary_display_name})`
-            : ""
-        }. Risk score severity: ${sev || "n/a"}. ` +
-        `Open IDP detections naming this user (14d): ${overlap.idp_detection_count}.`
-      }
+      className={`rounded-md px-1.5 py-0.5 text-xs ${hot ? "bg-red-950/60 text-red-200" : "bg-neutral-800 text-neutral-300"}`}
+      title={`Last signed-in user on this host${overlap.primary_display_name ? `: ${overlap.primary_display_name}` : ""}`}
     >
-      {label}
-      {suffix}
-      {det}
+      {parts.join(" · ")}
     </span>
   );
 }
@@ -88,9 +69,7 @@ function IdentityOverlapChip({
 // Falcon-native adversary chip. Set on rows where Falcon's correlation
 // engine tagged the detection with one or more `adversary_ids` and the
 // route resolved one to a canonical actor name (FANCY BEAR, WIZARD
-// SPIDER, etc.). Click hands off to chat with a primer — same shape the
-// other row chips use. Oxblood tone signals brand/Falcon-native ground
-// truth, not the chromatic-severity tones used for sev/recency.
+// SPIDER, etc.). Click hands off to chat with a primer.
 function AdversaryChip({
   adversary,
 }: {
@@ -102,20 +81,11 @@ function AdversaryChip({
       href={buildPrimerHref(primer)}
       onClick={(e) => e.stopPropagation()}
       title={`Falcon-native attribution: ${adversary.name ?? adversary.id}. Click to ask about this adversary's tenant activity.`}
-      className="rounded border border-neutral-800 bg-transparent px-1.5 py-0.5 text-xs text-neutral-200 transition hover:border-neutral-600 hover:bg-neutral-900 hover:text-white"
+      className="rounded-md bg-neutral-800 px-1.5 py-0.5 text-xs text-neutral-200 hover:bg-neutral-700"
     >
       {adversary.name ?? `adv ${adversary.id}`}
     </Link>
   );
-}
-
-function severityLabel(sev?: number): string {
-  if (sev == null) return "—";
-  if (sev >= 90) return "Critical";
-  if (sev >= 70) return "High";
-  if (sev >= 50) return "Medium";
-  if (sev >= 30) return "Low";
-  return "Informational";
 }
 
 function relativeAge(hours: number): string {
@@ -136,7 +106,7 @@ function hostTriagePrimer(rows: QueueRow[]): string {
   const lines = rows
     .map((r) => {
       const name = r.display_name ?? r.name ?? "(unnamed)";
-      const sev = severityLabel(r.severity);
+      const sev = severityName(r.severity);
       const tac = [r.tactic, r.technique].filter(Boolean).join(" / ") || "—";
       const age = relativeAge(r.age_hours);
       return `- ${name} · ${sev} · ${tac} · ${age} ago`;
@@ -272,381 +242,192 @@ function groupByHost(rows: QueueRow[]): QueueItem[] {
   );
 }
 
-export default function QueueTable({
-  rows,
-  irEnabled,
-}: {
-  rows: QueueRow[];
-  irEnabled: boolean;
-}) {
-  const top = rows.filter((r) => r.bucket === "top");
-  const active = rows.filter((r) => r.bucket === "active");
-  const stale = rows.filter((r) => r.bucket === "stale");
+const FIRST = 10;
+
+export default function QueueTable({ rows, irEnabled }: { rows: QueueRow[]; irEnabled: boolean }) {
+  const top = groupByHost(rows.filter((r) => r.bucket === "top"));
+  const active = groupByHost(rows.filter((r) => r.bucket === "active"));
+  const stale = groupByHost(rows.filter((r) => r.bucket === "stale"));
 
   return (
     <div className="space-y-8">
-      <Section
-        icon={<Flame className="h-4 w-4" strokeWidth={1.75} />}
-        accent="text-oxblood-300 border-red-900/60 bg-red-950/40"
-        title="Top priorities"
-        subtitle="High-score, fresh, and uncontained. Work these first. Endpoint detections are grouped by host."
-        items={groupByHost(top)}
-        count={top.length}
-        irEnabled={irEnabled}
-        emptyText="Nothing meets the top-priority bar in the current window."
-      />
-      <Section
-        icon={<ListChecks className="h-4 w-4" strokeWidth={1.75} />}
-        accent="text-amber-300 border-amber-900/60 bg-amber-950/40"
-        title="Active queue"
-        subtitle="Open detections within the last 7 days, ranked."
-        items={active.map((row) => ({ kind: "single" as const, row }))}
-        count={active.length}
-        irEnabled={irEnabled}
-        emptyText="Active queue is clear."
-      />
-      <Section
-        icon={<Archive className="h-4 w-4" strokeWidth={1.75} />}
-        accent="text-neutral-400 border-neutral-800 bg-neutral-950/60"
-        title="Stale (>7d open)"
-        subtitle="Open detections older than a week. Close, suppress, or work."
-        items={stale.map((row) => ({ kind: "single" as const, row }))}
-        count={stale.length}
-        irEnabled={irEnabled}
-        emptyText="No stale detections."
-        defaultCollapsed
-      />
+      <Bucket title="Work these first" items={top} irEnabled={irEnabled} emptyText="Nothing urgent right now." />
+      <Bucket title="Next up" items={active} irEnabled={irEnabled} emptyText="Nothing else from the last 7 days." />
+      {stale.length > 0 && <Bucket title="Open for more than a week" items={stale} irEnabled={irEnabled} emptyText="" folded />}
     </div>
   );
 }
 
-function Section({
-  icon,
-  accent,
+const countRows = (items: QueueItem[]) => items.reduce((n, it) => n + (it.kind === "host" ? it.rows.length : 1), 0);
+
+function Bucket({
   title,
-  subtitle,
   items,
-  count,
   irEnabled,
   emptyText,
-  defaultCollapsed = false,
+  folded = false,
 }: {
-  icon: React.ReactNode;
-  accent: string;
   title: string;
-  subtitle: string;
   items: QueueItem[];
-  count: number;
   irEnabled: boolean;
   emptyText: string;
-  defaultCollapsed?: boolean;
+  folded?: boolean;
 }) {
+  const [open, setOpen] = useState(!folded);
+  const [all, setAll] = useState(false);
+  const shown = all ? items : items.slice(0, FIRST);
   return (
-    <details open={!defaultCollapsed} className="group">
-      <summary className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-neutral-900 bg-neutral-950/60 px-4 py-3 transition hover:bg-neutral-900/40">
-        <div className="flex items-center gap-3">
-          <span
-            className={`flex h-7 w-7 items-center justify-center rounded-md border ${accent}`}
-          >
-            {icon}
-          </span>
-          <div>
-            <div className="text-sm font-semibold text-white">
-              {title}{" "}
-              <span className="ml-1 text-[13px] text-neutral-500">
-                {count}
-              </span>
-            </div>
-            <div className="text-xs text-neutral-500">{subtitle}</div>
-          </div>
-        </div>
-        <span className="text-xs text-neutral-600 group-open:hidden">
-          expand
-        </span>
-        <span className="hidden text-xs text-neutral-600 group-open:inline">
-          collapse
-        </span>
-      </summary>
-
-      <div className="mt-3">
-        {items.length === 0 ? (
-          <div className="rounded-md border border-dashed border-neutral-800 bg-neutral-950/40 px-4 py-6 text-center text-sm text-neutral-500">
-            {emptyText}
-          </div>
+    <Section
+      title={title}
+      count={countRows(items)}
+      right={
+        folded && (
+          <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={smallButton}>
+            {open ? "Hide" : "Show"}
+          </button>
+        )
+      }
+    >
+      {open &&
+        (items.length === 0 ? (
+          <EmptyRow>{emptyText}</EmptyRow>
         ) : (
-          <ul className="divide-y divide-neutral-900 rounded-md border border-neutral-900 bg-neutral-950/40">
-            {items.map((item, i) =>
-              item.kind === "host" ? (
-                <HostGroup
-                  key={`host:${item.aid}`}
-                  rows={item.rows}
-                  irEnabled={irEnabled}
-                />
-              ) : (
-                <Row
-                  key={item.row.composite_id ?? item.row.id ?? i}
-                  r={item.row}
-                  irEnabled={irEnabled}
-                />
-              ),
+          <>
+            <ul className="divide-y divide-neutral-800 overflow-hidden rounded-xl border border-neutral-800">
+              {shown.map((item, i) =>
+                item.kind === "host" ? (
+                  <HostGroup key={`host:${item.aid}`} rows={item.rows} irEnabled={irEnabled} />
+                ) : (
+                  <Row key={item.row.composite_id ?? item.row.id ?? i} r={item.row} irEnabled={irEnabled} />
+                ),
+              )}
+            </ul>
+            {items.length > FIRST && !all && (
+              <button type="button" onClick={() => setAll(true)} className={`${quietButton} mt-2.5 w-full`}>
+                Show all {countRows(items)}
+              </button>
             )}
-          </ul>
-        )}
-      </div>
-    </details>
+          </>
+        ))}
+    </Section>
   );
 }
 
-// Host-grouped card: one header (host + IR/Triage at host level) with the
-// stacked detections rendered compactly underneath. Triage button uses
-// hostTriagePrimer so the agent works every detection on this host in one
-// pass; IR uses the same per-host AID primer as the flat row.
-function HostGroup({
-  rows,
-  irEnabled,
-}: {
-  rows: QueueRow[];
-  irEnabled: boolean;
-}) {
-  const router = useRouter();
-  const lead = rows[0];
-  const host = lead.device?.hostname ?? "(unknown host)";
-  const aid = lead.device?.device_id;
-  const maxSev = severityLabel(
-    rows.reduce((m, r) => Math.max(m, r.severity ?? 0), 0),
-  );
-  const sevTone = SEV_TONE[maxSev] ?? SEV_TONE.Informational;
-  const oldestAge = rows.reduce((m, r) => Math.max(m, r.age_hours), 0);
-  const newestAge = rows.reduce((m, r) => Math.min(m, r.age_hours), Infinity);
-  const containedCount = rows.filter((r) => r.contained).length;
-  const irEligibility = rowIrEligibility(lead, irEnabled);
-  const triage = hostTriagePrimer(rows);
+function IsolatedBadge({ children = "Isolated" }: { children?: React.ReactNode }) {
+  return <span className="rounded-md bg-teal-950/70 px-1.5 py-0.5 text-xs text-teal-200">{children}</span>;
+}
 
-  const handoff = (primer: string) => () => {
-    // Bulk-claim every detection in the group, fire-and-forget. Single API
-    // call regardless of group size; navigation is no longer blocked by
-    // claim round-trips. If the claim fails (network blip, scope_pending,
-    // etc.), rows stay `new` until the agent's verdict update closes them
-    // — same fallback as before, just non-blocking.
+// Several detections on one host: the host is the heading, its actions work on
+// all of them, and the list opens underneath.
+function HostGroup({ rows, irEnabled }: { rows: QueueRow[]; irEnabled: boolean }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const lead = rows[0];
+  const host = lead.device?.hostname ?? "Unknown host";
+  const newest = Math.min(...rows.map((r) => r.age_hours));
+  const isolated = rows.filter((r) => r.contained).length;
+  const irEligibility = rowIrEligibility(lead, irEnabled);
+  const names = [...new Set(rows.map((r) => r.display_name ?? r.name).filter(Boolean))];
+
+  // One claim call for the whole group, not awaited: if it fails the rows stay
+  // new until the agent's verdict closes them.
+  const handoff = (primer: string) => {
     void claim(rows.map((r) => r.composite_id).filter((x): x is string => Boolean(x)));
     router.push(buildPrimerHref(primer));
   };
 
-  // Stop the click bubbling up to <summary> — otherwise the action button
-  // both fires its handler AND toggles the collapsible.
-  const stop = (e: React.MouseEvent) => e.stopPropagation();
-
   return (
-    <li className="px-0 py-0">
-      <details className="group/host">
-        <summary className="flex cursor-pointer flex-wrap items-start justify-between gap-3 px-4 py-3 transition hover:bg-neutral-900/40 [&::-webkit-details-marker]:hidden">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <ChevronRight
-                className="h-3.5 w-3.5 text-neutral-500 transition-transform group-open/host:rotate-90"
-                strokeWidth={2}
-              />
-              <span
-                className={`rounded px-1.5 py-0.5 text-xs ${sevTone}`}
-              >
-                {maxSev}
-              </span>
-              <span className="rounded border border-oxblood-700 bg-oxblood-950/40 px-1.5 py-0.5 text-xs text-oxblood-300">
-                {rows.length} detections
-              </span>
-              <span className="text-xs text-neutral-500">
-                top score {lead.score.toFixed(0)}
-              </span>
-              <span className="font-mono text-[11px] tabular-nums text-neutral-500">
-                {relativeAge(newestAge)}–{relativeAge(oldestAge)} ago
-              </span>
-              {containedCount > 0 && (
-                <span className="rounded border border-teal-800 bg-teal-950/60 px-1.5 py-0.5 text-xs text-teal-200">
-                  {containedCount === rows.length
-                    ? "contained"
-                    : `${containedCount}/${rows.length} contained`}
-                </span>
-              )}
-              {lead.identity_overlap?.identity_resolved && (
-                <IdentityOverlapChip overlap={lead.identity_overlap} />
-              )}
-            </div>
-            <div className="mt-1 truncate text-sm text-neutral-100">
-              {host}
-              {aid && (
-                <span className="ml-2 font-mono text-[10px] text-neutral-600">
-                  {aid}
-                </span>
-              )}
-            </div>
+    <li className="px-4 py-3.5">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1 basis-64">
+          <div className="flex flex-wrap items-center gap-2">
+            <SeverityBadge name={severityName(Math.max(...rows.map((r) => r.severity ?? 0)))} />
+            <span className="truncate text-[15px] font-medium text-neutral-50">{host}</span>
+            {isolated > 0 && <IsolatedBadge />}
+            {lead.identity_overlap?.identity_resolved && <IdentityOverlapChip overlap={lead.identity_overlap} />}
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Link
-              href={`/investigate?host=${encodeURIComponent(host)}`}
-              onClick={stop}
-              className="flex h-8 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white"
-            >
-              <Search className="h-3 w-3" strokeWidth={1.75} />
-              Investigate
-            </Link>
-            <button
-              onClick={(e) => {
-                stop(e);
-                void handoff(triage)();
-              }}
-              className="flex h-8 items-center gap-1 rounded-md border border-neutral-800 bg-transparent px-2.5 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 hover:text-white"
-            >
-              <MessageSquare className="h-3 w-3" strokeWidth={1.75} />
-              Triage host
-            </button>
-            {irEligibility && (
-              <IrChip
-                eligibility={irEligibility}
-                onStart={(primer) => void handoff(primer)()}
-              />
-            )}
-          </div>
-        </summary>
-        <ul className="mb-3 ml-7 mr-4 space-y-1 border-l border-neutral-800 pl-3">
-        {rows.map((r, i) => {
-          const sev = severityLabel(r.severity);
-          const det = r.display_name ?? r.name ?? "—";
-          const tac =
-            [r.tactic, r.technique].filter(Boolean).join(" · ") || "—";
-          return (
-            <li
-              key={r.composite_id ?? r.id ?? i}
-              className="flex flex-wrap items-center gap-2 text-[12px]"
-            >
-              <span
-                className={`rounded px-1 py-0.5 text-xs ${SEV_TONE[sev] ?? SEV_TONE.Informational}`}
-              >
-                {sev}
+          <p className="mt-1 truncate text-sm text-neutral-400">
+            {names.slice(0, 3).join(", ")}
+            {names.length > 3 && ` and ${names.length - 3} more`}
+          </p>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="mt-1 inline-flex items-center gap-1 text-[13px] text-neutral-500 hover:text-neutral-200"
+          >
+            <ChevronRight className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-90" : ""}`} strokeWidth={2} />
+            {rows.length} detections, latest {relativeAge(newest)} ago
+          </button>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+          {lead.device?.hostname && <HostReportLink host={lead.device.hostname} />}
+          <button type="button" onClick={() => handoff(hostTriagePrimer(rows))} className={smallButton}>
+            <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Triage host
+          </button>
+          {irEligibility && <IrChip eligibility={irEligibility} onStart={handoff} />}
+        </div>
+      </div>
+      {open && (
+        <ul className="mt-3 space-y-2 border-l border-neutral-800 pl-4">
+          {rows.map((r, i) => (
+            <li key={r.composite_id ?? r.id ?? i} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+              <SeverityBadge name={severityName(r.severity)} />
+              <span className="text-neutral-200">{r.display_name ?? r.name ?? "Unnamed detection"}</span>
+              <span className="text-[13px] text-neutral-500">
+                {[r.tactic, r.technique, `${relativeAge(r.age_hours)} ago`].filter(Boolean).join(" · ")}
               </span>
-              <span className="truncate text-neutral-200">{det}</span>
-              <span className="font-mono text-[10px] text-neutral-500">
-                {tac} · {relativeAge(r.age_hours)} ago
-              </span>
-              {r.contained && (
-                <span className="rounded border border-teal-800 bg-teal-950/60 px-1 py-0.5 text-xs text-teal-200">
-                  contained
-                </span>
-              )}
+              {r.adversary && <AdversaryChip adversary={r.adversary} />}
             </li>
-          );
-        })}
+          ))}
         </ul>
-      </details>
+      )}
     </li>
   );
 }
 
 function Row({ r, irEnabled }: { r: QueueRow; irEnabled: boolean }) {
   const router = useRouter();
-  const sev = severityLabel(r.severity);
-  const sevTone = SEV_TONE[sev] ?? SEV_TONE.Informational;
-  const detName = r.display_name ?? r.name ?? "—";
-  const host = r.device?.hostname ?? "—";
-  const tactic = [r.tactic, r.technique].filter(Boolean).join(" · ") || "—";
+  const host = r.device?.hostname;
+  const who = r.source === "idp" ? [r.idp_source_account ?? r.idp_user_name ?? "Unknown user", host && `on ${host}`].filter(Boolean).join(" ") : (host ?? "Unknown host");
   const irEligibility = rowIrEligibility(r, irEnabled);
-  const triage = triagePrimer(r);
 
-  // Click handler: fire claim (don't await — keep nav snappy), then navigate.
-  // The claim is fire-and-forget; if it fails, the row stays `new` and the
-  // agent's verdict update will close the loop later.
-  const handoff = (primer: string) => () => {
+  // Claim isn't awaited: if it fails the row stays new until the agent's
+  // verdict closes it.
+  const handoff = (primer: string) => {
     void claim(r.composite_id);
     router.push(buildPrimerHref(primer));
   };
 
   return (
-    <li className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
-      <div className="min-w-0 flex-1">
+    <li className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 px-4 py-3.5">
+      <div className="min-w-0 flex-1 basis-64">
         <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={`rounded px-1.5 py-0.5 text-xs ${sevTone}`}
-          >
-            {sev}
-          </span>
-          {r.source === "idp" && (
-            <span className="rounded border border-teal-800 bg-teal-950/60 px-1.5 py-0.5 text-xs text-teal-200">
-              identity
-            </span>
+          <SeverityBadge name={severityName(r.severity)} />
+          <span className="text-[15px] font-medium text-neutral-50">{r.display_name ?? r.name ?? "Unnamed detection"}</span>
+          {r.contained && <IsolatedBadge />}
+          {r.status === "in_progress" && (
+            <span className="rounded-md bg-neutral-800 px-1.5 py-0.5 text-xs text-neutral-300">In progress</span>
           )}
-          <span className="text-xs text-neutral-500">
-            score {r.score.toFixed(0)}
-          </span>
-          <span className="font-mono text-[11px] tabular-nums text-neutral-500">
-            {relativeAge(r.age_hours)} ago
-          </span>
-          {r.contained && (
-            <span className="rounded border border-teal-800 bg-teal-950/60 px-1.5 py-0.5 text-xs text-teal-200">
-              contained
-            </span>
-          )}
-          {r.identity_overlap?.identity_resolved && (
-            <IdentityOverlapChip overlap={r.identity_overlap} />
-          )}
+          {r.identity_overlap?.identity_resolved && <IdentityOverlapChip overlap={r.identity_overlap} />}
           {r.adversary && <AdversaryChip adversary={r.adversary} />}
-          {r.status && (
-            <span className="rounded border border-neutral-800 bg-neutral-900/60 px-1.5 py-0.5 text-xs text-neutral-400">
-              {r.status}
-            </span>
-          )}
         </div>
-        <div className="mt-1 truncate text-sm text-neutral-100">{detName}</div>
-        <div className="mt-0.5 truncate font-mono text-[11px] text-neutral-500">
-          {r.source === "idp" ? (
-            <>
-              <span className="text-neutral-300">
-                {r.idp_source_account ?? r.idp_user_name ?? "?"}
-              </span>
-              {host !== "—" && (
-                <>
-                  {" on "}
-                  <span className="text-neutral-400">{host}</span>
-                </>
-              )}
-              {" · "}
-              {tactic}
-            </>
-          ) : (
-            <>
-              <span className="text-neutral-400">{host}</span>
-              {" · "}
-              {tactic}
-            </>
-          )}
-        </div>
-        {r.reasons.length > 0 && (
-          <div className="mt-1 text-[11px] text-neutral-500">
-            {r.reasons.join(" · ")}
-          </div>
-        )}
+        <p className="mt-1 truncate text-sm text-neutral-400">
+          <span className="text-neutral-200">{who}</span>
+          {" · "}
+          {[r.tactic, r.technique, `${relativeAge(r.age_hours)} ago`].filter(Boolean).join(" · ")}
+        </p>
+        {r.reasons.length > 0 && <p className="mt-0.5 text-[13px] text-neutral-500">{r.reasons.join(" · ")}</p>}
       </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        {r.source === "epp" && host !== "—" && (
-          <Link
-            href={`/investigate?host=${encodeURIComponent(host)}`}
-            className="flex h-8 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white"
-          >
-            <Search className="h-3 w-3" strokeWidth={1.75} />
-            Investigate
-          </Link>
-        )}
-        <button
-          onClick={handoff(triage)}
-          className="flex h-8 items-center gap-1 rounded-md border border-neutral-800 bg-transparent px-2.5 text-xs font-medium text-neutral-200 transition hover:bg-neutral-900 hover:text-white"
-        >
-          <MessageSquare className="h-3 w-3" strokeWidth={1.75} />
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+        {r.source === "epp" && host && <HostReportLink host={host} />}
+        <button type="button" onClick={() => handoff(triagePrimer(r))} className={smallButton}>
+          <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.75} />
           Triage
         </button>
         {irEligibility && (
-          <IrChip
-            eligibility={irEligibility}
-            label={r.source === "idp" ? "Identity IR" : "IR"}
-            onStart={(primer) => void handoff(primer)()}
-          />
+          <IrChip eligibility={irEligibility} label={r.source === "idp" ? "Identity IR" : "IR"} onStart={handoff} />
         )}
       </div>
     </li>

@@ -1,7 +1,9 @@
+import AgentReport from "@/components/AgentReport";
 import AppShell from "@/components/AppShell";
-import QueueClient from "@/components/QueueClient";
-import TriagePanel from "@/components/TriagePanel";
+import DetectionsTabs from "@/components/DetectionsTabs";
 import IrReadinessBanner from "@/components/IrReadinessBanner";
+import PageHero from "@/components/PageHero";
+import QueueClient from "@/components/QueueClient";
 import { getRuntimeConfig } from "@/lib/config/runtime";
 
 export const dynamic = "force-dynamic";
@@ -10,38 +12,24 @@ export default function QueuePage() {
   const irEnabled = Boolean(getRuntimeConfig().irQuarantineGroupId);
 
   return (
-    <AppShell title="Queue">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-6xl animate-fade-in-up">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <div className="eyebrow">Triage // Queue</div>
-              <h1 className="mt-2 text-4xl font-bold tracking-tight text-white">
-                Triage queue
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm text-neutral-400">
-                Open detections from the last 14 days, ranked by severity and
-                host impact. <span className="font-mono text-oxblood-300">Triage</span>{" "}
-                hands a detection to the agent;{" "}
-                <span className="font-mono text-amber-300">IR</span> launches the
-                response workflow on the host.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-6">
-            {irEnabled && <IrReadinessBanner />}
-            <TriagePanel
-              eyebrow="Agent // Triage brief"
-              title="Morning standup brief on the open queue."
-              subtitle="Top priorities, safe-to-defer, tuning candidates, and cross-host campaigns."
-              endpoint="/api/queue/brief"
-              webhookSource="queue-brief"
-              webhookTitlePrefix="Triage brief"
-              emptyHintText="Top priorities, safe-to-defer, and tuning candidates."
-            />
-            <QueueClient irEnabled={irEnabled} />
-          </div>
+    <AppShell title="Detections">
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-6xl space-y-6">
+          <PageHero
+            eyebrow="Detections"
+            title="Open detections from the last 14 days, most urgent first."
+            right={<DetectionsTabs current="/queue" />}
+          />
+          {irEnabled && <IrReadinessBanner />}
+          <QueueClient irEnabled={irEnabled} />
+          <AgentReport
+            title="Summary of open detections"
+            description="What to work first, what can wait, and what to tune."
+            action="Write summary"
+            endpoint="/api/queue/brief"
+            webhookTitle="Triage brief"
+            webhookSource="queue-brief"
+          />
         </div>
       </main>
     </AppShell>

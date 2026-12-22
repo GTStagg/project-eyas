@@ -1,16 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Play,
-  Sparkles,
-  ArrowRight,
-  ArrowUpRight,
-  Terminal,
-  ChevronDown,
-  Bookmark,
-  X,
-} from "lucide-react";
+import { Play, Sparkles, ArrowRight, ChevronDown, Bookmark, X } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import AgentRun, { type AgentRunHandle } from "@/components/AgentRun";
 import PageHero from "@/components/PageHero";
@@ -235,27 +226,9 @@ export default function NgsiemClient({ playbooks }: { playbooks: PlaybookSummary
 
   return (
     <AppShell title="NGSIEM">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-5xl animate-fade-in-up space-y-10">
-          <PageHero
-            icon={Terminal}
-            eyebrow="NGSIEM"
-            title="Hunt your telemetry in plain English."
-            subtitle={
-              <span className="flex flex-wrap items-center gap-2">
-                Ask a question or run a curated playbook. Both execute against the live tenant.
-                <a
-                  href="https://www.byteray.com/cql-hub"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-6 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 text-xs font-medium text-neutral-400 transition hover:border-neutral-700 hover:text-neutral-100"
-                >
-                  byteray.com/cql-hub
-                  <ArrowUpRight className="h-3 w-3" strokeWidth={2} />
-                </a>
-              </span>
-            }
-          />
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-5xl space-y-10">
+          <PageHero eyebrow="Log search" title="Search your logs in plain English, or run a ready-made hunt." />
 
           <NgsiemPipelineHealth />
 

@@ -1,10 +1,11 @@
 import { withFalconMcpClient } from "@/lib/mcp/falcon-client";
 import { detectFalconError, parseConcatenatedJson } from "@/lib/mcp/parse";
 import { enrichRowsWithAdversary } from "@/lib/intel/adversary";
-import Link from "next/link";
-import { ArrowUpRight, ListChecks } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import DetectionsTable, { type Detection } from "@/components/DetectionsTable";
+import DetectionsTabs from "@/components/DetectionsTabs";
+import PageHero from "@/components/PageHero";
+import { Notice } from "@/components/ui";
 import { mcpText } from "@/lib/mcp/text";
 
 export const dynamic = "force-dynamic";
@@ -58,51 +59,17 @@ export default async function DetectionsPage() {
 
   return (
     <AppShell title="Detections">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-6xl animate-fade-in-up">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <div className="eyebrow">Endpoint // Detections</div>
-              <h1 className="mt-2 text-4xl font-bold tracking-tight text-white">Recent detections</h1>
-            </div>
-            <span className="text-[13px] text-neutral-400">
-              top {DEFAULT_LIMIT} · sorted newest first · click row to expand
-            </span>
-          </div>
-
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-6xl space-y-6">
+          <PageHero
+            eyebrow="Detections"
+            title={`The latest ${DEFAULT_LIMIT} endpoint detections, open or closed.`}
+            right={<DetectionsTabs current="/detections" />}
+          />
           {"error" in result ? (
-            <div className="mt-6 rounded-lg border border-red-900 bg-red-950/40 px-4 py-3 text-sm text-red-200">
-              <div className="font-semibold">Failed to load detections</div>
-              <div className="mt-1 font-mono text-xs">{result.error}</div>
-              <div className="mt-2 text-xs text-oxblood-300/70">
-                Upstream Falcon API failure (retried once). This is usually
-                transient — refresh in a moment.
-              </div>
-            </div>
+            <Notice tone="error">Falcon didn&apos;t return detections. Refresh to try again. ({result.error})</Notice>
           ) : (
-            <>
-              <div className="mt-6 flex items-start gap-3 rounded-lg border border-neutral-800 bg-neutral-950/60 px-4 py-3">
-                <ListChecks className="mt-0.5 h-5 w-5 shrink-0 text-oxblood-400" strokeWidth={2} />
-                <div className="flex-1 text-sm text-neutral-300">
-                  <span className="text-neutral-100">Triaging open detections?</span>{" "}
-                  Use the Triage Queue for ranked priorities, campaign clustering, identity overlay, tuning candidates, and the agent triage brief. This page is the raw newest-first feed.
-                  <div className="mt-2">
-                    <Link
-                      href="/queue"
-                      className="inline-flex h-7 items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2 text-xs font-medium text-neutral-300 transition hover:border-neutral-700 hover:text-white"
-                    >
-                      Triage queue
-                      <ArrowUpRight className="h-3 w-3" strokeWidth={2} />
-                    </Link>
-                  </div>
-                </div>
-              </div>
-              <div className="mt-4 text-base text-neutral-400">
-                {result.items.length}{" "}
-                {result.items.length === 1 ? "detection" : "detections"} returned.
-              </div>
-              <DetectionsTable items={result.items} />
-            </>
+            <DetectionsTable items={result.items} />
           )}
         </div>
       </main>

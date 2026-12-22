@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Boxes, Play, RotateCcw, ShieldAlert } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { ShieldAlert } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import PageHero from "@/components/PageHero";
-import AgentRun, { type AgentRunHandle } from "@/components/AgentRun";
+import { NeedsAccess, Notice, SkeletonRows, StatTile } from "@/components/ui";
+import AgentReport from "@/components/AgentReport";
 
 // Shapes mirror lib/discover/inventory.ts::DiscoverSummary.
 type Asset = {
@@ -69,37 +70,13 @@ type GetResponse = {
   summary?: Summary;
 };
 
-function Stat({
-  label,
-  value,
-  tone = "default",
-  sub,
-}: {
-  label: string;
-  value: number;
-  tone?: "default" | "amber" | "rose";
-  sub?: string;
-}) {
-  const toneClass =
-    tone === "amber" ? "text-amber-300" : tone === "rose" ? "text-rose-300" : "text-neutral-100";
-  return (
-    <div className="rounded-md border border-neutral-800 bg-neutral-950/60 px-4 py-3">
-      <div className={`text-2xl font-semibold ${toneClass}`}>{value}</div>
-      <div className="mt-0.5 text-xs text-neutral-500">{label}</div>
-      {sub && <div className="mt-0.5 text-[11px] text-neutral-600">{sub}</div>}
-    </div>
-  );
-}
-
 function day(ts?: string): string {
   return ts ? ts.slice(0, 10) : "—";
 }
 
 export default function DiscoverPage() {
-  const ref = useRef<AgentRunHandle>(null);
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<GetResponse | null>(null);
-  const [generated, setGenerated] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -117,11 +94,6 @@ export default function DiscoverPage() {
     load();
   }, [load]);
 
-  const generate = () => {
-    setGenerated(true);
-    setTimeout(() => ref.current?.start(), 0);
-  };
-
   const summary = data?.summary;
   const scopePending = data?.ok && data?.scope_pending;
   const empty =
@@ -132,47 +104,23 @@ export default function DiscoverPage() {
 
   return (
     <AppShell title="Discover">
-      <main className="flex-1 px-6 py-8">
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mx-auto max-w-5xl space-y-6">
-          <PageHero
-            icon={Boxes}
-            eyebrow="Discover"
-            title="Asset inventory"
-            subtitle="Assets, applications, and accounts inventoried across your tenant, surfaced for coverage and hygiene review."
-          />
+          <PageHero eyebrow="Assets" title="Devices, apps and accounts, starting with what isn't covered." />
 
-          {loading && (
-            <div className="rounded-md border border-neutral-800 bg-neutral-950/60 px-4 py-6 text-center text-sm text-neutral-500">
-              Loading…
-            </div>
-          )}
+          {loading && <SkeletonRows rows={4} />}
 
-          {!loading && scopePending && (
-            <div className="rounded-lg border border-amber-900 bg-amber-950/40 px-4 py-3 text-sm text-amber-100">
-              <div className="font-semibold">Scope pending</div>
-              <div className="mt-1">
-                {data?.note ?? "Asset-inventory scope is not granted on this tenant."}
-              </div>
-              <div className="mt-2 text-amber-200/70">
-                Add the asset-inventory (Falcon Discover) scope to your Falcon API client and this
-                surface lights up automatically.
-              </div>
-            </div>
-          )}
+          {!loading && scopePending && <NeedsAccess what="Falcon Discover" />}
 
-          {!loading && data && !data.ok && (
-            <div className="rounded-lg border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300">
-              {data.error ?? "Something went wrong."}
-            </div>
-          )}
+          {!loading && data && !data.ok && <Notice tone="error">{data.error ?? "Something went wrong."}</Notice>}
 
           {!loading && summary && !scopePending && (
             <>
               <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Stat label="Assets" value={summary.assets.total} sub={`${summary.assets.managed} managed`} />
-                <Stat label="Unmanaged" value={summary.assets.unmanaged} tone="amber" sub="no Falcon sensor" />
-                <Stat label="Admin accounts" value={summary.accounts.privileged} tone="amber" sub={`of ${summary.accounts.total} total`} />
-                <Stat label="Suspicious apps" value={summary.applications.suspicious.length} tone="rose" sub={`of ${summary.applications.total} apps`} />
+                <StatTile label="Assets" value={summary.assets.total} sub={`${summary.assets.managed} managed`} />
+                <StatTile label="Unmanaged" value={summary.assets.unmanaged} tone="warn" sub="no Falcon sensor" />
+                <StatTile label="Admin accounts" value={summary.accounts.privileged} tone="warn" sub={`of ${summary.accounts.total} total`} />
+                <StatTile label="Suspicious apps" value={summary.applications.suspicious.length} tone="bad" sub={`of ${summary.applications.total} apps`} />
               </section>
 
               {empty ? (
@@ -181,55 +129,25 @@ export default function DiscoverPage() {
                 </div>
               ) : (
                 <>
-                  {/* Agentic assessment */}
-                  <section className="rounded-lg border border-neutral-800 bg-neutral-950 p-6 shadow-lg shadow-black/40">
-                    <div className="flex items-center justify-between gap-4">
-                      <div>
-                        <h2 className="text-lg font-semibold text-white">Posture assessment</h2>
-                        <p className="mt-1 text-sm text-neutral-400">
-                          Generate a decision document: coverage gaps, privileged-account hygiene,
-                          and software worth investigating.
-                        </p>
-                      </div>
-                      {!generated ? (
-                        <button
-                          onClick={generate}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-transparent px-4 py-2 text-xs font-medium text-white hover:border-neutral-600 hover:bg-neutral-900"
-                        >
-                          <Play className="h-3.5 w-3.5" /> Generate assessment
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => ref.current?.start()}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-4 py-2 text-xs font-medium text-neutral-200 hover:border-neutral-700 hover:bg-neutral-800"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" /> Re-run
-                        </button>
-                      )}
-                    </div>
-                    {generated && (
-                      <div className="mt-4">
-                        <AgentRun
-                          ref={ref}
-                          endpoint="/api/discover"
-                          body={{}}
-                          webhookTitle="Discover posture review"
-                          webhookSource="discover"
-                        />
-                      </div>
-                    )}
-                  </section>
+                  <AgentReport
+                    title="Asset review"
+                    description="Coverage gaps, admin accounts and software worth a closer look."
+                    action="Write review"
+                    endpoint="/api/discover"
+                    webhookTitle="Discover posture review"
+                    webhookSource="discover"
+                  />
 
                   {/* Unmanaged endpoints — coverage gap */}
                   {summary.assets.unmanagedList.length > 0 && (
-                    <section className="overflow-hidden rounded-lg border border-amber-900/50 bg-neutral-950/60">
-                      <div className="border-b border-amber-900/40 px-4 py-2.5 text-xs font-semibold text-amber-300">
+                    <section className="overflow-hidden rounded-xl border border-neutral-800">
+                      <div className="border-b border-neutral-800 px-4 py-3 text-[15px] font-semibold text-neutral-50">
                         Unmanaged endpoints — no Falcon sensor
                       </div>
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                           <thead>
-                            <tr className="border-b border-neutral-800/80 text-left text-xs text-neutral-500">
+                            <tr className="border-b border-neutral-800 text-left text-[13px] text-neutral-400">
                               <th className="px-4 py-2 font-medium">Host</th>
                               <th className="px-4 py-2 font-medium">Platform</th>
                               <th className="px-4 py-2 font-medium">IP</th>
@@ -238,7 +156,7 @@ export default function DiscoverPage() {
                           </thead>
                           <tbody>
                             {summary.assets.unmanagedList.slice(0, 50).map((a, i) => (
-                              <tr key={i} className="border-b border-neutral-800/50 last:border-0">
+                              <tr key={i} className="border-b border-neutral-800 last:border-0">
                                 <td className="px-4 py-2 text-neutral-200">{a.hostname ?? "—"}</td>
                                 <td className="px-4 py-2 text-xs text-neutral-400">{a.platform ?? "—"}</td>
                                 <td className="px-4 py-2 font-mono text-xs text-neutral-400">{a.localIp ?? a.externalIp ?? "—"}</td>
@@ -253,14 +171,14 @@ export default function DiscoverPage() {
 
                   {/* Local administrator accounts */}
                   {summary.accounts.localAdmins.length > 0 && (
-                    <section className="overflow-hidden rounded-lg border border-neutral-800 bg-neutral-950/60">
-                      <div className="border-b border-neutral-800 px-4 py-2.5 text-xs font-semibold text-neutral-400">
+                    <section className="overflow-hidden rounded-xl border border-neutral-800">
+                      <div className="border-b border-neutral-800 px-4 py-3 text-[15px] font-semibold text-neutral-50">
                         Local administrator accounts
                       </div>
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                           <thead>
-                            <tr className="border-b border-neutral-800/80 text-left text-xs text-neutral-500">
+                            <tr className="border-b border-neutral-800 text-left text-[13px] text-neutral-400">
                               <th className="px-4 py-2 font-medium">Account</th>
                               <th className="px-4 py-2 font-medium">Last login</th>
                               <th className="px-4 py-2 font-medium">Type</th>
@@ -270,7 +188,7 @@ export default function DiscoverPage() {
                           </thead>
                           <tbody>
                             {summary.accounts.localAdmins.slice(0, 50).map((a, i) => (
-                              <tr key={i} className="border-b border-neutral-800/50 last:border-0">
+                              <tr key={i} className="border-b border-neutral-800 last:border-0">
                                 <td className="px-4 py-2 text-neutral-200">{a.accountName ?? a.username ?? "—"}</td>
                                 <td className="px-4 py-2 text-xs text-neutral-500">{day(a.lastLogin)}</td>
                                 <td className="px-4 py-2 text-xs text-neutral-400">{a.lastLoginType ?? "—"}</td>
@@ -293,7 +211,7 @@ export default function DiscoverPage() {
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                           <thead>
-                            <tr className="border-b border-neutral-800/80 text-left text-xs text-neutral-500">
+                            <tr className="border-b border-neutral-800 text-left text-[13px] text-neutral-400">
                               <th className="px-4 py-2 font-medium">Application</th>
                               <th className="px-4 py-2 font-medium">Vendor</th>
                               <th className="px-4 py-2 font-medium">Version</th>
@@ -302,7 +220,7 @@ export default function DiscoverPage() {
                           </thead>
                           <tbody>
                             {summary.applications.suspicious.slice(0, 50).map((a, i) => (
-                              <tr key={i} className="border-b border-neutral-800/50 last:border-0">
+                              <tr key={i} className="border-b border-neutral-800 last:border-0">
                                 <td className="px-4 py-2 text-neutral-200">{a.name ?? "—"}</td>
                                 <td className="px-4 py-2 text-xs text-neutral-400">{a.vendor ?? "—"}</td>
                                 <td className="px-4 py-2 font-mono text-xs text-neutral-500">{a.version ?? "—"}</td>

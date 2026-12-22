@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Briefcase, MessageSquare } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { buildPrimerHref } from "@/components/primerHandoff";
 import PageHero from "@/components/PageHero";
+import { SkeletonRows } from "@/components/ui";
 
 type CaseRow = {
   id: string;
@@ -89,19 +90,12 @@ export default function CasesPage() {
 
   return (
     <AppShell title="Cases">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-6xl animate-fade-in-up space-y-8">
-          <PageHero
-            icon={Briefcase}
-            eyebrow="Cases"
-            title="Filed investigations and their evidence."
-            subtitle="The newest cases ranked by severity, with attached alert and event counts."
-          />
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-6xl space-y-8">
+          <PageHero eyebrow="Cases" title="Filed cases and their evidence." />
 
           {loading && (
-            <div className="border border-dashed border-neutral-800 bg-neutral-950/60 p-8 text-center text-neutral-400">
-              Loading cases…
-            </div>
+            <SkeletonRows rows={6} />
           )}
 
           {!loading && data && !data.ok && (

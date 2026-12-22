@@ -2,7 +2,6 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Radar } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import AgentRun, { type AgentRunHandle } from "@/components/AgentRun";
 import PageHero from "@/components/PageHero";
@@ -66,14 +65,9 @@ function ReconInner() {
 
   return (
     <AppShell title="Recon">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-4xl animate-fade-in-up space-y-8">
-          <PageHero
-            icon={Radar}
-            eyebrow="Adversary Intelligence Recon"
-            title="Domain and credential exposure across the adversary corpus."
-            subtitle="Search Falcon Adversary Intelligence Recon for mentions of a domain or email. Includes exposed credentials and existing alert coverage."
-          />
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-4xl space-y-6">
+          <PageHero eyebrow="Leaked data" title="Where your domains and emails turn up in breaches, the dark web and paste sites." />
 
           <div className="border border-neutral-800 bg-neutral-950 p-4">
             <div className="flex gap-2">

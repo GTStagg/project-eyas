@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, Play, RotateCcw, ShieldPlus } from "lucide-react";
+import { ShieldPlus } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import PageHero from "@/components/PageHero";
-import AgentRun, { type AgentRunHandle } from "@/components/AgentRun";
+import { NeedsAccess, Notice, SkeletonRows, StatTile } from "@/components/ui";
+import AgentReport from "@/components/AgentReport";
 import { buildPrimerHref } from "@/components/primerHandoff";
 
 type Policy = {
@@ -26,16 +27,6 @@ type Posture = {
 };
 type GetResponse = { ok: boolean; scope_pending?: boolean; note?: string; error?: string; posture?: Posture };
 
-function Stat({ label, value, tone = "default" }: { label: string; value: number; tone?: "default" | "emerald" | "amber" }) {
-  const t = tone === "emerald" ? "text-emerald-300" : tone === "amber" ? "text-amber-300" : "text-neutral-100";
-  return (
-    <div className="rounded-md border border-neutral-800 bg-neutral-950/60 px-4 py-3">
-      <div className={`text-2xl font-semibold ${t}`}>{value}</div>
-      <div className="mt-0.5 text-xs text-neutral-500">{label}</div>
-    </div>
-  );
-}
-
 // One declarative sentence + the hand-off target. The playbook
 // (extras_data_protection_provision_playbook) owns the workflow; the operator
 // supplies the load-bearing input (what to protect) in chat. Primers carry
@@ -45,10 +36,8 @@ const PROVISION_PRIMER =
 
 export default function DataProtectionPage() {
   const router = useRouter();
-  const ref = useRef<AgentRunHandle>(null);
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<GetResponse | null>(null);
-  const [generated, setGenerated] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -66,96 +55,41 @@ export default function DataProtectionPage() {
     load();
   }, [load]);
 
-  const generate = () => {
-    setGenerated(true);
-    setTimeout(() => ref.current?.start(), 0);
-  };
-
   const posture = data?.posture;
   const scopePending = data?.ok && data?.scope_pending;
 
   return (
     <AppShell title="Data Protection">
-      <main className="flex-1 px-6 py-8">
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mx-auto max-w-5xl space-y-6">
-          <PageHero
-            icon={Lock}
-            eyebrow="Data Protection"
-            title="Data exposure posture"
-            subtitle="Whether Data Protection is enforcing or just watching, and what's actually firing."
-          />
+          <PageHero eyebrow="Data protection" title="Whether your data-loss policies block, watch or do nothing." />
 
-          {loading && (
-            <div className="rounded-md border border-neutral-800 bg-neutral-950/60 px-4 py-6 text-center text-sm text-neutral-500">
-              Loading…
-            </div>
-          )}
+          {loading && <SkeletonRows rows={4} />}
 
-          {!loading && scopePending && (
-            <div className="rounded-lg border border-amber-900 bg-amber-950/40 px-4 py-3 text-sm text-amber-100">
-              <div className="font-semibold">Scope pending</div>
-              <div className="mt-1">{data?.note ?? "Data Protection scope is not granted on this tenant."}</div>
-              <div className="mt-2 text-amber-200/70">
-                Add the <span className="font-mono">Data Protection</span> scope to your Falcon API
-                client and this surface lights up automatically.
-              </div>
-            </div>
-          )}
+          {!loading && scopePending && <NeedsAccess what="Data Protection" />}
 
-          {!loading && data && !data.ok && (
-            <div className="rounded-lg border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300">
-              {data.error ?? "Something went wrong."}
-            </div>
-          )}
+          {!loading && data && !data.ok && <Notice tone="error">{data.error ?? "Something went wrong."}</Notice>}
 
           {!loading && posture && (
             <>
               <section className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                <Stat label="Policies" value={posture.policyCounts.total} />
-                <Stat label="Enabled" value={posture.policyCounts.enabled} tone="emerald" />
-                <Stat label="Custom enabled" value={posture.policyCounts.enabledNonDefault} />
-                <Stat label="Classifications" value={posture.classificationCount} />
-                <Stat label="Content patterns" value={posture.contentPatternCount} />
+                <StatTile label="Policies" value={posture.policyCounts.total} />
+                <StatTile label="Enabled" value={posture.policyCounts.enabled} tone="good" />
+                <StatTile label="Custom enabled" value={posture.policyCounts.enabledNonDefault} />
+                <StatTile label="Classifications" value={posture.classificationCount} />
+                <StatTile label="Content patterns" value={posture.contentPatternCount} />
               </section>
 
-              <section className="rounded-lg border border-neutral-800 bg-neutral-950 p-6 shadow-lg shadow-black/40">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <h2 className="text-lg font-semibold text-white">Assessment</h2>
-                    <p className="mt-1 text-sm text-neutral-400">
-                      Generate a decision document: is data protection enforcing, monitoring, or dormant — and what&apos;s firing.
-                    </p>
-                  </div>
-                  {!generated ? (
-                    <button
-                      onClick={generate}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-transparent px-4 py-2 text-xs font-medium text-white hover:border-neutral-600 hover:bg-neutral-900"
-                    >
-                      <Play className="h-3.5 w-3.5" /> Generate assessment
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => ref.current?.start()}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-4 py-2 text-xs font-medium text-neutral-200 hover:border-neutral-700 hover:bg-neutral-800"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" /> Re-run
-                    </button>
-                  )}
-                </div>
-                {generated && (
-                  <div className="mt-4">
-                    <AgentRun
-                      ref={ref}
-                      endpoint="/api/data-protection"
-                      body={{}}
-                      webhookTitle="Data Protection posture"
-                      webhookSource="data-protection"
-                    />
-                  </div>
-                )}
-              </section>
+              <AgentReport
+                title="Data protection review"
+                description="Whether policies block, only watch, or do nothing, and what's firing."
+                action="Write review"
+                endpoint="/api/data-protection"
+                webhookTitle="Data Protection posture"
+                webhookSource="data-protection"
+              />
 
-              <section className="rounded-lg border border-neutral-800 bg-neutral-950 p-6 shadow-lg shadow-black/40">
+              <section className="rounded-xl border border-neutral-800 bg-neutral-900/30 p-5">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <h2 className="text-lg font-semibold text-white">Provision coverage</h2>
@@ -175,14 +109,14 @@ export default function DataProtectionPage() {
               </section>
 
               {posture.policies.length > 0 && (
-                <section className="overflow-hidden rounded-lg border border-neutral-800 bg-neutral-950/60">
-                  <div className="border-b border-neutral-800 px-4 py-2.5 text-xs font-semibold text-neutral-400">
+                <section className="overflow-hidden rounded-xl border border-neutral-800">
+                  <div className="border-b border-neutral-800 px-4 py-3 text-[15px] font-semibold text-neutral-50">
                     Policies
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-neutral-800/80 text-left text-xs text-neutral-500">
+                        <tr className="border-b border-neutral-800 text-left text-[13px] text-neutral-400">
                           <th className="px-4 py-2 font-medium">Platform</th>
                           <th className="px-4 py-2 font-medium">Name</th>
                           <th className="px-4 py-2 font-medium">State</th>
@@ -192,15 +126,15 @@ export default function DataProtectionPage() {
                       </thead>
                       <tbody>
                         {posture.policies.map((p, i) => (
-                          <tr key={i} className="border-b border-neutral-800/50 last:border-0">
-                            <td className="px-4 py-2 text-xs uppercase text-neutral-400">{p.platform}</td>
+                          <tr key={i} className="border-b border-neutral-800 last:border-0">
+                            <td className="px-4 py-2 capitalize text-neutral-400">{p.platform}</td>
                             <td className="px-4 py-2 text-neutral-200">{p.name ?? "—"}</td>
                             <td className="px-4 py-2">
                               <span className={`text-xs ${p.isEnabled ? "text-emerald-300" : "text-neutral-500"}`}>
-                                {p.isEnabled ? "enabled" : "disabled"}
+                                {p.isEnabled ? "On" : "Off"}
                               </span>
                             </td>
-                            <td className="px-4 py-2 text-xs text-neutral-400">{p.isDefault ? "default" : "custom"}</td>
+                            <td className="px-4 py-2 text-xs text-neutral-400">{p.isDefault ? "Default" : "Custom"}</td>
                             <td className="px-4 py-2 text-xs text-neutral-500">{p.precedence ?? "—"}</td>
                           </tr>
                         ))}

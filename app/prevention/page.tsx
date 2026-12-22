@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ShieldCheck } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import PageHero from "@/components/PageHero";
 
@@ -65,14 +64,9 @@ export default function PreventionPage() {
 
   return (
     <AppShell title="Prevention policies">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-6xl animate-fade-in-up space-y-8">
-          <PageHero
-            icon={ShieldCheck}
-            eyebrow="Prevention policies"
-            title="Prevention coverage across every policy."
-            subtitle="Anything in detect-only or disabled is flagged."
-          />
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-6xl space-y-8">
+          <PageHero eyebrow="Prevention policies" title="Which policies block, which only detect, and which are off." />
 
           {loading && (
             <div className="border border-dashed border-neutral-800 bg-neutral-950/60 p-8 text-center text-neutral-400">

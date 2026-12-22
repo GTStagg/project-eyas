@@ -53,14 +53,9 @@ export default async function CostPage() {
 
   return (
     <AppShell title="Cost">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-6xl animate-fade-in-up space-y-8">
-          <PageHero
-            icon={DollarSign}
-            eyebrow="Spend tracking"
-            title="Token spend across every agentic surface."
-            subtitle="Per-turn Anthropic API spend across every agentic surface, logged server-side and persisted for the life of the install."
-          />
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-6xl space-y-8">
+          <PageHero eyebrow="Cost" title="What Claude has cost so far, and where it went." />
 
           {budgetActive && (
             <BudgetBanner today={todaySpend} budget={dailyBudget} />

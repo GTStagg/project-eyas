@@ -61,7 +61,7 @@ export default async function Status() {
   return (
     <AppShell title="Status">
       <main className="flex-1 px-6 py-12">
-        <div className="mx-auto max-w-3xl animate-fade-in-up space-y-6">
+        <div className="mx-auto max-w-3xl space-y-6">
           {/* ── Health ─────────────────────────────────────────── */}
           <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
             <div className="flex items-start gap-4">

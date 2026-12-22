@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { AlertCircle, Loader2, Square } from "lucide-react";
+import { AlertCircle, ChevronRight, Loader2, Square } from "lucide-react";
 import SectionedMarkdown from "./SectionedMarkdown";
 import { PrintReportButton, WebhookSendButton } from "./AgentArtifactActions";
 import { parseSSE } from "./sse";
@@ -269,7 +269,7 @@ const AgentRun = forwardRef<AgentRunHandle, AgentRunProps>(function AgentRun(
   }, [toolUses]);
 
   return (
-    <div ref={containerRef} className="space-y-4">
+    <div ref={containerRef} className={empty ? "" : "flex flex-col gap-4"}>
       {empty && emptyHint ? <div>{emptyHint}</div> : null}
 
       {(busy || phase === "error" || phase === "cancelled") && (
@@ -281,25 +281,15 @@ const AgentRun = forwardRef<AgentRunHandle, AgentRunProps>(function AgentRun(
       )}
 
       {(busy || toolUses.length > 0) && (
-        <div className="space-y-2">
+        <div className={`space-y-2 ${done ? "order-last" : ""}`}>
           {toolsCollapsed && toolUses.length > 0 ? (
             <button
               type="button"
               onClick={() => setToolsCollapsed(false)}
-              className="flex w-full items-center justify-between gap-2 border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-left font-mono text-[15px] text-neutral-400 transition-colors hover:border-neutral-700 hover:bg-neutral-900 hover:text-neutral-200"
+              className="flex items-center gap-1.5 text-sm text-neutral-400 hover:text-neutral-100"
             >
-              <span className="flex items-center gap-2">
-                <span className="text-neutral-500">▶</span>
-                <span className="font-semibold text-neutral-300">
-                  {toolUses.length} tool call{toolUses.length === 1 ? "" : "s"}
-                </span>
-                <span className="hidden text-xs text-neutral-500 sm:inline">
-                  ({toolUses.map((t) => t.name).join(" · ")})
-                </span>
-              </span>
-              <span className="text-xs text-neutral-500">
-                show
-              </span>
+              <ChevronRight className="h-4 w-4" strokeWidth={2} />
+              Show the {toolUses.length} {toolUses.length === 1 ? "lookup" : "lookups"} behind this
             </button>
           ) : (
             <>
@@ -310,7 +300,7 @@ const AgentRun = forwardRef<AgentRunHandle, AgentRunProps>(function AgentRun(
                     onClick={() => setToolsCollapsed(true)}
                     className="text-xs text-neutral-500 hover:text-neutral-300"
                   >
-                    hide tool calls
+                    Hide lookups
                   </button>
                 </div>
               )}
@@ -334,7 +324,7 @@ const AgentRun = forwardRef<AgentRunHandle, AgentRunProps>(function AgentRun(
       {text && (
         <div
           data-print-target
-          className="border border-neutral-800 bg-neutral-950 px-5 py-5 sm:px-7 sm:py-6"
+          className="rounded-xl border border-neutral-800 bg-neutral-950 px-5 py-5 sm:px-7 sm:py-6"
         >
           {/* Print-only masthead. Hidden on screen; appears at the top of the
               printed/PDF artifact so a stakeholder seeing this in their inbox
@@ -371,11 +361,11 @@ const AgentRun = forwardRef<AgentRunHandle, AgentRunProps>(function AgentRun(
       )}
 
       {error && (
-        <div className="flex items-start gap-3 rounded-md border border-red-900/70 bg-red-950/30 px-4 py-3.5 text-base text-red-200 shadow-sm shadow-red-950/40">
-          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-oxblood-400" strokeWidth={2} />
+        <div className="flex items-start gap-3 rounded-xl border border-red-900/70 bg-red-950/30 px-4 py-3.5 text-sm text-red-200">
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-300" strokeWidth={2} />
           <div className="min-w-0 flex-1">
             <div className="font-semibold text-red-100">Something went wrong</div>
-            <div className="mt-1 break-words font-mono text-sm text-red-200/90">{error}</div>
+            <div className="mt-1 break-words text-red-200/90">{error}</div>
           </div>
         </div>
       )}
@@ -391,28 +381,6 @@ const AgentRun = forwardRef<AgentRunHandle, AgentRunProps>(function AgentRun(
         </div>
       )}
 
-      {done && (
-        <div className="flex flex-wrap items-center gap-2 text-sm text-neutral-400">
-          <span className="inline-flex items-center gap-1.5 border border-neutral-800 bg-neutral-950 px-2.5 py-1 text-[13px]">
-            <span className="font-semibold tabular-nums text-oxblood-300">{done.iterations}</span>
-            <span className="text-neutral-500">
-              iter{done.iterations === 1 ? "" : "s"}
-            </span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 border border-neutral-800 bg-neutral-950 px-2.5 py-1 text-[13px]">
-            <span className="font-semibold tabular-nums text-oxblood-300">{toolUses.length}</span>
-            <span className="text-neutral-500">
-              tool{toolUses.length === 1 ? "" : "s"}
-            </span>
-          </span>
-          {done.usage && (
-            <span className="text-[13px] tabular-nums text-neutral-400">
-              {done.usage.input_tokens?.toLocaleString()} in ·{" "}
-              {done.usage.output_tokens?.toLocaleString()} out
-            </span>
-          )}
-        </div>
-      )}
     </div>
   );
 });
@@ -432,11 +400,11 @@ function ActivityBanner({
     phase === "starting"
       ? "Connecting to Falcon…"
       : phase === "running-tool"
-        ? `Running tool: ${currentToolName ?? "…"}`
+        ? "Checking Falcon…"
         : phase === "thinking"
-          ? "Streaming response…"
+          ? "Writing…"
           : phase === "error"
-            ? "Run failed"
+            ? "Something went wrong"
             : phase === "cancelled"
               ? "Stopped"
               : phase === "done"
@@ -446,7 +414,7 @@ function ActivityBanner({
   const idle = phase === "error" || phase === "done" || phase === "cancelled";
 
   return (
-    <div className="relative overflow-hidden border border-neutral-800 bg-gradient-to-br from-neutral-950 via-neutral-950 to-brand-950/20">
+    <div className="relative overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900/30">
       <div className="flex items-center justify-between gap-3 px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
           {phase === "error" ? (
@@ -456,14 +424,10 @@ function ActivityBanner({
           ) : (
             <span className="live-dot" />
           )}
-          <span className="text-[13px] text-neutral-400">
-            agent //
-          </span>
           <span className="truncate text-[15px] font-medium text-neutral-100">
             {phase === "running-tool" && currentToolName ? (
               <>
-                Running tool:{" "}
-                <span className="font-mono text-oxblood-300">{currentToolName}</span>
+                Checking Falcon <span className="font-mono text-[13px] font-normal text-neutral-500">{currentToolName}</span>
               </>
             ) : (
               label
@@ -556,17 +520,17 @@ function ToolCallBlock({
   return (
     <div
       ref={registerRef}
-      className={`border ${tone} font-mono text-[15px] transition-shadow ${ringClass}`}
+      className={`rounded-lg border ${tone} font-mono text-[13px] transition-shadow ${ringClass}`}
     >
       <button
         onClick={() => setOpen((o) => !o)}
         className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left"
       >
         <span className="flex min-w-0 items-center gap-2 truncate">
-          <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center bg-neutral-900 px-1.5 text-xs font-bold text-oxblood-300">
+          <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center bg-neutral-900 px-1.5 text-xs font-semibold text-neutral-300">
             {index}
           </span>
-          <span className="text-neutral-500">{open ? "▼" : "▶"}</span>
+          <ChevronRight className={`h-3.5 w-3.5 shrink-0 text-neutral-500 transition-transform ${open ? "rotate-90" : ""}`} strokeWidth={2} />
           <span className="font-semibold">{tool.name}</span>
           {Object.keys(tool.input).length > 0 && (
             <span className="ml-1 text-neutral-500">
@@ -583,7 +547,7 @@ function ToolCallBlock({
             </span>
           )}
           <span>
-            {status === "running" ? "running…" : status === "error" ? "error" : "ok"}
+            {status === "running" ? "Running" : status === "error" ? "Failed" : "Done"}
           </span>
         </span>
       </button>
@@ -591,7 +555,7 @@ function ToolCallBlock({
         <div className="space-y-2.5 border-t border-current/20 px-3.5 py-3">
           <div>
             <div className="mb-1 text-xs font-semibold opacity-70">
-              input
+              Input
             </div>
             <pre className="overflow-x-auto whitespace-pre-wrap break-words text-[13px] text-neutral-200">
               {JSON.stringify(tool.input, null, 2)}
@@ -600,7 +564,7 @@ function ToolCallBlock({
           {tool.result && (
             <div>
               <div className="mb-1 text-xs font-semibold opacity-70">
-                {tool.result.isError ? "error" : "result"}
+                {tool.result.isError ? "Error" : "Result"}
               </div>
               <pre className="max-h-96 overflow-y-auto whitespace-pre-wrap break-words text-[13px] text-neutral-200">
                 {tool.result.content}

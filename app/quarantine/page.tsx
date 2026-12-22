@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { FileLock2, Play, ArrowUpRight, ShieldAlert, RotateCcw } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowUpRight, ShieldAlert } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import PageHero from "@/components/PageHero";
-import AgentRun, { type AgentRunHandle } from "@/components/AgentRun";
+import { NeedsAccess, Notice, SkeletonRows, StatTile } from "@/components/ui";
+import AgentReport from "@/components/AgentReport";
 import { buildPrimerHref } from "@/components/primerHandoff";
 
 type HostCluster = { hostname: string; count: number; hashes: string[] };
@@ -39,26 +40,9 @@ function shortHash(h?: string): string {
   return h.length > 16 ? `${h.slice(0, 12)}…` : h;
 }
 
-function Stat({ label, value, tone = "default" }: { label: string; value: number; tone?: "default" | "amber" | "emerald" }) {
-  const toneClass =
-    tone === "amber"
-      ? "text-amber-300"
-      : tone === "emerald"
-        ? "text-emerald-300"
-        : "text-neutral-100";
-  return (
-    <div className="rounded-md border border-neutral-800 bg-neutral-950/60 px-4 py-3">
-      <div className={`text-2xl font-semibold ${toneClass}`}>{value}</div>
-      <div className="mt-0.5 text-xs text-neutral-500">{label}</div>
-    </div>
-  );
-}
-
 export default function QuarantinePage() {
-  const ref = useRef<AgentRunHandle>(null);
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<GetResponse | null>(null);
-  const [generated, setGenerated] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -75,11 +59,6 @@ export default function QuarantinePage() {
   useEffect(() => {
     load();
   }, [load]);
-
-  const generate = () => {
-    setGenerated(true);
-    setTimeout(() => ref.current?.start(), 0);
-  };
 
   // Primer hand-off: the gated release/delete happens in chat, not here.
   const releaseHref = (r: QRecord) =>
@@ -100,47 +79,25 @@ export default function QuarantinePage() {
 
   return (
     <AppShell title="Quarantine">
-      <main className="flex-1 px-6 py-8">
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mx-auto max-w-5xl space-y-6">
-          <PageHero
-            icon={FileLock2}
-            eyebrow="Quarantine"
-            title="Quarantine review"
-            subtitle="Files Falcon is holding in quarantine across your tenant, clustered for review."
-          />
+          <PageHero eyebrow="Quarantined files" title="Files Falcon is holding, to release or delete." />
 
-          {loading && (
-            <div className="rounded-md border border-neutral-800 bg-neutral-950/60 px-4 py-6 text-center text-sm text-neutral-500">
-              Loading…
-            </div>
-          )}
+          {loading && <SkeletonRows rows={4} />}
 
-          {!loading && scopePending && (
-            <div className="rounded-lg border border-amber-900 bg-amber-950/40 px-4 py-3 text-sm text-amber-100">
-              <div className="font-semibold">Scope pending</div>
-              <div className="mt-1">{data?.note ?? "Quarantine scope is not granted on this tenant."}</div>
-              <div className="mt-2 text-amber-200/70">
-                Add the <span className="font-mono">Quarantine</span> scope to your Falcon API client
-                and this surface lights up automatically.
-              </div>
-            </div>
-          )}
+          {!loading && scopePending && <NeedsAccess what="Quarantine" />}
 
-          {!loading && data && !data.ok && (
-            <div className="rounded-lg border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-300">
-              {data.error ?? "Something went wrong."}
-            </div>
-          )}
+          {!loading && data && !data.ok && <Notice tone="error">{data.error ?? "Something went wrong."}</Notice>}
 
           {!loading && summary && (
             <>
               {/* Deterministic summary */}
               <section className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                <Stat label="Total" value={summary.total} />
-                <Stat label="Quarantined" value={summary.byState.quarantined} tone="amber" />
-                <Stat label="Released" value={summary.byState.released} tone="emerald" />
-                <Stat label="Hosts" value={summary.hostCount} />
-                <Stat label="Distinct files" value={summary.hashCount} />
+                <StatTile label="Total" value={summary.total} />
+                <StatTile label="Quarantined" value={summary.byState.quarantined} tone="warn" />
+                <StatTile label="Released" value={summary.byState.released} tone="good" />
+                <StatTile label="Hosts" value={summary.hostCount} />
+                <StatTile label="Distinct files" value={summary.hashCount} />
               </section>
 
               {summary.total === 0 ? (
@@ -149,54 +106,24 @@ export default function QuarantinePage() {
                 </div>
               ) : (
                 <>
-                  {/* Agentic assessment */}
-                  <section className="rounded-lg border border-neutral-800 bg-neutral-950 p-6 shadow-lg shadow-black/40">
-                    <div className="flex items-center justify-between gap-4">
-                      <div>
-                        <h2 className="text-lg font-semibold text-white">Assessment</h2>
-                        <p className="mt-1 text-sm text-neutral-400">
-                          Generate a decision document: what needs release, what needs purging, and why.
-                        </p>
-                      </div>
-                      {!generated && (
-                        <button
-                          onClick={generate}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-transparent px-4 py-2 text-xs font-medium text-white hover:border-neutral-600 hover:bg-neutral-900"
-                        >
-                          <Play className="h-3.5 w-3.5" /> Generate assessment
-                        </button>
-                      )}
-                      {generated && (
-                        <button
-                          onClick={() => ref.current?.start()}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-4 py-2 text-xs font-medium text-neutral-200 hover:border-neutral-700 hover:bg-neutral-800"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" /> Re-run
-                        </button>
-                      )}
-                    </div>
-                    {generated && (
-                      <div className="mt-4">
-                        <AgentRun
-                          ref={ref}
-                          endpoint="/api/quarantine"
-                          body={{}}
-                          webhookTitle="Quarantine review"
-                          webhookSource="quarantine"
-                        />
-                      </div>
-                    )}
-                  </section>
+                  <AgentReport
+                    title="Quarantine review"
+                    description="What to release, what to delete, and why."
+                    action="Write review"
+                    endpoint="/api/quarantine"
+                    webhookTitle="Quarantine review"
+                    webhookSource="quarantine"
+                  />
 
                   {/* Record table with gated-write hand-off */}
-                  <section className="overflow-hidden rounded-lg border border-neutral-800 bg-neutral-950/60">
-                    <div className="border-b border-neutral-800 px-4 py-2.5 text-xs font-semibold text-neutral-400">
+                  <section className="overflow-hidden rounded-xl border border-neutral-800">
+                    <div className="border-b border-neutral-800 px-4 py-3 text-[15px] font-semibold text-neutral-50">
                       Quarantined files
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm">
                         <thead>
-                          <tr className="border-b border-neutral-800/80 text-left text-xs text-neutral-500">
+                          <tr className="border-b border-neutral-800 text-left text-[13px] text-neutral-400">
                             <th className="px-4 py-2 font-medium">Host</th>
                             <th className="px-4 py-2 font-medium">File (sha256)</th>
                             <th className="px-4 py-2 font-medium">State</th>
@@ -206,7 +133,7 @@ export default function QuarantinePage() {
                         </thead>
                         <tbody>
                           {summary.records.slice(0, 100).map((r, i) => (
-                            <tr key={r.id ?? i} className="border-b border-neutral-800/50 last:border-0">
+                            <tr key={r.id ?? i} className="border-b border-neutral-800 last:border-0">
                               <td className="px-4 py-2 text-neutral-200">{r.hostname ?? "—"}</td>
                               <td className="px-4 py-2 font-mono text-xs text-neutral-400" title={r.sha256}>
                                 {shortHash(r.sha256)}

@@ -1,8 +1,9 @@
 "use client";
 
+import HostReportLink from "./HostReportLink";
 import { useState } from "react";
 import Link from "next/link";
-import { MessageSquare, Microscope, Server } from "lucide-react";
+import { MessageSquare, Server } from "lucide-react";
 import { buildPrimerHref } from "@/components/primerHandoff";
 
 export type Host = {
@@ -152,14 +153,7 @@ function Row({ h, zebra }: { h: Host; zebra: boolean }) {
                 <MessageSquare className="h-3 w-3" strokeWidth={2.5} />
                 Ask
               </Link>
-              <Link
-                href={`/investigate?host=${encodeURIComponent(h.hostname)}`}
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-1 rounded-md border border-neutral-800 bg-neutral-950 px-2.5 py-1 text-xs font-medium text-oxblood-400 transition-all hover:border-brand-700/50 hover:bg-brand-600/10 hover:text-oxblood-300"
-              >
-                <Microscope className="h-3 w-3" strokeWidth={2.5} />
-                Investigate
-              </Link>
+              <HostReportLink host={h.hostname} onClick={(e) => e.stopPropagation()} />
             </div>
           ) : null}
         </td>

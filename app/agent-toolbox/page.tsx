@@ -1,4 +1,3 @@
-import { Blocks } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import PageHero from "@/components/PageHero";
 import ToolboxBrowser from "@/components/ToolboxBrowser";
@@ -36,14 +35,9 @@ export default async function AgentToolboxPage() {
 
   return (
     <AppShell title="Agent toolbox">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-6xl animate-fade-in-up space-y-8">
-          <PageHero
-            icon={Blocks}
-            eyebrow="Reference · developer surface"
-            title="One AI, the entire live Falcon tool surface."
-            subtitle="Every tool this console's agent can compose — eyas-mcp plus Eyas's own extension tools — each marked read-only or human-approved."
-          />
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-6xl space-y-8">
+          <PageHero eyebrow="Agent toolbox" title="Every Falcon tool the agent can use, with its raw name and schema." />
 
           {catalog.ok ? (
             <>

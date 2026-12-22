@@ -1,73 +1,26 @@
 import AppShell from "@/components/AppShell";
+import PageHero from "@/components/PageHero";
+import { SkeletonRows } from "@/components/ui";
 
-// Rendered while the server component does its per-host Spotlight fan-out.
-// On busy tenants (200-host fleet sweep) the cold-load can run 30-90s; without
-// a loading state the operator sees a blank page and assumes the app hung.
-// This screen makes it explicit that work is in flight.
+// Shown while the server checks each host. On a large fleet the first load can
+// take a minute or more, so it says so.
 export default function Loading() {
   return (
     <AppShell title="Vulnerabilities">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-6xl animate-fade-in-up">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <div className="eyebrow">Spotlight // Vulnerabilities</div>
-              <h1 className="mt-2 text-4xl font-bold tracking-tight text-white">
-                Open vulnerabilities
-              </h1>
-            </div>
-            <span className="text-[13px] text-neutral-500">
-              compiling fleet posture…
-            </span>
-          </div>
-
-          {/* Status banner — explicit, operator-language, no jargon. */}
-          <div className="mt-6 border border-neutral-800 bg-neutral-950 px-5 py-6">
-            <div className="flex items-center gap-3 text-[13px] text-neutral-400">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-500 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-500" />
-              </span>
-              Sweeping the fleet host-by-host
-            </div>
-            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-neutral-300">
-              Pulling open vulnerabilities for every managed host so the
-              By-patch and By-host views accurately reflect fleet-wide spread
-              rather than just the noisiest few machines.
-            </p>
-            <p className="mt-2 max-w-3xl text-xs text-neutral-500">
-              On busy tenants this can take up to a minute or two. The page
-              renders the moment results are ready — leave the tab open.
-            </p>
-          </div>
-
-          {/* Skeleton tiles — match the real page's posture / hero strip
-              dimensions so the layout doesn't pop on resolve. */}
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <SkeletonTile key={i} />
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-6xl space-y-6">
+          <PageHero eyebrow="Vulnerabilities" title="What to patch first, across every host." />
+          <p role="status" className="text-sm text-neutral-400">
+            Checking every host. The first load can take a minute or two on a large fleet.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-24 animate-pulse rounded-xl bg-neutral-900" />
             ))}
           </div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <SkeletonTile key={i} tall />
-            ))}
-          </div>
-          <div className="mt-6 h-64 rounded-md border border-neutral-800 bg-neutral-950/60 animate-pulse" />
+          <SkeletonRows rows={6} />
         </div>
       </main>
     </AppShell>
-  );
-}
-
-function SkeletonTile({ tall = false }: { tall?: boolean }) {
-  return (
-    <div
-      className={`border border-neutral-800 bg-neutral-950/60 p-4 ${tall ? "h-32" : "h-24"} animate-pulse`}
-    >
-      <div className="h-3 w-24 rounded-sm bg-neutral-800/80" />
-      <div className="mt-3 h-7 w-16 rounded-sm bg-neutral-800/60" />
-      <div className="mt-2 h-2 w-32 rounded-sm bg-neutral-900" />
-    </div>
   );
 }

@@ -295,14 +295,9 @@ export default async function IrRunsPage() {
   const modelId = getAnthropicModel();
   return (
     <AppShell title="IR runs">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-6xl animate-fade-in-up space-y-8">
-          <PageHero
-            icon={ShieldAlert}
-            eyebrow="Audit trail"
-            title="Incident-response engagements run from this console."
-            subtitle="Every IR workflow you've launched, with the captured scope and per-turn actions kept on disk for after-the-fact review."
-          />
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-6xl space-y-8">
+          <PageHero eyebrow="Response history" title="Every incident response run from here." />
           {records.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-neutral-800 bg-neutral-950/60 p-12 text-center">
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-brand-900/60 bg-brand-950/40 text-oxblood-300">

@@ -506,8 +506,8 @@ export default async function IrRunDetailPage({
 
   return (
     <AppShell title={`IR run · ${record.aid.slice(0, 8)}…`}>
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-6xl animate-fade-in-up space-y-6">
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-6xl space-y-6">
           <Link
             href="/ir-runs"
             className="inline-flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-300"

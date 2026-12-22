@@ -24,7 +24,7 @@ export default async function ConfigPage() {
   return (
     <AppShell title="Config">
       <main className="flex-1 px-6 py-12">
-        <div className="mx-auto max-w-4xl animate-fade-in-up space-y-6">
+        <div className="mx-auto max-w-4xl space-y-6">
           {/* Header */}
           <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-8 shadow-lg shadow-black/40">
             <div className="flex items-start gap-4">

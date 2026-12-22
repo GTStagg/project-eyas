@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ShieldAlert, ArrowRight, X } from "lucide-react";
+import { ShieldAlert, X } from "lucide-react";
 
 // Surfaces a non-blocking banner on pages that launch IR (Hosts, Queue,
 // detection drill-ins) when the tenant's IR quarantine setup isn't
@@ -32,11 +32,11 @@ type Diagnostic = {
 const STORAGE_KEY = "ir-readiness-banner-dismissed";
 
 const SHORT_LABEL: Record<Exclude<DiagnosticCase, "ready">, string> = {
-  no_group_id: "No quarantine host group is set on this tenant.",
-  group_missing: "The configured quarantine group doesn't exist in Falcon.",
-  A_no_policy: "Quarantine group has no dedicated prevention policy attached.",
-  B_dedicated_single_group: "Quarantine policy needs to be standardized to AGGRESSIVE + IR exclusions.",
-  C_shared_policy: "Quarantine policy is shared with other groups — needs a dedicated one for IR.",
+  no_group_id: "There's no quarantine group set yet.",
+  group_missing: "The quarantine group no longer exists in Falcon.",
+  A_no_policy: "The quarantine group has no prevention policy of its own.",
+  B_dedicated_single_group: "The quarantine policy isn't strict enough yet.",
+  C_shared_policy: "The quarantine policy is shared with other groups.",
 };
 
 export default function IrReadinessBanner() {
@@ -61,29 +61,25 @@ export default function IrReadinessBanner() {
   if (!short) return null;
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-amber-700/60 bg-amber-950/40 px-4 py-3">
+    <div className="flex items-center gap-3 rounded-lg border border-neutral-800 px-3.5 py-2 text-sm">
       <ShieldAlert className="h-4 w-4 shrink-0 text-amber-300" strokeWidth={2} />
-      <div className="min-w-0 flex-1 text-sm text-amber-100">
-        <span className="font-semibold">IR quarantine isn't fully provisioned.</span>{" "}
-        <span className="text-amber-100/85">{short}</span>
-      </div>
-      <Link
-        href="/config"
-        className="inline-flex shrink-0 items-center gap-1.5 rounded border border-amber-700 bg-amber-950/60 px-3 py-1 text-xs text-amber-100 hover:bg-amber-900/60"
-      >
-        Set up in /config
-        <ArrowRight className="h-3 w-3" strokeWidth={2} />
-      </Link>
+      <p className="min-w-0 flex-1 text-neutral-300">
+        Incident response isn&apos;t fully set up. <span className="text-neutral-500">{short}</span>{" "}
+        <Link href="/config" className="whitespace-nowrap text-neutral-100 underline underline-offset-4 hover:text-white">
+          Finish setup
+        </Link>
+      </p>
       <button
         type="button"
         onClick={() => {
           setDismissed(true);
-          if (typeof window !== "undefined") sessionStorage.setItem(STORAGE_KEY, "1");
+          sessionStorage.setItem(STORAGE_KEY, "1");
         }}
-        aria-label="Dismiss for this session"
-        className="inline-flex shrink-0 items-center justify-center rounded p-1 text-amber-300 hover:text-amber-100"
+        aria-label="Hide until next time"
+        title="Hide until next time"
+        className="shrink-0 rounded-md p-1 text-neutral-500 hover:text-neutral-100"
       >
-        <X className="h-3.5 w-3.5" strokeWidth={2} />
+        <X className="h-4 w-4" strokeWidth={2} />
       </button>
     </div>
   );

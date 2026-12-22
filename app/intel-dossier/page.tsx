@@ -2,7 +2,6 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ScrollText } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import AgentRun, { type AgentRunHandle } from "@/components/AgentRun";
 import PageHero from "@/components/PageHero";
@@ -36,14 +35,9 @@ function DossierInner() {
 
   return (
     <AppShell title="Dossier">
-      <main className="flex-1 px-6 py-8 sm:py-10">
-        <div className="mx-auto max-w-4xl animate-fade-in-up space-y-8">
-          <PageHero
-            icon={ScrollText}
-            eyebrow="Falcon Intelligence · finished-intel dossier"
-            title="Everything Falcon knows about an adversary, in one document."
-            subtitle="Enter a threat actor, campaign, or keyword. Pulls the full finished-intelligence report bodies, actor profiles, and Recon underground footprint — every time — then writes the dossier."
-          />
+      <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-4xl space-y-6">
+          <PageHero eyebrow="Threat report" title="Everything Falcon knows about an actor, campaign or keyword, on one page." />
 
           <div className="border border-neutral-800 bg-neutral-950 p-4">
             <div className="flex gap-2">
