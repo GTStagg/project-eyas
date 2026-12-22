@@ -27,7 +27,16 @@
 - **Calmer look on every page.** Neutral surfaces, plain page titles and a search bar in
   the header. Red is mostly kept for things that need attention. Chat moved from the
   Triage menu to the top of the navigation, next to Inbox and Home.
-- **MCP server pinned to eyas-mcp 0.24.0 (2786d28).** Four new read-only tools: assessed
+- **MCP server pinned to eyas-mcp 0.25.0 (06eed4e).** New read-only tools gather
+  everything needed to triage one detection in a single call, show what changed on a host
+  as one timeline, and report which tenant and scopes the server is using. Investigations
+  use the first two. Nothing was renamed or removed and no write tools were added.
+- **NGSIEM needs write as well as read.** The scope checklist and setup guides said read
+  only, but starting any event search counts as a write.
+- **A false positive needs more than the detection repeated back.** Some tools return the
+  detection's own record again. Quoting that, its comments or Falcon's automated triage
+  no longer counts as separate evidence.
+- **Also in this release: eyas-mcp 0.24.0 (2786d28).** Four new read-only tools: assessed
   container images, compliance frameworks, compliance controls and compliance posture
   scores. Nothing was renamed or removed and no write tools were added. The scope
   checklist and the scope probe now list Cloud Security Policies (read), which the

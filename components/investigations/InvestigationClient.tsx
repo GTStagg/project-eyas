@@ -16,6 +16,8 @@ type Focus = { ref: string; quote?: string };
 
 const EVIDENCE_NAME: Record<string, string> = {
   open_detections: "Open detections",
+  falcon_triage_detection: "Detection triage",
+  falcon_get_host_changes: "Recent changes on this host",
   extras_host_process_tree: "Process tree",
   falcon_search_detections: "Detection search",
   falcon_get_detection_details: "Detection details",

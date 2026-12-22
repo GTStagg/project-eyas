@@ -147,6 +147,28 @@ export function parseReport(raw: string, subject: Subject): ParseResult {
   };
 }
 
+// These return the detection's own record again, so their text can be E1 in
+// another wrapper.
+const DETECTION_RECORD_TOOLS = new Set([
+  "falcon_triage_detection",
+  "falcon_get_detection_details",
+  "falcon_search_detections",
+]);
+// What a triage result adds beyond the detection, what people wrote on it and
+// Falcon's own opinion of it.
+const TRIAGE_FACTS = ["host", "user", "process", "file", "related"];
+
+/** The part of a result that can count as more than the detection itself. */
+function independentBody(e: EvidenceItem): string {
+  if (e.tool !== "falcon_triage_detection") return normalizeForMatch(e.output);
+  try {
+    const o = JSON.parse(e.output) as Obj;
+    return normalizeForMatch(JSON.stringify(TRIAGE_FACTS.map((k) => o[k])));
+  } catch {
+    return ""; // cut short: can't tell the sections apart
+  }
+}
+
 const RANK = { checked: 2, cited: 1, missing: 0 } as const;
 
 /** Set every citation's status from the stored evidence, then lower a verdict
@@ -166,6 +188,15 @@ export function groundReport(report: Report, evidence: EvidenceItem[]): Report {
   const findings = report.findings.map(checkQuotes);
   const openLeads = report.openLeads?.map(checkQuotes);
 
+  const e1Body = byRef.get("E1")?.body ?? "";
+  const beyondDetection = (c: Citation): boolean => {
+    if (c.status !== "checked" || c.ref === "E1") return false;
+    const e = evidence.find((x) => x.ref === c.ref);
+    if (!e || !DETECTION_RECORD_TOOLS.has(e.tool)) return !!e;
+    const q = normalizeForMatch(c.quote);
+    return !e1Body.includes(q) && independentBody(e).includes(q);
+  };
+
   const checkedSupport = findings.filter((f) => f.weight === "supports" && f.status === "checked");
   let reason: string | undefined;
   if (report.verdict !== "inconclusive") {
@@ -174,7 +205,7 @@ export function groundReport(report: Report, evidence: EvidenceItem[]): Report {
     } else if (
       report.verdict === "false_positive" &&
       // Closing a detection needs something beyond the detection's own text.
-      !checkedSupport.some((f) => f.citations.some((c) => c.status === "checked" && c.ref !== "E1"))
+      !checkedSupport.some((f) => f.citations.some(beyondDetection))
     ) {
       reason = "The only matching evidence is the detection itself, which isn't enough to dismiss it.";
     } else if (report.covers.length === 0) {

@@ -85,6 +85,32 @@ test("no total reported → says so instead of guessing", () => {
   );
 });
 
+test("investigation results are compact and get more room", () => {
+  const triage = (n) => ({ gaps: ["x"], related: Array.from({ length: n }, (_, i) => ({ time: i, what: "y".repeat(60) })) });
+  const mid = JSON.stringify(triage(150), null, 2);
+  assert.ok(mid.length > 12_000);
+  assert.equal(viaBridge("falcon_triage_detection", mid), JSON.stringify(triage(150)));
+  const cut = viaBridge("falcon_triage_detection", JSON.stringify(triage(400)));
+  assert.ok(cut.startsWith('{"gaps":["x"]') && cut.length < 20_400);
+  assert.match(cut, /max_related/);
+});
+
+test("a long host timeline loses its oldest entries, never the newest or the source notes", () => {
+  const raw = {
+    gaps: ["x"],
+    timeline: Array.from({ length: 400 }, (_, i) => ({ time: i, what: "y".repeat(60) })),
+    sources: { logins: { notes: ["n"] } },
+  };
+  const out = viaBridge("falcon_get_host_changes", JSON.stringify(raw, null, 2));
+  assert.ok(out.length <= 20_000 && out.length > 19_000, String(out.length));
+  const o = JSON.parse(out);
+  assert.equal(o.timeline.at(-1).time, 399);
+  assert.equal(o.timeline[0].time, 400 - o.timeline.length);
+  assert.deepEqual(o.sources, raw.sources);
+  assert.deepEqual(Object.keys(o).slice(0, 2), ["gaps", "left_out"]);
+  assert.match(o.left_out, new RegExp(`^The ${400 - o.timeline.length} oldest of 400`));
+});
+
 test("non-envelope results are left alone", () => {
   assert.equal(searchTotalsHeader(JSON.stringify([{ id: "a" }])), null);
   assert.equal(searchTotalsHeader(JSON.stringify({ error: "x", details: { status_code: 500 } })), null);

@@ -86,7 +86,7 @@ In the Falcon console: *Support → API Clients and Keys* → *Create API client
 - **Alerts** read · **Incidents** read · **Hosts** read+write · **Vulnerabilities** read
 - **Indicators (Falcon Intelligence)** read · **Actors (Falcon Intelligence)** read
 - **Real Time Response** read+write · **Custom IOC** read+write
-- **Sensor Usage** read · **NGSIEM** read
+- **Sensor Usage** read · **NGSIEM** read+write (starting a search needs write)
 - **Host Group** read+write — enables IR + Shadow-AI host-group provisioning
 - **Prevention Policies** read+write — enables IR + Shadow-AI policy provisioning
 - **Custom IOA Rules** read+write — enables the Shadow-AI rule group
