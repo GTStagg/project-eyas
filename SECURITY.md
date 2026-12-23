@@ -82,8 +82,12 @@ deliberately narrow:
   to matching open detections (`matching.ts`). The server picks them: same file, account
   and command, where only long numbers in local file paths may differ, and for a false
   positive the same detection too. Truncated commands never match, nor does activity
-  decided both ways. The preview is held in memory under its hash for five minutes and
-  that exact list is what runs, through the same plan path, as one detections step.
+  decided both ways. For a true positive the operator can also tick different activity,
+  one group at a time; Eyas never ticks it, and it is refused for a false positive,
+  which closes detections. The list is held in memory under its hash for 30 minutes.
+  The browser sends back the hash and the positions of the chosen groups, never a
+  detection id, and those run through the same plan path as one detections step, which
+  reads every detection's state again before writing.
 - **Record.** Evidence and events are append-only in `data/eyas.db`. Tool results
   are stored in plain text there, like chat history, so treat backups accordingly.
 

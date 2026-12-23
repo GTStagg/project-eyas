@@ -37,7 +37,7 @@ const check = (label, ok, detail) => {
 
 const { groupSubjects, fingerprints, relatedCampaign, MAX_DETECTIONS_PER_SUBJECT } = await imp("lib/investigations/subjects.ts");
 const { parseReport, groundReport, describeRunError } = await imp("lib/investigations/report.ts");
-const { findMatches, maskPaths, takeMatches } = await imp("lib/investigations/matching.ts");
+const { findMatches, maskPaths, pickGroups, showGroup, takeMatches } = await imp("lib/investigations/matching.ts");
 const { compilePlan, compileMatching, executePlan, planHash, PLAN_TTL_MS } = await imp("lib/investigations/plan.ts");
 const { INVESTIGATION_TOOLS, investigationPrompt } = await imp("lib/investigations/prompt.ts");
 const { REQUIRES_APPROVAL } = await imp("lib/mcp/write-tools.ts");
@@ -307,7 +307,7 @@ console.log("store");
     });
     const tp = [{ verdict: "true_positive", detections: [saved(1)] }];
     const fp = [{ verdict: "false_positive", detections: [saved(1)] }];
-    const ids = (v, d, open) => findMatches(v, d, open).ids.join();
+    const ids = (v, d, open) => findMatches(v, d, open).groups.filter((g) => g.same).flatMap((g) => g.items.map((x) => x.id)).join();
     check("a made-up number in a file name doesn't matter", ids("true_positive", tp, [saved(2)]) === "m2" && ids("false_positive", fp, [saved(2)]) === "m2");
     for (const [what, over] of [
       ["another registry key", { cmdline: saved(2).cmdline.replace("SAM", "SYSTEM") }],
@@ -331,6 +331,22 @@ console.log("store");
     check("the same thing decided both ways is left to you", ids("true_positive", [...tp, { verdict: "false_positive", detections: [saved(3)] }], [saved(2)]) === "");
     check("masking only touches local paths", maskPaths("C:\\T\\a1234567.x 1234567 //h1234567/x") === "C:\\T\\a#.x 1234567 //h1234567/x", maskPaths("C:\\T\\a1234567.x"));
 
+    // Different activity: listed for a true positive, never picked by Eyas.
+    const other = saved(5, { cmdline: "whoami /all", severity: 99 });
+    const openNow = [other, saved(2), saved(6, { cmdline: "whoami /all" }), saved(7, { cmdline: long }), saved(8, { cmdline: undefined }), saved(9, { recorded: "true_positive", cmdline: "x" })];
+    const all = findMatches("true_positive", tp, openNow);
+    check("matches come first, then different activity", all.groups.map((g) => [g.same, g.items.length].join()).join(" ") === "true,1 false,2", all.groups);
+    check("a cut or missing command can't be chosen", all.left === 2, all.left);
+    const closing = findMatches("false_positive", fp, openNow);
+    check("nothing different is offered for closing", closing.groups.every((g) => g.same) && closing.left === 4, closing);
+    const both = findMatches("true_positive", [...tp, { verdict: "false_positive", detections: [saved(3, { cmdline: "whoami /all" })] }], openNow);
+    check("nor what was once a false positive", both.groups.length === 1 && both.left === 4, both);
+    check("ids stay on the server", !JSON.stringify(all.groups.map(showGroup)).includes("m5"));
+    for (const bad of [undefined, [], [2], [-1], [0, 0], ["0"], [0.5], [null], "0", { 0: 1 }]) check(`refused: ${JSON.stringify(bad)}`, pickGroups(all.groups, bad) === null);
+    check("only the chosen group runs", compileMatching("i", "H", "true_positive", pickGroups(all.groups, [1]))[0].args.ids.join() === "m5,m6");
+    check("different activity is never closed", compileMatching("i", "H", "false_positive", all.groups).length === 0);
+    check("a matched-only follow-up remembers nothing new", !("decided" in compileMatching("i", "H", "true_positive", pickGroups(all.groups, [0]))[0]));
+
     // In the store: beside the investigation's own plan, never instead of it.
     const subj = { ...subject, key: `host:${"b".repeat(32)}`, detections: [{ label: "D1", ...saved(1) }] };
     const own = compilePlan({ investigationId: null, subject: subj, host: null, verdict: "true_positive", covers: ["D1"], actions: [{ kind: "resolve_detections", why: "x" }] });
@@ -344,7 +360,7 @@ console.log("store");
     store.finishPlan(m.planId, "done");
     check("offered once Falcon has it", now().recorded === "true_positive" && store.decidedOn("envA", subj.key)[0].detections[0].id === "m1");
     check("not in another tenant", store.decidedOn("envB", subj.key).length === 0);
-    const more = compileMatching(m.id, "HOST-1", "true_positive", ["m2"]);
+    const more = compileMatching(m.id, "HOST-1", "true_positive", findMatches("true_positive", tp, [saved(2)]).groups);
     check("it can only touch detections", more.length === 1 && more[0].tool === "falcon_update_detections" && more[0].args.status === "in_progress");
     const p = store.createMatching(m.id, "envA", more);
     check("it runs once", store.claimPlan(m.id, p.planId, p.hash, ["matching"])?.length === 1 && store.claimPlan(m.id, p.planId, p.hash, ["matching"]) === null);
@@ -355,6 +371,16 @@ console.log("store");
     check("the investigation still shows its own plan", store.getInvestigation("envA", m.id).plan.id === m.planId);
     check("the follow-up can be read back in its tenant", store.matchingPlan("envA", m.id)?.status === "failed" && store.matchingPlan("envB", m.id) === null);
     check("it still counts as one precedent", store.findPrecedents("envA", subj)[0]?.total === 1, store.findPrecedents("envA", subj));
+    const added = compileMatching(m.id, "HOST-1", "true_positive", pickGroups(all.groups, [1]));
+    check("what to remember isn't sent to Falcon", added[0].decided.length === 1 && !("decided" in added[0].args));
+    const a = store.createMatching(m.id, "envA", added);
+    check("not remembered before it lands", store.decidedOn("envA", subj.key).length === 1);
+    store.claimPlan(m.id, a.planId, a.hash, ["matching"]);
+    store.recordStep(m.id, a.planId, { stepId: "matching", status: "confirmed", detail: "ok", at: 3 });
+    store.finishPlan(a.planId, "done");
+    const later = findMatches("true_positive", store.decidedOn("envA", subj.key), [saved(20, { cmdline: "whoami /all" }), saved(21, { cmdline: "whoami" })]);
+    check("its repeats match next time", later.groups.map((g) => g.same).join() === "true,false", later);
+    check("a follow-up on different activity is still the same investigation", store.getInvestigation("envA", m.id).plan.id === m.planId && store.findPrecedents("envA", subj)[0]?.total === 1);
     const many = findMatches("true_positive", tp, Array.from({ length: 30 }, (_, i) => saved(i + 10)));
     check("a group too big for one approval is split", takeMatches(many.groups, 12)[0].items.length === 12 && takeMatches(many.groups, 100)[0].items.length === 30);
 

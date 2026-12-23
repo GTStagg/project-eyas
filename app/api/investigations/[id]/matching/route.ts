@@ -16,14 +16,15 @@ export async function GET(_req: Request, { params }: Params) {
   return ok({ plan: plan && { status: plan.status, title: plan.steps[0]?.title, result: plan.results[0] ?? null } });
 }
 
-// POST {} finds open detections on the same host that match what was already
-// decided, and returns them with a hash. POST { hash } is the operator's
-// approval of exactly that list. The browser never names a detection.
+// POST {} finds the other open detections on the same host, grouped by activity,
+// and returns them with a hash. POST { hash, picks } is the operator's approval
+// of the groups at those positions in that list. The browser never names a
+// detection.
 export async function POST(request: Request, { params }: Params) {
   const { id } = await params;
-  const body = (await request.json().catch(() => ({}))) as { hash?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { hash?: unknown; picks?: unknown };
   try {
-    const r = typeof body.hash === "string" ? applyMatching(id, body.hash) : await previewMatching(id);
+    const r = typeof body.hash === "string" ? applyMatching(id, body.hash, body.picks) : await previewMatching(id);
     return r.ok ? NextResponse.json(r) : fail(r.error, r.status);
   } catch (err) {
     return serverError(err);

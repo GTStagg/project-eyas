@@ -26,8 +26,9 @@
 - **One verdict covers more of the same.** Once a verdict on a host reaches Falcon, Eyas
   looks for other open detections there with the same file, account and command as ones
   you already decided, shows the exact list, and applies the verdict after one
-  confirmation. A false positive also has to be the same detection. Anything different
-  stays open.
+  confirmation. A false positive also has to be the same detection. For a true positive
+  you can also tick different activity from the same list: nothing different is ticked for
+  you, and its repeats match next time.
 - **Eyas tells you when it needs you.** "Needs you" is on every page and in the browser
   tab: approvals the agent is waiting for, which you can answer right there, and
   investigations ready for a decision. Today refreshes itself quietly and says what is

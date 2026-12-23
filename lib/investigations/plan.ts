@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { FoundGroup } from "./matching";
 import type { ActionKind, HostFacts, PlanStep, QuickVerdict, StepResult, Subject, Verdict } from "./types";
 
 // Plans: what an investigation may change, and how an approved plan runs.
@@ -113,22 +114,29 @@ function resolveStep(s: { id: string; verdict: QuickVerdict; ids: string[]; targ
   };
 }
 
-/** The step id of a plan that carries a verdict over to matching detections.
+/** The step id of a plan that carries a verdict over to more detections.
  *  It sits beside the investigation's own plan and never replaces it. */
 export const MATCHING_STEP = "matching";
 
-export function compileMatching(investigationId: string, host: string, verdict: QuickVerdict, ids: string[]): PlanStep[] {
-  if (ids.length === 0) return [];
+export function compileMatching(investigationId: string, host: string, verdict: QuickVerdict, groups: FoundGroup[]): PlanStep[] {
+  const ids = groups.flatMap((g) => g.items.map((d) => d.id));
+  // Different activity can only be marked a threat, never closed from here.
+  const added = groups.filter((g) => !g.same);
+  if (ids.length === 0 || (added.length > 0 && verdict !== "true_positive")) return [];
   return [
-    resolveStep({
-      id: MATCHING_STEP,
-      verdict,
-      ids,
-      more: true,
-      target: host,
-      why: "The same activity as detections you already decided.",
-      by: `approved by the operator as matching Eyas investigation ${investigationId}`,
-    }),
+    {
+      ...resolveStep({
+        id: MATCHING_STEP,
+        verdict,
+        ids,
+        more: true,
+        target: host,
+        why: added.length ? "Chosen by you from this host's open detections." : "The same activity as detections you already decided.",
+        by: `approved by the operator in Eyas investigation ${investigationId}`,
+      }),
+      // So their repeats match next time.
+      ...(added.length > 0 && { decided: added.map((g) => g.first) }),
+    },
   ];
 }
 

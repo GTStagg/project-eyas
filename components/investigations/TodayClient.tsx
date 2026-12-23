@@ -548,7 +548,7 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
         {detail}
       </SnackPanel>
       <SnackPanel open={Boolean(matching)} onClose={() => setMatching(null)} title="More of the same" subtitle={matching?.title}>
-        {matching && <Matching key={matching.id} id={matching.id} onDone={onMatched} />}
+        {matching && <Matching key={matching.id} id={matching.id} expanded onDone={onMatched} />}
       </SnackPanel>
     </div>
   );

@@ -263,17 +263,20 @@ export function matchingPlan(envId: string, id: string): PlanView | null {
 export const createMatching = (id: string, envId: string, steps: PlanStep[]) =>
   rawDb().transaction(() => insertPlan(id, envId, steps))();
 
-/** Every verdict on this host or identity that reached Falcon. */
+/** Every verdict on this host or identity that reached Falcon, including on
+ *  different activity the operator added to a follow-up. */
 export function decidedOn(envId: string, subjectKey: string): Decided[] {
   const rows = rawDb()
     .prepare(
       `SELECT i.subject_json, p.* FROM investigation_plans p JOIN investigations i ON i.id = p.investigation_id
-       WHERE i.env_id = ? AND i.subject_key = ? AND NOT ${IS_MATCHING} ORDER BY p.created_at DESC LIMIT 200`,
+       WHERE i.env_id = ? AND i.subject_key = ? AND (NOT ${IS_MATCHING} OR json_extract(steps_json, '$[0].decided') IS NOT NULL) ORDER BY p.created_at DESC LIMIT 200`,
     )
     .all(envId, subjectKey) as Array<PlanRow & { subject_json: string }>;
   return rows.flatMap((r) => {
-    const l = landed(toPlan(r));
+    const plan = toPlan(r);
+    const l = landed(plan);
     if (!l) return [];
+    if (plan.steps[0].decided) return [{ verdict: l.verdict, detections: plan.steps[0].decided }];
     const { detections } = JSON.parse(r.subject_json) as Subject;
     return [{ verdict: l.verdict, detections: detections.filter((d) => l.ids.has(d.id)) }];
   });

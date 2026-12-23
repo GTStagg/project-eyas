@@ -26,9 +26,30 @@ export function matchKey(d: Omit<SubjectDetection, "label">, verdict: QuickVerdi
   return JSON.stringify(verdict === "false_positive" ? [...activity, d.name, d.techniqueId ?? d.technique ?? ""] : activity);
 }
 
-type FoundGroup = Omit<MatchGroup, "items"> & { items: Array<MatchGroup["items"][number] & { id: string }> };
+type Candidate = Omit<SubjectDetection, "label">;
+/** One activity. `first` stands for all of them: their keys are the same. */
+export type FoundGroup = { same: boolean; names: string[]; severity: number; first: Candidate; items: Candidate[] };
 
-/** The first `limit` detections, most severe groups first. A group that
+/** What the page shows. Detection ids stay on the server. */
+export const showGroup = ({ same, names, severity, first, items }: FoundGroup): MatchGroup => ({
+  same,
+  names,
+  severity,
+  user: first.user,
+  file: first.filepath ?? first.filename,
+  sha256: first.sha256,
+  items: items.map((d) => ({ command: d.cmdline!, at: d.createdAt })),
+});
+
+/** The groups at these positions, or null unless every one is a real, distinct
+ *  position in the list that was shown. */
+export function pickGroups(groups: FoundGroup[], picks: unknown): FoundGroup[] | null {
+  if (!Array.isArray(picks) || picks.length === 0 || new Set(picks).size !== picks.length) return null;
+  const chosen = picks.map((n) => (Number.isInteger(n) ? groups[n as number] : undefined));
+  return chosen.every((g): g is FoundGroup => Boolean(g)) ? chosen : null;
+}
+
+/** The first `limit` detections, in the order given. A group that
  *  doesn't fit is split, so there is always something to confirm. */
 export function takeMatches(groups: FoundGroup[], limit: number): FoundGroup[] {
   let room = limit;
@@ -39,13 +60,13 @@ export function takeMatches(groups: FoundGroup[], limit: number): FoundGroup[] {
   });
 }
 
-export type Decided = { verdict: QuickVerdict; detections: SubjectDetection[] };
+export type Decided = { verdict: QuickVerdict; detections: Candidate[] };
 
-export function findMatches(
-  verdict: QuickVerdict,
-  decided: Decided[],
-  open: Array<Omit<SubjectDetection, "label">>,
-): { ids: string[]; groups: FoundGroup[] } {
+/** Open detections by activity: the ones that match a decision first, then, for
+ *  a true positive, the different ones an operator can add by hand. A false
+ *  positive closes detections, so nothing different is offered for it.
+ *  `left` counts the undecided ones in no group. */
+export function findMatches(verdict: QuickVerdict, decided: Decided[], open: Candidate[]): { groups: FoundGroup[]; left: number } {
   const keys = new Set<string>();
   const done = new Set<string>();
   const disputed = new Set<string>();
@@ -60,17 +81,22 @@ export function findMatches(
     }
   }
   const groups = new Map<string, FoundGroup>();
-  const ids: string[] = [];
+  let left = 0;
   for (const d of open) {
+    if (done.has(d.id) || d.recorded || d.status === "closed") continue;
     const key = matchKey(d, verdict);
-    if (!key || !keys.has(key) || done.has(d.id) || d.recorded || d.status === "closed") continue;
-    if (disputed.has(matchKey(d, "true_positive")!)) continue;
-    ids.push(d.id);
-    const g = groups.get(key) ?? { names: [], severity: 0, items: [] };
+    const same = key !== null && keys.has(key);
+    if (!key || disputed.has(matchKey(d, "true_positive")!) || (!same && verdict !== "true_positive")) {
+      left++;
+      continue;
+    }
+    const g = groups.get(key) ?? { same, names: [], severity: 0, first: d, items: [] };
     if (!g.names.includes(d.name)) g.names.push(d.name);
     g.severity = Math.max(g.severity, d.severity);
-    g.items.push({ id: d.id, command: d.cmdline!, at: d.createdAt });
+    g.items.push(d);
     groups.set(key, g);
   }
-  return { ids, groups: [...groups.values()].sort((a, b) => b.severity - a.severity || b.items.length - a.items.length) };
+  const order = (a: FoundGroup, b: FoundGroup) =>
+    Number(b.same) - Number(a.same) || b.severity - a.severity || b.items.length - a.items.length;
+  return { groups: [...groups.values()].sort(order), left };
 }
