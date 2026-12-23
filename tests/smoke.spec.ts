@@ -10,7 +10,6 @@ type PageCheck = { path: string };
 const PAGES: PageCheck[] = [
   { path: "/" },
   { path: "/briefing" },
-  { path: "/investigate" },
   { path: "/ngsiem" },
   { path: "/detections" },
   { path: "/hosts" },

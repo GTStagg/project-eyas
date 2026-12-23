@@ -108,12 +108,6 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: Search,
     items: [
       {
-        href: "/investigate",
-        label: "Host report",
-        description: "Detections, vulnerabilities and live state for one host (investigate)",
-        icon: FileText,
-      },
-      {
         href: "/pivot",
         label: "Indicator",
         description: "Look up a hash, IP, domain or URL everywhere (artifact pivot)",

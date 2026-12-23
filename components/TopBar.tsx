@@ -5,6 +5,7 @@ import ThemeToggle from "./ThemeToggle";
 import EnvironmentSwitcher from "./EnvironmentSwitcher";
 import { useChatDock } from "./ChatDock";
 import { useCommandPalette } from "./CommandPalette";
+import { NeedsYouButton } from "./NeedsYou";
 
 export default function TopBar({
   sidebarOpen,
@@ -61,6 +62,7 @@ export default function TopBar({
         </button>
 
         <div className="flex items-center gap-2">
+          <NeedsYouButton />
           <button
             type="button"
             onClick={() => chat.open()}

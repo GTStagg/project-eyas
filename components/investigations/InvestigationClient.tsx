@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, ArrowLeft, Check, Circle, Loader2, MessageSquare, Minus, Quote, X } from "lucide-react";
 import type { EvidenceItem, Finding, InvestigationDetail, PlanView, StepResult, Verdict } from "@/lib/investigations/types";
+import { investigationContext } from "@/lib/ask";
+import { useAskAbout } from "../ChatDock";
+import HostLink from "../HostLink";
 import SnackPanel from "../SnackPanel";
 import { useToast } from "../ToastProvider";
 import { IrChip, endpointIrEligibility } from "../irEligibility";
@@ -40,7 +43,7 @@ const evidenceName = (tool: string) => EVIDENCE_NAME[tool] ?? "Lookup";
 export default function InvestigationClient({ id, irEnabled }: { id: string; irEnabled: boolean }) {
   const [inv, setInv] = useState<InvestigationDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("findings");
+  const [chosen, setTab] = useState<Tab | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
 
   const load = useCallback(async () => {
@@ -59,6 +62,8 @@ export default function InvestigationClient({ id, irEnabled }: { id: string; irE
     void safeLoad();
   }, [safeLoad]);
 
+  useAskAbout(inv && investigationContext(inv.id, inv.subject.title, inv.subject.aid, inv.subject.detections.map((d) => d.id)));
+
   const live = inv?.status === "running" || inv?.plan?.status === "executing";
   useEffect(() => {
     if (!live) return;
@@ -75,12 +80,14 @@ export default function InvestigationClient({ id, irEnabled }: { id: string; irE
     );
   }
 
+  // A verdict given without an investigation has nothing found or gathered.
   const tabs: Array<[Tab, string, number | null]> = [
-    ["findings", "Findings", inv.report?.findings.length ?? null],
+    ...(inv.manual ? [] : ([["findings", "Findings", inv.report?.findings.length ?? null]] as Array<[Tab, string, number | null]>)),
     ["detections", "Detections", inv.subject.detections.length],
-    ["evidence", "Evidence", inv.evidence.length],
+    ...(inv.manual ? [] : ([["evidence", "Evidence", inv.evidence.length]] as Array<[Tab, string, number | null]>)),
     ["activity", "Activity", null],
   ];
+  const tab = chosen ?? tabs[0][0];
   const shown = focus ? inv.evidence.find((e) => e.ref === focus.ref) : undefined;
 
   return (
@@ -147,7 +154,7 @@ export default function InvestigationClient({ id, irEnabled }: { id: string; irE
 function BackLink() {
   return (
     <Link href="/inbox" className="inline-flex items-center gap-1.5 text-sm text-neutral-500 transition-colors hover:text-neutral-200">
-      <ArrowLeft className="h-4 w-4" /> Inbox
+      <ArrowLeft className="h-4 w-4" /> Today
     </Link>
   );
 }
@@ -159,17 +166,19 @@ function Header({ inv }: { inv: InvestigationDetail }) {
     host?.role,
     host?.os ?? subject.platform,
     host?.status === "contained" || subject.contained ? "Contained" : null,
-    `Started ${ago(inv.createdAt)}`,
+    `${inv.manual ? "Decided" : "Started"} ${ago(inv.createdAt)}`,
   ].filter(Boolean);
   return (
     <header className="mt-4">
       <div className="flex flex-wrap items-center gap-3">
         <span className={`h-2.5 w-2.5 rounded-full ${severityBar(subject.severity)}`} />
-        <span className="text-[15px] font-medium text-neutral-200">{subject.title}</span>
+        <span className="text-[15px] font-medium text-neutral-200">
+          {subject.kind === "host" ? <HostLink host={subject.hostname} aid={subject.aid} /> : subject.title}
+        </span>
         <span className="text-sm text-neutral-500">{meta.join(" · ")}</span>
       </div>
       <h1 className="mt-3 max-w-4xl text-2xl font-semibold leading-snug tracking-tight text-white sm:text-3xl">
-        {report?.headline ?? (inv.status === "running" ? `Investigating ${subject.title}` : `Investigation of ${subject.title}`)}
+        {report?.headline ?? (inv.manual ? `Your verdict on ${subject.title}` : inv.status === "running" ? `Investigating ${subject.title}` : `Investigation of ${subject.title}`)}
       </h1>
       {report && (
         <>
@@ -366,7 +375,7 @@ function Detections({ inv }: { inv: InvestigationDetail }) {
       ))}
       {inv.subject.omitted > 0 && (
         <p className="text-sm text-amber-300">
-          {plural(inv.subject.omitted, "more open detection")} on this subject {inv.subject.omitted === 1 ? "wasn't" : "weren't"} investigated.{" "}
+          {plural(inv.subject.omitted, "more open detection")} here {inv.subject.omitted === 1 ? "wasn't" : "weren't"} {inv.manual ? "included" : "investigated"}.{" "}
           <Link href="/queue" className="underline underline-offset-4">See them in the queue</Link>
         </p>
       )}
@@ -703,7 +712,7 @@ function Next({ inv, irEnabled }: { inv: InvestigationDetail; irEnabled: boolean
         }}
       >
         {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-        Investigate again
+        {inv.manual ? "Investigate" : "Investigate again"}
       </button>
     </div>
   );

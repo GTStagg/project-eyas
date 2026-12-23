@@ -1,6 +1,6 @@
 "use client";
 
-import HostReportLink from "./HostReportLink";
+import HostLink, { OpenHost } from "./HostLink";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -352,7 +352,7 @@ function HostGroup({ rows, irEnabled }: { rows: QueueRow[]; irEnabled: boolean }
         <div className="min-w-0 flex-1 basis-64">
           <div className="flex flex-wrap items-center gap-2">
             <SeverityBadge name={severityName(Math.max(...rows.map((r) => r.severity ?? 0)))} />
-            <span className="truncate text-[15px] font-medium text-neutral-50">{host}</span>
+            <HostLink host={host} aid={lead.device?.device_id} className="truncate text-[15px] font-medium text-neutral-50" />
             {isolated > 0 && <IsolatedBadge />}
             {lead.identity_overlap?.identity_resolved && <IdentityOverlapChip overlap={lead.identity_overlap} />}
           </div>
@@ -371,7 +371,7 @@ function HostGroup({ rows, irEnabled }: { rows: QueueRow[]; irEnabled: boolean }
           </button>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-          {lead.device?.hostname && <HostReportLink host={lead.device.hostname} />}
+          <OpenHost host={lead.device?.hostname} aid={lead.device?.device_id} />
           <button type="button" onClick={() => handoff(hostTriagePrimer(rows))} className={smallButton}>
             <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.75} />
             Triage host
@@ -424,14 +424,18 @@ function Row({ r, irEnabled }: { r: QueueRow; irEnabled: boolean }) {
           {r.adversary && <AdversaryChip adversary={r.adversary} />}
         </div>
         <p className="mt-1 truncate text-sm text-neutral-400">
-          <span className="text-neutral-200">{who}</span>
+          {r.source === "idp" || !host ? (
+            <span className="text-neutral-200">{who}</span>
+          ) : (
+            <HostLink host={host} aid={r.device?.device_id} className="text-neutral-200" />
+          )}
           {" · "}
           {[r.tactic, r.technique, `${relativeAge(r.age_hours)} ago`].filter(Boolean).join(" · ")}
         </p>
         {r.reasons.length > 0 && <p className="mt-0.5 text-[13px] text-neutral-500">{r.reasons.join(" · ")}</p>}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-        {r.source === "epp" && host && <HostReportLink host={host} />}
+        {r.source === "epp" && <OpenHost host={host} aid={r.device?.device_id} />}
         <button type="button" onClick={() => handoff(triagePrimer(r))} className={smallButton}>
           <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.75} />
           Triage

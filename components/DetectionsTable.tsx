@@ -1,6 +1,6 @@
 "use client";
 
-import HostReportLink from "./HostReportLink";
+import HostLink, { OpenHost } from "./HostLink";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, MessageSquare, ShieldPlus } from "lucide-react";
@@ -184,7 +184,9 @@ function Row({ d }: { d: Detection }) {
             <div className="mt-0.5 text-[13px] text-neutral-500">{[d.tactic, d.technique].filter(Boolean).join(" · ")}</div>
           )}
         </td>
-        <td className="px-4 py-3 text-neutral-300">{d.device?.hostname ?? "—"}</td>
+        <td className="px-4 py-3 text-neutral-300">
+          {d.device?.hostname ? <HostLink host={d.device.hostname} aid={d.device.device_id} onClick={(e) => e.stopPropagation()} /> : "—"}
+        </td>
         <td className="px-4 py-3 text-neutral-400">{d.status ? (STATUS_LABEL[d.status] ?? d.status) : "—"}</td>
         <td className="whitespace-nowrap px-4 py-3 tabular-nums text-neutral-400">{formatTime(d.created_timestamp)}</td>
         <td className="px-4 py-3 text-right">
@@ -323,9 +325,7 @@ function DetectionActions({ d }: { d: Detection }) {
         <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.75} />
         Triage
       </Link>
-      {hostname && (
-        <HostReportLink host={hostname} />
-      )}
+      <OpenHost host={hostname} aid={d.device?.device_id} />
       {iocPrimer && (
         <Link
           href={buildPrimerHref(iocPrimer)}

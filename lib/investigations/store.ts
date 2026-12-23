@@ -62,30 +62,52 @@ export function addEvent(id: string, kind: string, detail: Record<string, unknow
     .run(id, Date.now(), kind, JSON.stringify(detail));
 }
 
-export function createInvestigation(envId: string, subject: Subject): string {
+/** Call inside a transaction. */
+function insertRow(envId: string, subject: Subject, status: "running" | "ready", phase: string): string {
   const id = newId("inv");
   const now = Date.now();
-  rawDb().transaction(() => {
-    // A new look at the same subject retires any plan still waiting on an old one.
-    rawDb()
-      .prepare(
-        `UPDATE investigation_plans SET status = 'superseded' WHERE status = 'proposed' AND investigation_id IN
-         (SELECT id FROM investigations WHERE env_id = ? AND subject_key = ?)`,
-      )
-      .run(envId, subject.key);
-    rawDb()
-      .prepare(
-        `INSERT INTO investigations (id, env_id, subject_key, title, status, phase, subject_json, created_at, updated_at)
-         VALUES (?, ?, ?, ?, 'running', 'Starting', ?, ?, ?)`,
-      )
-      .run(id, envId, subject.key, subject.title, JSON.stringify(subject), now, now);
-    const fp = rawDb().prepare(
-      "INSERT OR IGNORE INTO investigation_fingerprints (investigation_id, env_id, value) VALUES (?, ?, ?)",
-    );
-    for (const v of fingerprints(subject)) fp.run(id, envId, v);
-    addEvent(id, "started", { detections: subject.detections.length });
-  })();
+  // A new look at the same subject retires any plan still waiting on an old one.
+  rawDb()
+    .prepare(
+      `UPDATE investigation_plans SET status = 'superseded' WHERE status = 'proposed' AND investigation_id IN
+       (SELECT id FROM investigations WHERE env_id = ? AND subject_key = ?)`,
+    )
+    .run(envId, subject.key);
+  rawDb()
+    .prepare(
+      `INSERT INTO investigations (id, env_id, subject_key, title, status, phase, subject_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(id, envId, subject.key, subject.title, status, phase, JSON.stringify(subject), now, now);
+  const fp = rawDb().prepare(
+    "INSERT OR IGNORE INTO investigation_fingerprints (investigation_id, env_id, value) VALUES (?, ?, ?)",
+  );
+  for (const v of fingerprints(subject)) fp.run(id, envId, v);
   return id;
+}
+
+export function createInvestigation(envId: string, subject: Subject): string {
+  return rawDb().transaction(() => {
+    const id = insertRow(envId, subject, "running", "Starting");
+    addEvent(id, "started", { detections: subject.detections.length });
+    return id;
+  })();
+}
+
+/** Record a verdict the operator gave without an investigation, with the plan
+ *  that carries it out. It is never `running`: there is no run to interrupt. */
+export function createDecision(
+  envId: string,
+  subject: Subject,
+  verdict: Verdict,
+  steps: PlanStep[],
+): { id: string; planId: string; hash: string } | null {
+  return rawDb().transaction(() => {
+    const id = insertRow(envId, subject, "ready", "");
+    decide(id, envId, verdict, "", null);
+    const plan = insertPlan(id, envId, steps);
+    return plan && { id, ...plan };
+  })();
 }
 
 export function setPhase(id: string, phase: string): void {
@@ -113,17 +135,20 @@ export function endWithoutReport(id: string, status: "failed" | "stopped", error
   if (r.changes) addEvent(id, status, error ? { error } : {});
 }
 
-function insertPlan(id: string, envId: string, steps: PlanStep[]): void {
+function insertPlan(id: string, envId: string, steps: PlanStep[]): { planId: string; hash: string } | null {
   rawDb()
     .prepare("UPDATE investigation_plans SET status = 'superseded' WHERE investigation_id = ? AND status = 'proposed'")
     .run(id);
-  if (steps.length === 0) return;
+  if (steps.length === 0) return null;
+  const planId = newId("plan");
+  const hash = planHash(id, envId, steps);
   rawDb()
     .prepare(
       `INSERT INTO investigation_plans (id, investigation_id, hash, status, steps_json, created_at)
        VALUES (?, ?, ?, 'proposed', ?, ?)`,
     )
-    .run(newId("plan"), id, planHash(id, envId, steps), JSON.stringify(steps), Date.now());
+    .run(planId, id, hash, JSON.stringify(steps), Date.now());
+  return { planId, hash };
 }
 
 export function finishWithReport(id: string, envId: string, report: Report, steps: PlanStep[]): void {
@@ -213,6 +238,7 @@ function planOf(id: string): PlanView | null {
 function summarize(r: Row): InvestigationSummary {
   const subject = JSON.parse(r.subject_json) as Subject;
   const report = r.report_json ? (JSON.parse(r.report_json) as Report) : null;
+  const plan = planOf(r.id);
   return {
     id: r.id,
     subjectKey: r.subject_key,
@@ -227,7 +253,14 @@ function summarize(r: Row): InvestigationSummary {
     detectionCount: subject.detections.length,
     decision: r.decision,
     decidedAt: r.decided_at,
-    planStatus: planOf(r.id)?.status ?? null,
+    planStatus: plan?.status ?? null,
+    planProblem:
+      plan?.status === "interrupted"
+        ? "Eyas restarted partway through. Check Falcon for what took effect."
+        : plan?.status === "failed"
+          ? (plan.results.find((x) => x.status === "failed" || x.status === "unknown")?.detail ?? "The change stopped before it finished.")
+          : null,
+    manual: r.status === "ready" && !report,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
@@ -245,6 +278,14 @@ export function latestBySubject(envId: string, limit = 200): Array<{ summary: In
     )
     .all(envId, limit) as Row[];
   return rows.map((r) => ({ summary: summarize(r), subject: JSON.parse(r.subject_json) as Subject }));
+}
+
+/** One subject's investigations and decisions, newest first. */
+export function listForSubject(envId: string, subjectKey: string, limit = 20): InvestigationSummary[] {
+  const rows = rawDb()
+    .prepare("SELECT * FROM investigations WHERE env_id = ? AND subject_key = ? ORDER BY created_at DESC, rowid DESC LIMIT ?")
+    .all(envId, subjectKey, limit) as Row[];
+  return rows.map(summarize);
 }
 
 export function getInvestigation(envId: string, id: string): InvestigationDetail | null {
@@ -288,6 +329,18 @@ export function runningFor(envId: string, subjectKey: string): string | null {
   return r?.id ?? null;
 }
 
+/** An approved plan for this subject is being carried out right now. */
+export function isApplying(envId: string, subjectKey: string): boolean {
+  return Boolean(
+    rawDb()
+      .prepare(
+        `SELECT 1 FROM investigation_plans p JOIN investigations i ON i.id = p.investigation_id
+         WHERE i.env_id = ? AND i.subject_key = ? AND p.status = 'executing' LIMIT 1`,
+      )
+      .get(envId, subjectKey),
+  );
+}
+
 /** Runs and plans the current process isn't working on were cut off by a
  *  restart. Say so instead of showing them as live forever. */
 export function markInterrupted(isLive: (id: string) => boolean): void {
@@ -303,6 +356,19 @@ export function markInterrupted(isLive: (id: string) => boolean): void {
     rawDb().prepare("UPDATE investigation_plans SET status = 'interrupted' WHERE id = ?").run(p.id);
     addEvent(p.investigation_id, "plan_interrupted");
   }
+}
+
+/** Finished investigations still waiting for a verdict, newest first. Same rule
+ *  as Today's "Ready for your decision", without reading whole records. */
+export function listUndecided(envId: string): Array<{ id: string; subjectKey: string; title: string; headline: string | null }> {
+  return rawDb()
+    .prepare(
+      `SELECT id, subject_key AS subjectKey, title, json_extract(report_json, '$.headline') AS headline FROM (
+         SELECT i.*, ROW_NUMBER() OVER (PARTITION BY subject_key ORDER BY status IN ('stopped', 'failed'), created_at DESC, rowid DESC) AS rn
+         FROM investigations i WHERE env_id = ?
+       ) WHERE rn = 1 AND status = 'ready' AND decision IS NULL ORDER BY updated_at DESC LIMIT 50`,
+    )
+    .all(envId) as Array<{ id: string; subjectKey: string; title: string; headline: string | null }>;
 }
 
 /** How the operator had decided investigations that share a fingerprint, as of

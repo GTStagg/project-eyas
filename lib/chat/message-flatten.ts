@@ -1,3 +1,4 @@
+import { withoutNote } from "@/lib/ask";
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 
@@ -118,7 +119,7 @@ export function flattenMessagesToTurns(messages: Anthropic.Beta.BetaMessageParam
         }
         continue;
       }
-      const text = textOf(msg.content);
+      const text = withoutNote(textOf(msg.content));
       if (!text) continue;
       turns.push({ role: "user", text });
       // A real user message terminates the previous assistant turn; the

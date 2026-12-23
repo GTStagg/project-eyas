@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withoutNote } from "@/lib/ask";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { buildToolBridge, makeEyasToolContext, type FalconResource } from "@/lib/mcp/tool-bridge";
@@ -373,7 +374,7 @@ function buildIdempotencyHint(prior: IrRunSummary): string {
  *  to a left-rail-friendly length. setSessionTitle clamps to the canonical
  *  TITLE_MAX_LEN; this only needs to be roughly readable. */
 function deriveSessionTitle(input: string): string {
-  const cleaned = input
+  const cleaned = withoutNote(input)
     .replace(/^[#>\s*-]+/, "")
     .replace(/`+/g, "")
     .replace(/\s+/g, " ")

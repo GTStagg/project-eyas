@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MessageSquare } from "lucide-react";
 import { reconstructPrimer, type Campaign, type CampaignType } from "@/lib/queue/campaigns";
 import { buildPrimerHref } from "@/components/primerHandoff";
+import HostLink from "./HostLink";
 import { Section, SeverityBadge, quietButton, smallButton } from "./ui";
 
 const TYPE_LABEL: Record<CampaignType, string> = {
@@ -47,7 +48,13 @@ export default function CampaignsPanel({ campaigns }: { campaigns: Campaign[] })
                 {c.artifact_label}
               </p>
               <p className="mt-1 text-[13px] text-neutral-500">
-                {c.hosts.map((h) => (h.contained ? `${h.hostname} (isolated)` : h.hostname)).join(", ")}
+                {c.hosts.map((h, i) => (
+                  <Fragment key={h.aid ?? h.hostname}>
+                    {i > 0 && ", "}
+                    <HostLink host={h.hostname} aid={h.aid} />
+                    {h.contained && " (isolated)"}
+                  </Fragment>
+                ))}
                 {" · "}
                 {c.detection_count} detections, latest {relativeAge(c.latest_ts)} ago
               </p>

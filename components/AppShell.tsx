@@ -5,9 +5,6 @@ import Sidebar from "./Sidebar";
 import NavRail from "./NavRail";
 import TopBar from "./TopBar";
 import Footer from "./Footer";
-import ToastProvider from "./ToastProvider";
-import ChatDockProvider from "./ChatDock";
-import CommandPaletteProvider from "./CommandPalette";
 
 export default function AppShell({
   title,
@@ -24,30 +21,20 @@ export default function AppShell({
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <ToastProvider>
-      <ChatDockProvider>
-        <CommandPaletteProvider>
-        <div
-          className={`flex bg-neutral-950 text-neutral-100 ${
-            fullBleed ? "h-screen" : "min-h-screen"
-          }`}
-        >
-          <NavRail />
-          <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+    <div className={`flex bg-neutral-950 text-neutral-100 ${fullBleed ? "h-screen" : "min-h-screen"}`}>
+      <NavRail />
+      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-          <div className="flex min-w-0 flex-1 flex-col">
-            <TopBar
-              sidebarOpen={sidebarOpen}
-              onMenuClick={() => setSidebarOpen((o) => !o)}
-              title={title}
-              right={right}
-            />
-            {children}
-            {!fullBleed && <Footer />}
-          </div>
-        </div>
-        </CommandPaletteProvider>
-      </ChatDockProvider>
-    </ToastProvider>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar
+          sidebarOpen={sidebarOpen}
+          onMenuClick={() => setSidebarOpen((o) => !o)}
+          title={title}
+          right={right}
+        />
+        {children}
+        {!fullBleed && <Footer />}
+      </div>
+    </div>
   );
 }

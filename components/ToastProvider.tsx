@@ -1,6 +1,6 @@
 "use client";
 
-// Lightweight toast/snackbar system. Mounted once in AppShell so every page can
+// Lightweight toast/snackbar system. Mounted once in AppProviders so every page can
 // call useToast(). Bottom-right stack, auto-dismiss, manual close. Theme-aware —
 // uses neutral card tokens + a per-kind accent left border (no purple, per the
 // UI palette rule). No developer jargon in any caller's copy.
@@ -21,19 +21,24 @@ type Toast = {
   id: number;
   message: string;
   kind: ToastKind;
+  action?: ToastAction;
 };
+
+/** One thing the operator can do about it, such as Undo. */
+type ToastAction = { label: string; onClick: () => void };
 
 type ToastOptions = {
   kind?: ToastKind;
   /** Milliseconds before auto-dismiss. Default 4000; pass 0 to keep until closed. */
   ttl?: number;
+  action?: ToastAction;
 };
 
 type ToastFn = (message: string, opts?: ToastOptions) => void;
 
 const ToastContext = createContext<ToastFn | null>(null);
 
-/** Fire a transient toast. Safe to call from any client component under AppShell.
+/** Fire a transient toast. Safe to call from any client component.
  *  If no provider is mounted (e.g. an isolated test render) it no-ops. */
 export function useToast(): ToastFn {
   const ctx = useContext(ToastContext);
@@ -75,7 +80,7 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
       const id = nextId.current++;
       const kind = opts?.kind ?? "info";
       const ttl = opts?.ttl ?? 4000;
-      setToasts((prev) => [...prev, { id, message, kind }]);
+      setToasts((prev) => [...prev, { id, message, kind, action: opts?.action }]);
       if (ttl > 0) {
         setTimeout(() => dismiss(id), ttl);
       }
@@ -101,6 +106,18 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
             >
               <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${style.iconClass}`} strokeWidth={2} />
               <div className="min-w-0 flex-1 text-sm text-neutral-100">{t.message}</div>
+              {t.action && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    t.action?.onClick();
+                    dismiss(t.id);
+                  }}
+                  className="shrink-0 text-sm font-medium text-neutral-50 underline underline-offset-4"
+                >
+                  {t.action.label}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => dismiss(t.id)}

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { FileText, Link2, Loader2 } from "lucide-react";
-import type { InboxItem, SubjectDetection } from "@/lib/investigations/types";
+import { Link2, Loader2 } from "lucide-react";
+import type { InboxItem, QuickVerdict, SubjectDetection } from "@/lib/investigations/types";
 import { IrChip, endpointIrEligibility, identityIrEligibility } from "../irEligibility";
 import { buildPrimerHref } from "../primerHandoff";
-import { smallButton } from "../ui";
-import { VerdictChip, ago, isRunning, plural, primaryButton, quietButton, severityBar } from "./shared";
+import HostLink from "../HostLink";
+import QuickDecision, { type Asking } from "./QuickDecision";
+import { VerdictChip, ago, when, isRunning, plural, primaryButton, quietButton, severityBar } from "./shared";
 
 const RELATED = {
   file: "The same file set off detections on",
@@ -33,19 +34,36 @@ export default function TodayDetail({
   irEnabled,
   busy,
   onStart,
+  canDecide,
+  canWait,
+  applying,
+  asking,
+  onAsk,
+  onVerdict,
+  onLater,
+  onBringBack,
 }: {
   item: InboxItem;
   irEnabled: boolean;
   busy: boolean;
   onStart: () => void;
+  canDecide: boolean;
+  canWait: boolean;
+  /** A verdict is on its way to Falcon. */
+  applying: boolean;
+  asking: Asking | null;
+  onAsk: (what: Asking | null) => void;
+  onVerdict: (verdict: QuickVerdict, title: string) => void;
+  onLater: (until: number, label: string) => void;
+  onBringBack: () => void;
 }) {
-  const { subject, investigation: inv, newSince, related } = item;
+  const { subject, investigation: inv, newSince, related, snoozedUntil, open } = item;
   const groups = groupByName(subject.detections);
   const count = subject.detections.length + subject.omitted;
   const users = [...new Set(subject.detections.map((d) => d.user).filter((u): u is string => Boolean(u)))];
   const command = subject.detections.filter((d) => d.cmdline).sort((a, b) => b.severity - a.severity)[0]?.cmdline;
   const usable = inv && (inv.status === "ready" || isRunning(inv));
-  const canStart = !usable || newSince > 0;
+  const canStart = open && !applying && (!usable || newSince > 0 || inv.manual);
   const ir =
     subject.kind === "host"
       ? endpointIrEligibility({ device_id: subject.aid, hostname: subject.hostname, platform_name: subject.platform }, irEnabled)
@@ -56,7 +74,9 @@ export default function TodayDetail({
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="break-words text-xl font-semibold tracking-tight text-white">{subject.title}</h2>
+        <h2 className="break-words text-xl font-semibold tracking-tight text-white">
+          {subject.kind === "host" ? <HostLink host={subject.hostname} aid={subject.aid} /> : subject.title}
+        </h2>
         <p className="mt-1 text-sm text-neutral-400">
           {subject.severityName} · {plural(count, "detection")}
           {subject.newestAt ? ` · latest ${ago(subject.newestAt)}` : ""}
@@ -85,34 +105,68 @@ export default function TodayDetail({
               {inv.headline && <p className="mt-2 text-[15px] leading-snug text-neutral-100">{inv.headline}</p>}
             </>
           )}
+          {applying && (
+            <p className="mt-2 flex items-center gap-2 text-sm text-neutral-300">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-neutral-400" />
+              Updating Falcon…
+            </p>
+          )}
+          {inv.planProblem && <p className="mt-2 text-sm text-amber-300">Falcon wasn&apos;t updated. {inv.planProblem}</p>}
           {newSince > 0 && <p className="mt-2 text-xs text-amber-300">{plural(newSince, "detection")} arrived after this.</p>}
         </div>
       )}
       {inv?.status === "failed" && <p className="text-sm text-amber-300">The last investigation didn&apos;t finish.</p>}
 
-      <div className="space-y-2">
+      {snoozedUntil && (
+        <p className="flex flex-wrap items-center gap-2 text-sm text-neutral-400">
+          Back {when(snoozedUntil)}
+          <button type="button" onClick={onBringBack} className="text-neutral-200 underline underline-offset-4 hover:text-white">
+            Bring back now
+          </button>
+        </p>
+      )}
+
+      <div className={asking ? "hidden" : "space-y-2"}>
         <div className="flex flex-wrap items-center gap-2">
           {usable && (
-            <Link href={`/investigations/${inv.id}`} className={primaryButton}>
-              {inv.status === "ready" && !inv.decision ? "Review and decide" : "Open investigation"}
+            <Link href={`/investigations/${inv.id}`} className={inv.manual ? quietButton : primaryButton}>
+              {inv.manual ? "See the record" : inv.status === "ready" && !inv.decision ? "Review and decide" : "Open investigation"}
             </Link>
           )}
           {canStart && (
-            <button type="button" className={usable ? quietButton : primaryButton} disabled={busy} onClick={onStart}>
+            <button type="button" className={usable && !inv.manual ? quietButton : primaryButton} disabled={busy} onClick={onStart}>
               {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              {inv ? "Investigate again" : "Investigate"}
+              {inv && !inv.manual ? "Investigate again" : "Investigate"}
             </button>
-          )}
-          {subject.hostname && (
-            <Link href={`/investigate?host=${encodeURIComponent(subject.hostname)}`} className={smallButton}>
-              <FileText className="h-3.5 w-3.5" />
-              Host report
-            </Link>
           )}
           {ir && <IrChip eligibility={ir} label={subject.kind === "identity" ? "Identity IR" : "IR"} />}
         </div>
         {canStart && <p className="text-xs text-neutral-500">Read-only, a few minutes. Uses Claude credit.</p>}
       </div>
+
+      {asking ? (
+        <QuickDecision subjectKey={subject.key} asking={asking} onVerdict={onVerdict} onLater={onLater} onCancel={() => onAsk(null)} />
+      ) : (
+        (canDecide || (canWait && !snoozedUntil)) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {canDecide && (
+              <>
+                <button type="button" aria-keyshortcuts="F" className={quietButton} onClick={() => onAsk("false_positive")}>
+                  False positive
+                </button>
+                <button type="button" aria-keyshortcuts="T" className={quietButton} onClick={() => onAsk("true_positive")}>
+                  True positive
+                </button>
+              </>
+            )}
+            {canWait && !snoozedUntil && (
+              <button type="button" aria-keyshortcuts="R" className={quietButton} onClick={() => onAsk("later")}>
+                Remind me
+              </button>
+            )}
+          </div>
+        )
+      )}
 
       {related && (
         <div className="rounded-lg border border-orange-900/70 bg-orange-950/20 p-3.5 text-sm">

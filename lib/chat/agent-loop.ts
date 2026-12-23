@@ -480,13 +480,9 @@ _[Claude declined to continue this request${details?.category ? ` (${details.cat
         );
       }
       if (registryGated || annotationOnly || unclassifiedEyas) {
-        emit("tool_pending_approval", {
-          id: tu.id,
-          name: tu.name,
-          input,
-          verified: approvalContext?.(tu.name, input),
-        });
-        const decision = await awaitApproval(tu.id, tu.name, sessionId, signal);
+        const verified = approvalContext?.(tu.name, input);
+        emit("tool_pending_approval", { id: tu.id, name: tu.name, input, verified });
+        const decision = await awaitApproval(tu.id, tu.name, sessionId, signal, { input, verified });
         emit("tool_approval_resolved", { id: tu.id, decision });
         if (decision === "deny" || decision === "timeout") {
           const message =

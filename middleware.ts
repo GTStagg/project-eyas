@@ -129,6 +129,10 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // A page left open keeps asking for updates by itself. That isn't someone
+  // using Eyas, so it doesn't keep them signed in.
+  if (req.headers.get("x-eyas-background") === "1") return NextResponse.next();
+
   // Rolling renewal: re-seal and refresh cookie maxAge on each authenticated request.
   const res = NextResponse.next();
   const refreshed = await sealData(session, { password: secret, ttl: TTL_SECONDS });

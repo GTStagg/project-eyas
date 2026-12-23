@@ -74,6 +74,10 @@ deliberately narrow:
   whose outcome is unclear, and reads each write back.
 - **Read-only runs.** Investigations use `runSubAgent`, which never sees gated
   tools, with a short allowlist and no live-response sessions.
+- **Verdicts from Today use the same path.** Marking a row false or true positive
+  without an investigation compiles a plan with one detections step, never a
+  containment. The preview stores nothing; confirming sends back its hash, which
+  covers every detection id, so a changed set is refused. No model is involved.
 - **Record.** Evidence and events are append-only in `data/eyas.db`. Tool results
   are stored in plain text there, like chat history, so treat backups accordingly.
 
@@ -88,7 +92,12 @@ for accidental `requiresApproval: () => false` overrides.
 
 Approval resolutions are bound to the originating chat session: a tab whose
 `sessionId` doesn't match the pending approval's session is rejected with
-`session_mismatch`. See `lib/chat/approvals.ts`. Concurrent turns on the same
+`session_mismatch`. See `lib/chat/approvals.ts`. A conversation is saved only when
+its turn ends, so an approval can't be reached by reopening the chat that asked.
+"Needs you" (`/api/needs-you`) therefore lists every pending approval to the
+signed-in operator with its own session id, and shows the same card. The check
+still catches stray and mismatched requests; it isn't a boundary between tabs of
+the one operator account. Concurrent turns on the same
 session are refused with a 409 (per-session chat lock), closing a
 last-writer-wins clobbering gap on double-submit or two-tab resume.
 

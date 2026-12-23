@@ -2,7 +2,7 @@
 
 import { isBeingExploited, isRealFix } from "@/lib/vulnerabilities/signals";
 import { EmptyRow, SeverityBadge, smallButton } from "./ui";
-import HostReportLink from "./HostReportLink";
+import HostLink, { OpenHost } from "./HostLink";
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, ChevronRight, ExternalLink, MessageSquare, Wrench } from "lucide-react";
@@ -569,7 +569,7 @@ function HostRow({ g }: { g: HostGroup }) {
           <ChevronRight className={`h-4 w-4 transition-transform ${open ? "rotate-90" : ""}`} strokeWidth={2} />
         </td>
         <td className="px-4 py-2.5 text-sm text-neutral-100">
-          {g.hostname}
+          <HostLink host={g.hostname} onClick={(e) => e.stopPropagation()} />
         </td>
         <td className="px-4 py-2.5 text-sm text-neutral-300">{g.os}</td>
         <td className="px-4 py-2.5 text-sm tabular-nums text-neutral-300">{g.cves.size}</td>
@@ -603,7 +603,7 @@ function HostRow({ g }: { g: HostGroup }) {
         <tr className="bg-neutral-900/30">
           <td colSpan={8} className="px-4 py-4">
             <div className="mb-3">
-              <HostReportLink host={g.hostname} onClick={(e) => e.stopPropagation()} />
+              <OpenHost host={g.hostname} onClick={(e) => e.stopPropagation()} />
             </div>
             <div className="overflow-x-auto rounded border border-neutral-800 bg-neutral-950/60">
               <table className="w-full text-left text-sm">
@@ -1336,9 +1336,7 @@ function VulnActions({ v }: { v: Vulnerability }) {
 
   return (
     <div className="flex flex-wrap gap-2 pt-1">
-      {hostname && hostname !== "—" && (
-        <HostReportLink host={hostname} />
-      )}
+      {hostname !== "—" && <OpenHost host={hostname} aid={v.aid} />}
       <Link
         href={buildPrimerHref(askPrimer)}
         className="inline-flex items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-neutral-200 transition-colors hover:border-brand-700 hover:text-neutral-50"

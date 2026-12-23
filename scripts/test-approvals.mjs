@@ -57,7 +57,7 @@ async function runChild() {
   const { pathToFileURL } = await import("node:url");
   const imp = (rel) => import(pathToFileURL(join(process.cwd(), rel)).href);
 
-  const { awaitApproval, resolveApproval, listPendingForSession } = await imp(
+  const { awaitApproval, resolveApproval, listPendingForSession, listAllPending } = await imp(
     "lib/chat/approvals.ts",
   );
 
@@ -197,6 +197,16 @@ async function runChild() {
     resolveApproval(a2, "deny", "scopeA");
     resolveApproval(b1, "deny", "scopeB");
     await Promise.all([pa1, pa2, pb1]);
+  }
+
+  // 6. listAllPending carries what the card shows, and changes no rule
+  {
+    const p = awaitApproval("tu-all", "falcon_contain_hosts", "sess-x", undefined, { input: { ids: ["a"] }, verified: { host: "H" } });
+    const [a] = listAllPending();
+    check("an approval can be shown away from its chat", a?.toolUseId === "tu-all" && a.input.ids[0] === "a" && a.verified.host === "H" && a.expiresAt > Date.now());
+    check("it still needs its own session", resolveApproval("tu-all", "allow", "other").ok === false && listAllPending().length === 1);
+    resolveApproval("tu-all", "deny", a?.sessionId);
+    check("answering it clears it", (await p) === "deny" && listAllPending().length === 0);
   }
 
   console.log(`::result:: failed=${failed}`);

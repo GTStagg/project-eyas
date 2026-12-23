@@ -40,6 +40,15 @@ export function ago(at: number | string | undefined | null): string {
   return `${Math.round(m / 1440)}d ago`;
 }
 
+/** A time ahead, such as "tomorrow 9:00" or "Mon 9:00". */
+export function when(at: number): string {
+  const d = new Date(at);
+  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const days = Math.round((new Date(at).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
+  if (days <= 0) return time;
+  return days === 1 ? `tomorrow ${time}` : `${d.toLocaleDateString([], { weekday: "short" })} ${time}`;
+}
+
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export async function postJson<T extends object>(url: string, body: unknown = {}): Promise<T> {

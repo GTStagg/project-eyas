@@ -5,6 +5,7 @@ import AppShell from "@/components/AppShell";
 import PageHero from "@/components/PageHero";
 import { EmptyRow, NeedsAccess, Notice, SkeletonRows, StatTile, smallButton } from "@/components/ui";
 import AgentReport from "@/components/AgentReport";
+import HostLink from "@/components/HostLink";
 import { buildPrimerHref } from "@/components/primerHandoff";
 
 type HostCluster = { hostname: string; count: number; hashes: string[] };
@@ -132,7 +133,7 @@ export default function QuarantinePage() {
                         <tbody>
                           {rows.slice(0, 100).map((r, i) => (
                             <tr key={r.id ?? i} className="border-b border-neutral-800 last:border-0">
-                              <td className="px-4 py-2 text-neutral-200">{r.hostname ?? "—"}</td>
+                              <td className="px-4 py-2 text-neutral-200">{r.hostname ? <HostLink host={r.hostname} /> : "—"}</td>
                               <td className="px-4 py-2 font-mono text-xs text-neutral-400" title={r.sha256}>
                                 {shortHash(r.sha256)}
                               </td>

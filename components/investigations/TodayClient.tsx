@@ -8,33 +8,61 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronRight, Loader2, RefreshCw, Search, Server, ShieldAlert, UserRound } from "lucide-react";
-import type { InboxItem, TrackRecord } from "@/lib/investigations/types";
+import type { InboxItem, QuickVerdict, TrackRecord } from "@/lib/investigations/types";
 import { useToast } from "../ToastProvider";
+import { detectionsContext, hostContext } from "@/lib/ask";
+import { useAskAbout } from "../ChatDock";
 import SnackPanel from "../SnackPanel";
+import { notify, notifyOn } from "../notify";
+import type { Asking } from "./QuickDecision";
 import { Notice, SkeletonRows } from "../ui";
 import TodayDetail from "./TodayDetail";
-import { VerdictChip, ago, isRunning, plural, postJson, primaryButton, quietButton, severityBar } from "./shared";
+import { VerdictChip, ago, when, isRunning, plural, postJson, primaryButton, quietButton, severityBar } from "./shared";
 
-type Payload = { items: InboxItem[]; track: TrackRecord; contained: number; sourceError: string | null };
+type Payload = { env: string; items: InboxItem[]; track: TrackRecord; contained: number; sourceError: string | null };
 
 const KIND_ICON = { host: Server, identity: UserRound, detection: ShieldAlert };
 /** Medium and up. Below this, rows are folded away until asked for. */
 const NEEDS_ATTENTION = 40;
+/** Each full refresh is a few Falcon searches, so keep them apart. */
+const REFRESH_MS = 3 * 60_000;
+const STALE_MS = 60_000;
+const BACKGROUND = { "x-eyas-background": "1" };
+const seenKey = (env: string) => `eyas-today-seen:${env}`;
+
+const isApplying = (i: InboxItem) => i.investigation?.planStatus === "executing";
+/** The decision never reached Falcon, and its detections are still open. */
+const didntLand = (i: InboxItem) => i.open && Boolean(i.investigation?.decision && i.investigation.planProblem);
+const isUndecided = (i: InboxItem) => i.investigation?.status === "ready" && !i.investigation.decision;
+const isSettled = (i: InboxItem) => Boolean(i.investigation?.decision) && i.newSince === 0 && !didntLand(i);
+
+/** What can be put off. */
+const canWait = (i: InboxItem) => i.open && !isRunning(i.investigation) && !isApplying(i) && !isSettled(i);
+/** A finished investigation is decided on its own page, next to its evidence. */
+export const canDecide = (i: InboxItem) => canWait(i) && !isUndecided(i);
 
 type Section = { id: string; title: string; folded?: boolean; items: InboxItem[] };
 
 function toSections(items: InboxItem[]): Section[] {
-  const inv = (i: InboxItem) => i.investigation;
-  const undecided = (i: InboxItem) => inv(i)?.status === "ready" && !inv(i)?.decision;
-  const settled = (i: InboxItem) => Boolean(inv(i)?.decision) && i.newSince === 0;
   const place = (i: InboxItem) =>
-    isRunning(inv(i)) ? "running" : undecided(i) ? "decide" : settled(i) ? "done" : i.subject.severity >= NEEDS_ATTENTION ? "open" : "low";
+    isRunning(i.investigation)
+      ? "running"
+      : i.snoozedUntil && canWait(i)
+        ? "later"
+        : isUndecided(i)
+          ? "decide"
+          : isSettled(i) || isApplying(i)
+            ? "done"
+            : i.subject.severity >= NEEDS_ATTENTION
+              ? "open"
+              : "low";
   const by = (id: string) => items.filter((i) => place(i) === id);
   return [
     { id: "decide", title: "Ready for your decision", items: by("decide") },
     { id: "running", title: "Being investigated", items: by("running") },
     { id: "open", title: "Needs a look", items: by("open") },
     { id: "low", title: "Low priority", folded: true, items: by("low") },
+    { id: "later", title: "Reminders", folded: true, items: by("later") },
     { id: "done", title: "Decided", folded: true, items: by("done") },
   ].filter((s) => s.items.length > 0);
 }
@@ -47,6 +75,7 @@ function summary(sections: Section[]): string {
   if (open.length === 1) return `${open[0].subject.title} needs a look.`;
   if (open.length) return `${open.length} things need a look. Start with ${open[0].subject.title}.`;
   if (n("running").length) return "Investigations are running. They keep going if you leave this page.";
+  if (n("later").length && !n("low").length) return "Nothing needs you until your next reminder.";
   if (n("low").length) return "Nothing urgent. Only low-priority detections are open.";
   return "Nothing needs you right now.";
 }
@@ -61,26 +90,98 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
+  const [asking, setAsking] = useState<{ key: string; what: Asking } | null>(null);
+  /** When this list was last looked at, before now. */
+  const [since, setSince] = useState<number | null>(null);
   const [unfolded, setUnfolded] = useState<Set<string>>(() => new Set());
   const listRef = useRef<HTMLDivElement>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const r = await fetch("/api/inbox", { cache: "no-store" });
-      if (!r.ok) throw new Error("Open detections couldn't load. Try again.");
-      setData((await r.json()) as Payload);
-      setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadedAt = useRef(0);
+  const dataRef = useRef<Payload | null>(null);
+  const askingRef = useRef(false);
+  const inFlight = useRef(false);
+  useEffect(() => {
+    dataRef.current = data;
+    askingRef.current = asking !== null;
+  }, [data, asking]);
+
+  // `quiet` is the background refresh: no spinner, and a failure keeps what's
+  // on screen.
+  const load = useCallback(
+    async (quiet = false) => {
+      if (inFlight.current) return;
+      inFlight.current = true;
+      if (!quiet) setLoading(true);
+      try {
+        const r = await fetch("/api/inbox", { cache: "no-store", headers: quiet ? BACKGROUND : undefined });
+        if (!r.ok) throw new Error("Open detections couldn't load. Try again.");
+        const next = (await r.json()) as Payload;
+        // Nothing moves under someone who is about to confirm.
+        if (quiet && (next.sourceError || askingRef.current)) return;
+        const before = dataRef.current;
+        if (quiet && before && before.env === next.env) {
+          const known = new Set(before.items.flatMap((i) => i.subject.detections.map((d) => d.id)));
+          const fresh = next.items.filter(
+            (i) => i.open && !i.snoozedUntil && i.subject.severity >= NEEDS_ATTENTION && i.subject.detections.some((d) => !known.has(d.id)),
+          ).length;
+          if (fresh) notify("today", fresh === 1 ? "Something new needs a look." : `${fresh} new things need a look.`, () => router.push("/inbox"));
+        }
+        setData(next);
+        setError(null);
+        loadedAt.current = Date.now();
+      } catch (e) {
+        if (!quiet) setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        inFlight.current = false;
+        setLoading(false);
+      }
+    },
+    [router],
+  );
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Keep the list current while it's on screen, and in the background only for
+  // someone who asked to be notified.
+  useEffect(() => {
+    const due = (age: number) => loadedAt.current > 0 && Date.now() - loadedAt.current >= age;
+    const t = window.setInterval(() => {
+      if (due(REFRESH_MS) && (document.visibilityState === "visible" || notifyOn())) void load(true);
+    }, 30_000);
+    const onShow = () => {
+      if (document.visibilityState === "visible" && due(STALE_MS)) void load(true);
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      window.clearInterval(t);
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, [load]);
+
+  // "New since you last looked": read when the list comes up, written when it
+  // goes away.
+  const env = data?.env;
+  useEffect(() => {
+    if (!env) return;
+    const read = () => {
+      const at = Number(localStorage.getItem(seenKey(env)));
+      setSince(at > 0 ? at : null);
+    };
+    const leave = () => localStorage.setItem(seenKey(env), String(Date.now()));
+    const onVisibility = () => (document.visibilityState === "visible" ? read() : leave());
+    try {
+      read();
+      document.addEventListener("visibilitychange", onVisibility);
+    } catch {
+      return;
+    }
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      leave();
+    };
+  }, [env]);
 
   // While something runs, refresh only the stored investigations.
   const refreshLocal = useCallback(async () => {
@@ -102,11 +203,26 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
   }, []);
 
   const anyRunning = data?.items.some((i) => isRunning(i.investigation)) ?? false;
+  const anyApplying = data?.items.some(isApplying) ?? false;
   useEffect(() => {
-    if (!anyRunning) return;
+    if (!anyRunning && !anyApplying) return;
     const t = window.setInterval(() => void refreshLocal().catch(() => {}), 3000);
     return () => window.clearInterval(t);
-  }, [anyRunning, refreshLocal]);
+  }, [anyRunning, anyApplying, refreshLocal]);
+
+  // Say how a verdict landed once Falcon has been read back.
+  const applying = useRef(new Set<string>());
+  useEffect(() => {
+    for (const i of data?.items ?? []) {
+      const inv = i.investigation;
+      if (!inv) continue;
+      if (inv.planStatus === "executing") applying.current.add(inv.id);
+      else if (applying.current.delete(inv.id)) {
+        if (inv.planProblem) toast(`${i.subject.title}: ${inv.planProblem}`, { kind: "error", ttl: 0 });
+        else toast(`Falcon is updated for ${i.subject.title}.`, { kind: "success" });
+      }
+    }
+  }, [data, toast]);
 
   const start = async (key: string, open: boolean) => {
     setStarting((s) => new Set(s).add(key));
@@ -142,22 +258,105 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
   const openCount = (data?.items ?? []).reduce((n, i) => n + i.subject.detections.length + i.subject.omitted, 0);
   const track = data?.track;
 
+  const isNew = (i: InboxItem) => since !== null && i.open && Date.parse(i.subject.newestAt ?? "") > since;
+  const fresh = all.filter((s) => s.id === "open" || s.id === "decide").flatMap((s) => s.items).filter(isNew);
+
+  const subject = current?.subject;
+  const ids = subject?.detections.map((d) => d.id) ?? [];
+  useAskAbout(
+    subject
+      ? ((subject.kind === "host" && hostContext({ hostname: subject.hostname, aid: subject.aid, detectionIds: ids })) ||
+          detectionsContext(subject.key, subject.title, ids))
+      : null,
+  );
+
+  // Hold on to the row being read, so a refresh can't swap the pane.
+  const currentKey = current?.subject.key ?? null;
+  useEffect(() => {
+    if (currentKey && picked !== currentKey) setPicked(currentKey);
+  }, [currentKey, picked]);
+
+  const focusRow = (key: string) =>
+    requestAnimationFrame(() => listRef.current?.querySelector<HTMLButtonElement>(`button[data-row="${CSS.escape(key)}"]`)?.focus());
+
+  /** Move on from a row that is about to leave the list. */
+  const advance = (key: string) => {
+    const at = visible.findIndex((i) => i.subject.key === key);
+    const next = visible[at + 1] ?? visible[at - 1];
+    setAsking(null);
+    setPicked(next?.subject.key ?? null);
+    if (!next) setDrawer(false);
+    else if (!drawer) focusRow(next.subject.key);
+  };
+
+  const onVerdict = (key: string, verdict: QuickVerdict, title: string) => {
+    toast(`${title}. Waiting for Falcon to confirm.`);
+    // A real threat still needs a response, so stay on it.
+    if (verdict === "false_positive") advance(key);
+    else setAsking(null);
+    void refreshLocal().catch(() => {});
+  };
+
+  const snooze = async (key: string, until: number | null) => {
+    try {
+      await postJson("/api/inbox/snooze", { subject_key: key, until });
+      setData((prev) => prev && { ...prev, items: prev.items.map((i) => (i.subject.key === key ? { ...i, snoozedUntil: until } : i)) });
+      return true;
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e), { kind: "error" });
+      return false;
+    }
+  };
+  const onLater = async (key: string, until: number, label: string) => {
+    if (!(await snooze(key, until))) return;
+    advance(key);
+    toast(`Back ${label.charAt(0).toLowerCase() + label.slice(1)}.`, { ttl: 8000, action: { label: "Undo", onClick: () => void snooze(key, null) } });
+  };
+
   const choose = (key: string) => {
+    setAsking(null);
     setPicked(key);
     if (!window.matchMedia("(min-width: 80rem)").matches) setDrawer(true);
   };
 
-  // Up and down move through the rows, so the pane can be read one after another.
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const rows = [...(listRef.current?.querySelectorAll<HTMLButtonElement>("button[data-row]") ?? [])];
-    const at = rows.indexOf(document.activeElement as HTMLButtonElement);
-    const next = rows[at + (e.key === "ArrowDown" ? 1 : -1)];
-    if (at < 0 || !next) return;
-    e.preventDefault();
-    next.focus();
-    setPicked(next.dataset.row ?? null);
+  const move = (by: 1 | -1) => {
+    const next = visible[visible.findIndex((i) => i.subject.key === currentKey) + by];
+    if (!next) return;
+    setAsking(null);
+    setPicked(next.subject.key);
+    if (!drawer) focusRow(next.subject.key);
   };
+
+  // Arrow keys inside the list, letters anywhere on the page. A letter only
+  // opens the confirmation; it never changes anything by itself.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !(e.target as HTMLElement).dataset.row) return;
+    e.preventDefault();
+    move(e.key === "ArrowDown" ? 1 : -1);
+  };
+  const onLetter = useRef<(e: KeyboardEvent) => void>(() => {});
+  onLetter.current = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || !current) return;
+    const el = e.target as HTMLElement;
+    if (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+    // Another panel is open on top of the list.
+    if (document.querySelector('[role="dialog"]:not([aria-hidden="true"])') && !drawer) return;
+    const key = e.key.toLowerCase();
+    if (key === "j" || key === "k") move(key === "j" ? 1 : -1);
+    else if (key === "f" && canDecide(current)) setAsking({ key: current.subject.key, what: "false_positive" });
+    else if (key === "t" && canDecide(current)) setAsking({ key: current.subject.key, what: "true_positive" });
+    else if (key === "r" && canWait(current) && !current.snoozedUntil) setAsking({ key: current.subject.key, what: "later" });
+    else if ((key === "f" || key === "t") && isUndecided(current)) {
+      const { id } = current.investigation!;
+      toast("Decide this one next to its evidence.", { action: { label: "Open it", onClick: () => router.push(`/investigations/${id}`) } });
+    } else return;
+    e.preventDefault();
+  };
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => onLetter.current(e);
+    document.addEventListener("keydown", h);
+    return () => document.removeEventListener("keydown", h);
+  }, []);
 
   const detail = current && (
     <TodayDetail
@@ -166,6 +365,14 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
       irEnabled={irEnabled}
       busy={starting.has(current.subject.key)}
       onStart={() => void start(current.subject.key, true)}
+      canDecide={canDecide(current)}
+      canWait={canWait(current)}
+      applying={isApplying(current)}
+      asking={asking?.key === current.subject.key ? asking.what : null}
+      onAsk={(what) => setAsking(what && { key: current.subject.key, what })}
+      onVerdict={(v, title) => onVerdict(current.subject.key, v, title)}
+      onLater={(until, label) => void onLater(current.subject.key, until, label)}
+      onBringBack={() => void snooze(current.subject.key, null)}
     />
   );
 
@@ -200,6 +407,20 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
         <ul className="mt-4 flex flex-wrap gap-2 text-[13px]">
           <Fact href="/queue" value={openCount} label={openCount === 1 ? "open detection" : "open detections"} />
           <Fact href="/hosts#contained" value={data.contained} label={data.contained === 1 ? "host isolated" : "hosts isolated"} />
+          {fresh.length > 0 && (
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  choose(fresh[0].subject.key);
+                  focusRow(fresh[0].subject.key);
+                }}
+                className="flex items-center gap-1.5 rounded-full border border-amber-800 px-3 py-1 text-amber-200 transition-colors hover:border-amber-600"
+              >
+                <span className="font-medium">{fresh.length}</span> new since you last looked
+              </button>
+            </li>
+          )}
           {track && track.decided > 0 && (
             <li className="flex items-center px-1.5 text-neutral-500">
               You agreed with {track.agreed} of {plural(track.decided, "proposed verdict")}
@@ -277,6 +498,7 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
                         key={i.subject.key}
                         item={i}
                         selected={i === current}
+                        fresh={isNew(i)}
                         busy={starting.has(i.subject.key)}
                         onPick={() => choose(i.subject.key)}
                       />
@@ -286,6 +508,11 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
               </section>
             );
           })}
+          {visible.length > 1 && (
+            <p className="hidden text-xs text-neutral-500 xl:block">
+              <Key>J</Key> and <Key>K</Key> move, <Key>F</Key> false positive, <Key>T</Key> true positive, <Key>R</Key> remind me. You always confirm first.
+            </p>
+          )}
         </div>
 
         {/* Beside the list on wide screens, a drawer everywhere else. */}
@@ -305,6 +532,10 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
   );
 }
 
+const Key = ({ children }: { children: string }) => (
+  <kbd className="rounded border border-neutral-700 px-1 font-sans text-neutral-400">{children}</kbd>
+);
+
 function Fact({ href, value, label }: { href: string; value: number; label: string }) {
   return (
     <li>
@@ -320,14 +551,16 @@ function Fact({ href, value, label }: { href: string; value: number; label: stri
   );
 }
 
-function Row({ item, selected, busy, onPick }: { item: InboxItem; selected: boolean; busy: boolean; onPick: () => void }) {
-  const { subject, investigation: inv, newSince, related } = item;
+function Row({ item, selected, fresh, busy, onPick }: { item: InboxItem; selected: boolean; fresh: boolean; busy: boolean; onPick: () => void }) {
+  const { subject, investigation: inv, newSince, related, snoozedUntil } = item;
   const Icon = KIND_ICON[subject.kind];
   const names = [...new Set(subject.detections.map((d) => d.name))];
   const line =
     inv?.status === "running"
       ? `${inv.phase}…`
-      : inv?.status === "ready" && inv.headline
+      : didntLand(item)
+        ? `Falcon wasn't updated. ${inv?.planProblem}`
+        : inv?.status === "ready" && inv.headline
         ? inv.headline
         : `${names.slice(0, 2).join(", ")}${names.length > 2 ? ` and ${names.length - 2} more` : ""}`;
   const count = subject.detections.length + subject.omitted;
@@ -348,16 +581,23 @@ function Row({ item, selected, busy, onPick }: { item: InboxItem; selected: bool
           <span className="flex items-baseline gap-2.5">
             <span className="truncate text-[15px] font-medium text-neutral-50">{subject.title}</span>
             {subject.contained && <span className="shrink-0 text-xs text-teal-300">Isolated</span>}
-            {newSince > 0 && <span className="shrink-0 text-xs text-amber-300">{newSince} new</span>}
+            {newSince > 0 ? (
+              <span className="shrink-0 text-xs text-amber-300">{newSince} new</span>
+            ) : (
+              fresh && <span className="shrink-0 text-xs text-amber-300">New</span>
+            )}
           </span>
           <span className="mt-0.5 block truncate text-sm text-neutral-400">{line}</span>
           <span className="mt-0.5 block truncate text-xs text-neutral-500">
             {subject.severityName} · {plural(count, "detection")}
             {subject.newestAt ? ` · ${ago(subject.newestAt)}` : ""}
+            {snoozedUntil ? ` · back ${when(snoozedUntil)}` : ""}
             {related ? ` · linked to ${related.others.length === 1 ? related.others[0] : `${related.others.length} other hosts`}` : ""}
           </span>
         </span>
-        {(busy || isRunning(inv)) && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-neutral-400" aria-label="Investigating" />}
+        {(busy || isRunning(inv) || isApplying(item)) && (
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-neutral-400" aria-label={isApplying(item) ? "Updating Falcon" : "Investigating"} />
+        )}
         {inv?.decision ? (
           <VerdictChip verdict={inv.decision} />
         ) : inv?.status === "ready" && inv.verdict ? (
