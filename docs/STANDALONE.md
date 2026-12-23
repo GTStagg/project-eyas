@@ -266,7 +266,7 @@ Once row 5 turns green, the `/shadow-ai` page's per-host **Block and remove** bu
 
 Read [`USERGUIDE.md`](./USERGUIDE.md) for the persona tour. As a starting point:
 
-- **SOC**: open `/queue`. Pick the top row, click **Investigate**. The agent will reconstruct the chain across detections, processes, hosts, and intel without you asking it to.
+- **SOC**: open **Today**. The most urgent host is already open beside the list. Click **Investigate** for a read-only investigation that proposes a verdict with its evidence, then review it and decide.
 - **Falcon admin**: open `/prevention`. The decision document tells you which prevention sliders are below recommended posture and what changing each one would mean for current detection volume.
 - **IR**: open `/hosts`, search for an affected host, click the per-host **IR** chip. The agentic IR workflow walks through quarantine → cleanup → verification → release with approval gates on every write.
 

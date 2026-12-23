@@ -20,7 +20,8 @@ This is an **unofficial reference implementation**, not a production replacement
 
 Single-operator security work, primarily:
 
-- **Triage at start of shift.** `/queue` ranks open detections (severity × recency × per-host concentration × uncontained-critical bonus), clusters them into campaigns (cross-host SHA-256 / image+technique / lateral-by-user), surfaces tuning candidates (FP-pattern + queue-drown signals), and produces a 5-section triage brief. Per-row Triage / IR chips hand off to chat with primer context including identity overlay for top-bucket rows.
+- **Start of shift.** Today (`/inbox`) groups open detections by host or person, most urgent first, and shows what is waiting for a decision. A read-only investigation, started by the operator, proposes a verdict with quoted evidence and a plan to approve.
+- **Triage in bulk.** `/queue` ranks open detections (severity × recency × per-host concentration × uncontained-critical bonus), clusters them into campaigns (cross-host SHA-256 / image+technique / lateral-by-user), surfaces tuning candidates (FP-pattern + queue-drown signals), and produces a 5-section triage brief. Per-row Triage / IR chips hand off to chat with primer context including identity overlay for top-bucket rows.
 - **Artifact pivot.** Paste any hash / IP / domain / URL into `/pivot` → Falcon Intel + custom IOC list + tenant detections + 30 days of NGSIEM telemetry, plus Threat Graph (hash → device aggregation for hashes, network-vertex summary for IP/domain). Returns a 5-section decision document.
 - **Host deep-dive.** **Write report** on a host's page (`/hosts/<host>`) runs a two-round fan-out for one AID: recent detections, open vulnerabilities (ExPRT-prioritized), live RTR introspection via Falcon-published scripts (Process / Service / RegisteredAV / BitLocker / EventLog), and identity exposure.
 - **Threat-actor exposure.** `/intel` walks 90 days of detections and runs deterministic three-path attribution server-side: (1) Falcon-native `adversary_ids` resolved against the Intel actor catalog — ground truth, same signal the Console uses; (2) extracted hashes / domains / IPs joined against Falcon Intel indicators (corroboration); (3) detection-text alias matching against a curated CrowdStrike actor map — heuristic. Provenance rendered per evidence row so the operator can tell ground truth from heuristic. Agent only synthesizes; no per-detection LLM fan-out. Surfaces only actors with tenant evidence — no flat global catalog.
@@ -103,7 +104,8 @@ The browser entry point at `/` is a free-form chat surface with full Falcon tool
 
 Curated agentic surfaces produce **decision documents, not ranked lists**:
 
-- **`/queue`** — detection triage with deterministic ranking, campaign clustering, identity overlay, tuning candidates, and a 5-section triage brief above the table.
+- **`/inbox` (Today)** — the first screen: what needs a decision, investigations, and verdicts confirmed one plan at a time.
+- **`/queue`** — detection triage with deterministic ranking, campaign clustering, identity overlay, tuning candidates, and a 5-section triage brief below the list.
 - **`/pivot`** — artifact pivot (hash/IP/domain/URL). Cross-source lookup mode fans out across Intel + IOC list + detections + NGSIEM telemetry; for hashes, an Execution lineage mode walks Threat Graph for lateral spread.
 - **`/intel`** — actor exposure with tenant evidence (no global catalog).
 - **`/recon`** — adversary-intelligence corpus exposure (domain/email) via Recon `preview_rule`.
@@ -113,7 +115,7 @@ Curated agentic surfaces produce **decision documents, not ranked lists**:
 - **`/prevention`** — Prevention Policy posture (sensor-ML slider, exclusions, behavioral coverage). Read-only, staged-build.
 - **`/briefing`** — daily report with Print/PDF + webhook send.
 - **`/hosts/<host>`** — host page with an on-request deep-dive (detections + vulns + live RTR introspection on Windows hosts + identity exposure).
-- **`/vulnerabilities/adversary-exposure`** — optional CVE × adversary enrichment, reachable from `/vulnerabilities`. Headline triage on the parent page uses the CISA KEV flag carried in the Spotlight CVE record itself, since Falcon Intel CVE→actor coverage is sparse on this tenant (~0/30 indicator hits measured).
+- **`/vulnerabilities/adversary-exposure`** — optional CVE × adversary enrichment, reachable from `/vulnerabilities`. Headline triage on the parent page uses the CISA KEV flag carried in the Spotlight CVE record itself, since Falcon Intel CVE→actor coverage can be sparse.
 
 Deterministic dashboards (`/detections`, `/hosts`, `/vulnerabilities`) lead with their data; `/queue` and `/vulnerabilities` offer a written summary or patch plan below it. Every dashboard row exposes deep-links into the chat surface via `?primer=<encoded prompt>` — the user reviews before sending. The `/detections` row drawer renders the full process-tree ancestry + delivery-vector verdict — converting "what fired" into "how it arrived." `/hosts` folds in host-groups inventory and per-host Host report / IR buttons.
 

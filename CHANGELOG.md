@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 — Today, investigations with plan approval, and a new look
 
 ### Added
 - **Today (`/inbox`), the first screen after signing in.** Open detections are grouped by

@@ -48,7 +48,10 @@ test.describe("Menu, Ask and Today", () => {
     if (await needsLook.isVisible()) {
       const details = page.getByRole("complementary", { name: "Details" });
       await expect(details.getByText("What was detected")).toBeVisible();
-      await expect(details.getByRole("button", { name: "Investigate", exact: true })).toBeVisible();
+      // A row that already has an investigation links to it instead.
+      const investigate = details.getByRole("button", { name: "Investigate", exact: true });
+      const existing = details.getByRole("link", { name: /^(Review and decide|Open investigation|See the record)$/ });
+      await expect(investigate.or(existing).first()).toBeVisible();
       await expect(details.getByRole("link", { name: "Host report" }).or(details.getByText("Account involved")).first()).toBeVisible();
     }
   });
