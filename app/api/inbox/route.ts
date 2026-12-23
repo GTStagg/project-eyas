@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   settleInterrupted();
   const localOnly = new URL(request.url).searchParams.get("local") === "1";
-  let work: OpenWork = { subjects: [], campaigns: [], contained: 0, open: 0, elsewhere: 0 };
+  let work: OpenWork = { subjects: [], campaigns: [], contained: 0, open: 0, elsewhere: 0, confirmedMissed: 0 };
   let sourceError: string | null = null;
   if (!localOnly) {
     try {
@@ -52,5 +52,5 @@ export async function GET(request: Request) {
   // Investigations whose detections are no longer open still belong here.
   for (const s of byKey.values()) items.push({ subject: s.subject, investigation: s.summary, newSince: 0, leftover: false, open: false, snoozedUntil: null });
   const meanings = meaningsFor(envId, items.flatMap((i) => i.subject.detections.map((d) => d.name)));
-  return NextResponse.json({ ok: true, env: envId, items, meanings, track: trackRecord(envId), contained: work.contained, openTotal: work.open, elsewhere: work.elsewhere, sourceError });
+  return NextResponse.json({ ok: true, env: envId, items, meanings, track: trackRecord(envId), contained: work.contained, openTotal: work.open, elsewhere: work.elsewhere, confirmedMissed: work.confirmedMissed, sourceError });
 }

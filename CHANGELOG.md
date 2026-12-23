@@ -30,6 +30,11 @@
   highlighted. The original is one click away.
 - **What a detection means, in a sentence.** Today, investigations and host pages show
   Falcon's own description next to the name. Choosing a verdict explains what it means.
+- **Confirmed threats stay in view until they're closed.** A true positive verdict says a
+  threat is real, not that it's gone. Hosts and accounts with one now sit under "Confirmed,
+  still to clean up" on Today, with what's left to do, until their detections are closed in
+  Falcon. That includes ones confirmed outside Eyas, verdicts Falcon was never told about,
+  and threats older than 14 days, which wait behind a link.
 - **"Still for you to do" beside a plan.** It lists what Eyas won't do for you, such as
   resetting passwords, removing persistence or releasing an isolated host.
 - **Ask opens beside the page.** The page stays readable and usable, the cursor is already in
@@ -42,6 +47,8 @@
   view.
 
 ### Changed
+- **Confirming a threat no longer moves its host down Today.** Its severity and place stay the
+  same until the threat is closed or the host is isolated.
 - **Coming back keeps your place.** Today and Detections show the same row, filter and
   scroll position when you return, and refresh behind it. Cancelling an action you were
   about to start in chat takes you back to where you started it.

@@ -25,6 +25,7 @@ export type IdentityDetection = {
   source_endpoint_host_name?: string;
   destination_endpoint_host_name?: string;
   falcon_host_link?: string;
+  tags?: string[];
 };
 
 export type IdentityDetectionOptions = {
@@ -52,6 +53,7 @@ const FIELDS: (keyof IdentityDetection)[] = [
   "source_endpoint_host_name",
   "destination_endpoint_host_name",
   "falcon_host_link",
+  "tags",
 ];
 
 /** Arguments for falcon_search_detections. `now` is injectable for tests. */

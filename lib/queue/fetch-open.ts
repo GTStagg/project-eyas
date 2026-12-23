@@ -2,9 +2,9 @@ import "server-only";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { Detection } from "@/components/DetectionsTable";
 import { fetchIdentityDetections } from "@/lib/identity/fetch-detections";
-import type { IdentityDetection } from "@/lib/identity/detections";
+import { shapeIdentityDetections, type IdentityDetection } from "@/lib/identity/detections";
 import { nativeSearchPayload } from "@/lib/mcp/native-payload";
-import { WINDOW_DAYS, collectOpen, windowStart, type OpenDetections } from "./open";
+import { WINDOW_DAYS, collectConfirmed, collectOpen, windowStart, type OpenDetections, type Search } from "./open";
 import type { RankInput } from "./rank";
 
 // Open detections for the queue and the inbox.
@@ -12,22 +12,22 @@ import type { RankInput } from "./rank";
 export { WINDOW_DAYS } from "./open";
 const IDP_LIMIT = 50;
 
+const searchDetections =
+  (client: Client): Search =>
+  async (filter, limit, sort, offset) => {
+    const p = await nativeSearchPayload(client, "falcon_search_detections", { filter, limit, sort, ...(offset && { offset }) });
+    // No access reads as an empty list here. The page's own access check says so.
+    if (p.scope_pending === true) return { rows: [], total: 0 };
+    if (p.ok !== true) throw new Error(String(p.error ?? "Falcon didn't return the open detections."));
+    return { rows: (p.items ?? []) as Detection[], total: typeof p.total === "number" ? p.total : null };
+  };
+
 /** Open ENDPOINT detections (product:'epp'). The Alerts API returns every
  *  product, and a chatty correlation rule would otherwise drown them out.
  *  Identity detections come from fetchOpenIdpDetections and correlation-rule
  *  results live on /ngsiem. */
 export async function fetchOpenEndpointDetections(client: Client, alsoHosts: string[] = []): Promise<OpenDetections> {
-  return collectOpen(
-    async (filter, limit, sort, offset) => {
-      const p = await nativeSearchPayload(client, "falcon_search_detections", { filter, limit, sort, ...(offset && { offset }) });
-      // No access reads as an empty list here. The page's own access check says so.
-      if (p.scope_pending === true) return { rows: [], total: 0 };
-      if (p.ok !== true) throw new Error(String(p.error ?? "Falcon didn't return the open detections."));
-      return { rows: (p.items ?? []) as Detection[], total: typeof p.total === "number" ? p.total : null };
-    },
-    windowStart(),
-    alsoHosts,
-  );
+  return collectOpen(searchDetections(client), windowStart(), alsoHosts);
 }
 
 export async function fetchOpenIdpDetections(client: Client): Promise<RankInput[]> {
@@ -49,42 +49,54 @@ export async function fetchOpenIdpDetections(client: Client): Promise<RankInput[
     items = [];
   }
 
-  if (items.length === 0) return [];
+  return items.map(fromIdentity);
+}
 
-  // Normalize to the Detection shape so rankDetections can score uniformly.
-  // The hostname slot on the synthetic device gets source_endpoint_host_name
-  // (with .domain stripped) so the per-host concentration counter still
-  // works across endpoint + identity rows on the same machine.
-  return items.map((it) => {
-    const rawHost = it.source_endpoint_host_name ?? "";
-    const shortHost = rawHost.split(".")[0]?.toUpperCase() || "";
-    return {
-      source: "idp" as const,
-      composite_id: it.composite_id,
-      id: it.id,
-      severity: it.severity,
-      severity_name: it.severity_name,
-      display_name: it.display_name,
-      description: it.description,
-      created_timestamp: it.created_timestamp,
-      status: it.status,
-      tactic: it.tactic,
-      technique: it.technique,
-      user_name: it.user_name ?? it.source_account_name,
-      device: shortHost
-        ? { hostname: shortHost, platform_name: "Identity" }
-        : undefined,
-      falcon_host_link: it.falcon_host_link,
-      // IDP-specific extras for UI rendering — typed as additional fields on
-      // QueueRow downstream.
-      idp_user_name: it.user_name ?? it.source_account_name,
-      idp_source_account: it.source_account_name
-        ? `${it.source_account_domain ?? ""}\\${it.source_account_name}`.replace(
-            /^\\/,
-            "",
-          )
-        : undefined,
-      idp_source_endpoint: it.source_endpoint_host_name,
-    } as RankInput;
-  });
+/** Confirmed threats that are still open. They stay on Today past its window,
+ *  so a real one can't age out before it's dealt with. */
+export async function fetchConfirmedOpen(client: Client): Promise<{ rows: RankInput[]; missed: number | null }> {
+  const search = searchDetections(client);
+  const [epp, idp] = await Promise.all([collectConfirmed(search, "epp"), collectConfirmed(search, "idp")]);
+  return {
+    rows: [...epp.rows.map((r) => ({ ...r, source: "epp" as const })), ...shapeIdentityDetections(idp.rows).map(fromIdentity)],
+    missed: epp.missed === null || idp.missed === null ? null : epp.missed + idp.missed,
+  };
+}
+
+/** Normalize to the Detection shape so rankDetections can score uniformly.
+ *  The hostname slot on the synthetic device gets source_endpoint_host_name
+ *  (with .domain stripped) so the per-host concentration counter still
+ *  works across endpoint + identity rows on the same machine. */
+function fromIdentity(it: IdentityDetection): RankInput {
+  const rawHost = it.source_endpoint_host_name ?? "";
+  const shortHost = rawHost.split(".")[0]?.toUpperCase() || "";
+  return {
+    source: "idp" as const,
+    composite_id: it.composite_id,
+    id: it.id,
+    severity: it.severity,
+    severity_name: it.severity_name,
+    display_name: it.display_name,
+    description: it.description,
+    created_timestamp: it.created_timestamp,
+    status: it.status,
+    tactic: it.tactic,
+    technique: it.technique,
+    user_name: it.user_name ?? it.source_account_name,
+    device: shortHost
+      ? { hostname: shortHost, platform_name: "Identity" }
+      : undefined,
+    falcon_host_link: it.falcon_host_link,
+    tags: it.tags,
+    // IDP-specific extras for UI rendering — typed as additional fields on
+    // QueueRow downstream.
+    idp_user_name: it.user_name ?? it.source_account_name,
+    idp_source_account: it.source_account_name
+      ? `${it.source_account_domain ?? ""}\\${it.source_account_name}`.replace(
+          /^\\/,
+          "",
+        )
+      : undefined,
+    idp_source_endpoint: it.source_endpoint_host_name,
+  } as RankInput;
 }

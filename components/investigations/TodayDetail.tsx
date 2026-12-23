@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { ChartNoAxesColumn, Link2, Loader2 } from "lucide-react";
 import type { InboxItem, QuickVerdict, SubjectDetection } from "@/lib/investigations/types";
+import { stillToCleanUp } from "@/lib/investigations/todo";
+import { needsCleanUp } from "@/lib/investigations/today";
 import { IrChip, endpointIrEligibility, identityIrEligibility } from "../irEligibility";
 import { buildPrimerHref } from "../primerHandoff";
 import HostLink from "../HostLink";
@@ -136,6 +138,7 @@ export default function TodayDetail({
           )}
         </div>
       )}
+      {open && ((subject.confirmed ?? 0) > 0 || needsCleanUp(item)) && !applying && <CleanUp item={item} />}
       {inv?.status === "failed" && <p className="text-sm text-amber-300">The last investigation didn&apos;t finish.</p>}
 
       {snoozedUntil && (
@@ -312,6 +315,33 @@ export default function TodayDetail({
         </Block>
       )}
     </div>
+  );
+}
+
+/** A verdict doesn't fix anything, so this says what would. */
+function CleanUp({ item }: { item: InboxItem }) {
+  const list = stillToCleanUp(item);
+  const suggested = list.some((t) => t.suggested);
+  const n = item.subject.confirmed ?? 0;
+  const names = [...new Set(item.subject.threats?.map((t) => t.name))];
+  return (
+    <section className="rounded-lg border border-red-900/60 bg-red-950/20 p-3.5 text-sm" aria-labelledby="cleanup-title">
+      <h3 id="cleanup-title" className="font-medium text-neutral-50">
+        {n > 0 ? `${plural(n, "confirmed detection")} still open` : "Confirmed here, but Falcon doesn't have the verdict"}
+      </h3>
+      {names.length > 0 && <p className="mt-0.5 text-neutral-400">{names.slice(0, 3).join(", ")}{names.length > 3 && ` and ${names.length - 3} more`}</p>}
+      <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-neutral-300 marker:text-neutral-600">
+        {list.map((t) => (
+          <li key={t.text}>
+            {t.text}
+            {t.suggested && <span className="text-neutral-500"> *</span>}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2.5 text-xs text-neutral-500">
+        Eyas doesn&apos;t do or track these.{suggested && " * Suggested by the investigation, so check it first."}
+      </p>
+    </section>
   );
 }
 
