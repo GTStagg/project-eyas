@@ -117,6 +117,8 @@ export type PlanStep = {
   undo: string;
   check: string;
   warning?: string;
+  /** One detection for each different activity the operator added by hand. */
+  decided?: Array<Omit<SubjectDetection, "label">>;
 };
 
 export type StepResult = {
@@ -233,25 +235,29 @@ export type InboxItem = {
   snoozedUntil: number | null;
 };
 
-/** Open detections that are the same activity, for showing before confirming. */
+/** Open detections that are one activity, for showing before confirming. */
 export type MatchGroup = {
+  /** Matches something already decided. Otherwise the operator has to add it. */
+  same: boolean;
   names: string[];
   severity: number;
+  /** These tell apart groups whose names and commands look alike. */
+  user?: string;
+  file?: string;
+  sha256?: string;
   items: Array<{ command: string; at?: string }>;
 };
 
 export type MatchPreview = {
   ok: true;
   verdict: QuickVerdict;
-  /** Null when nothing matches. */
+  /** Null when there is nothing to offer. */
   hash: string | null;
-  count: number;
-  title: string;
   impact: string;
   undo: string;
   groups: MatchGroup[];
-  /** Undecided detections on the host that don't match and stay as they are. */
-  others: number;
+  /** Undecided detections on the host that aren't offered and stay as they are. */
+  left: number;
   /** Only the newest open detections were looked at, or only some can go at once. */
   partial: boolean;
 };

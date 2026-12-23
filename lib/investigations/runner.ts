@@ -15,7 +15,7 @@ import { requiresApproval } from "@/lib/mcp/write-tools";
 import { clusterCampaigns, type Campaign } from "@/lib/queue/campaigns";
 import { WINDOW_DAYS, fetchOpenEndpointDetections, fetchOpenIdpDetections } from "@/lib/queue/fetch-open";
 import { rankDetections } from "@/lib/queue/rank";
-import { findMatches, takeMatches } from "./matching";
+import { findMatches, pickGroups, showGroup, takeMatches, type FoundGroup } from "./matching";
 import { compileMatching, compilePlan, executePlan, planHash } from "./plan";
 import { FINAL_NUDGE, INVESTIGATION_SYSTEM, INVESTIGATION_TOOLS, investigationPrompt, repairPrompt } from "./prompt";
 import { describeRunError, groundReport, parseReport } from "./report";
@@ -31,6 +31,9 @@ import type { EvidenceItem, HostFacts, MatchPreview, PlanStep, QuickVerdict, Sub
 export const MAX_CONCURRENT = 3;
 const MAX_ITERATIONS = 12;
 const SUBJECT_TTL_MS = 5 * 60 * 1000;
+/** Long enough to read through a busy host's list. Each detection's state is
+ *  read again right before the update. */
+const MATCH_TTL_MS = 30 * 60 * 1000;
 /** How many open detections are compared, and how many one approval can cover. */
 const MATCH_SCAN = 1000;
 const MATCH_LIMIT = 500;
@@ -41,7 +44,7 @@ const g = globalThis as unknown as {
     live: Map<string, AbortController>;
     subjects: { envId: string; at: number; list: Subject[] } | null;
     /** Match previews on screen, by hash. */
-    matches: Map<string, { envId: string; id: string; at: number; steps: PlanStep[] }>;
+    matches: Map<string, { envId: string; id: string; at: number; verdict: QuickVerdict; groups: FoundGroup[] }>;
   };
 };
 const state: NonNullable<typeof g.__eyasInvestigations> = (g.__eyasInvestigations ??= { live: new Map(), subjects: null, matches: new Map() });
@@ -182,8 +185,8 @@ export async function applyVerdict(subjectKey: string, verdict: QuickVerdict, ha
 
 const NO_VERDICT: Refused = { ok: false, status: 409, error: "Record a verdict in Falcon first." };
 
-/** Other open detections on the host that are the same activity as ones the
- *  operator decided. The list is kept here under its hash: a busy host gets
+/** The host's other open detections by activity: the ones that match a
+ *  decision, and different ones the operator can add. The list is kept here under its hash: a busy host gets
  *  new detections all the time, and approving must run what was on screen. */
 export async function previewMatching(id: string): Promise<MatchPreview | Refused> {
   const envId = getActiveEnvironmentId();
@@ -206,44 +209,47 @@ export async function previewMatching(id: string): Promise<MatchPreview | Refuse
     const d = toDetection(a, cid);
     return d.recorded ? [] : [d];
   });
-  const { ids, groups } = findMatches(verdict, store.decidedOn(envId, inv.subjectKey), open);
-  const kept = takeMatches(groups, MATCH_LIMIT);
-  const chosen = kept.flatMap((x) => x.items.map((i) => i.id));
-  const steps = compileMatching(id, subject.title, verdict, chosen);
+  const found = findMatches(verdict, store.decidedOn(envId, inv.subjectKey), open);
+  const groups = takeMatches(found.groups, MATCH_LIMIT);
+  const total = (list: FoundGroup[]) => list.reduce((n, x) => n + x.items.length, 0);
+  // Every group on the list, only to hash it and describe what it would do.
+  const steps = compileMatching(id, subject.title, verdict, groups);
   const now = Date.now();
-  for (const [h, m] of state.matches) if (now - m.at > SUBJECT_TTL_MS) state.matches.delete(h);
+  for (const [h, m] of state.matches) if (now - m.at > MATCH_TTL_MS) state.matches.delete(h);
   const hash = steps.length ? planHash(id, envId, steps) : null;
-  if (hash) state.matches.set(hash, { envId, id, at: now, steps });
+  if (hash) state.matches.set(hash, { envId, id, at: now, verdict, groups });
   return {
     ok: true,
     verdict,
     hash,
-    count: chosen.length,
-    title: steps[0]?.title ?? "",
     impact: steps[0]?.impact ?? "",
     undo: steps[0]?.undo ?? "",
-    groups: kept.map((x) => ({ ...x, items: x.items.map(({ command, at }) => ({ command, at })) })),
-    others: open.length - ids.length,
-    partial: walk.truncated || ids.length > chosen.length,
+    groups: groups.map(showGroup),
+    left: found.left,
+    partial: walk.truncated || total(found.groups) > total(groups),
   };
 }
 
-/** The operator confirmed a match preview. Synchronous, so it runs once. */
-export function applyMatching(id: string, hash: string): StartResult {
+/** The operator confirmed these groups of a match preview, by position.
+ *  Synchronous, so it runs once. */
+export function applyMatching(id: string, hash: string, picks: unknown): StartResult {
   settleInterrupted();
   const envId = getActiveEnvironmentId();
   const shown = state.matches.get(hash);
-  if (!shown || shown.id !== id || shown.envId !== envId || Date.now() - shown.at > SUBJECT_TTL_MS) {
+  if (!shown || shown.id !== id || shown.envId !== envId || Date.now() - shown.at > MATCH_TTL_MS) {
     return { ok: false, status: 409, error: "This list is out of date. Check again." };
   }
   const inv = store.getInvestigation(envId, id);
-  if (!inv?.recorded || !(shown.steps[0].args.add_tags as string[]).includes(inv.recorded)) return NO_VERDICT;
+  if (!inv?.recorded || inv.recorded !== shown.verdict) return NO_VERDICT;
+  const chosen = pickGroups(shown.groups, picks);
+  const steps = chosen ? compileMatching(id, inv.title, shown.verdict, chosen) : [];
+  if (steps.length === 0) return { ok: false, status: 400, error: "Choose at least one group from the list." };
   if (store.runningFor(envId, inv.subjectKey) || store.isApplying(envId, inv.subjectKey)) {
     return { ok: false, status: 409, error: "Something is already running for this. Wait for it to finish." };
   }
   state.matches.delete(hash);
-  const plan = store.createMatching(id, envId, shown.steps);
-  if (!plan || !startPlan(envId, id, plan.planId, plan.hash, shown.steps.map((s) => s.id))) {
+  const plan = store.createMatching(id, envId, steps);
+  if (!plan || !startPlan(envId, id, plan.planId, plan.hash, steps.map((s) => s.id))) {
     return { ok: false, status: 409, error: "It couldn't start. Check again." };
   }
   return { ok: true, id };
