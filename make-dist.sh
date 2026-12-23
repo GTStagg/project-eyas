@@ -22,6 +22,13 @@ PIN_FALCON_MCP=$(node -e "process.stdout.write(require('./versions.json')['mcp-s
 PIN_FALCON_MCP_PKG=$(node -e "process.stdout.write(require('./versions.json')['mcp-server-package'])")
 PIN_FALCON_MCP_GIT=$(node -e "process.stdout.write(require('./versions.json')['mcp-server-git'])")
 PIN_FALCON_MCP_REF=$(node -e "process.stdout.write(require('./versions.json')['mcp-server-ref'])")
+# Python packages (and the tools that build the wheel) must have been on the
+# index this long. PYTHON_PACKAGE_MIN_AGE_DAYS=0 turns the limit off, e.g. for a
+# mirror that doesn't report upload times.
+PYTHON_PACKAGE_MIN_AGE_DAYS="${PYTHON_PACKAGE_MIN_AGE_DAYS:-$(node -e "process.stdout.write(String(require('./versions.json')['python-package-min-age-days']))")}"
+# First pip with a dependable --uploaded-prior-to. Pinned: it is fetched before
+# the limit can apply.
+PIN_PIP=26.3
 # Network overlay: on hosts behind a package mirror, internal/build.env sets
 # PIP_INDEX_URL / PIP_TRUSTED_HOST / PIP_CONSTRAINT and may redefine
 # fetch_prebuild (below). Absent (public checkout) → PyPI + direct GitHub.
@@ -277,6 +284,17 @@ if command -v python3 >/dev/null 2>&1; then
     done
   fi
   "$PY_BUILD" -m venv "$TMPVENV" >/dev/null
+  PYTHON_PACKAGES_BEFORE=""
+  if [ "$PYTHON_PACKAGE_MIN_AGE_DAYS" != "0" ]; then
+    if ! "$TMPVENV/bin/pip" install --quiet "pip==${PIN_PIP}" >/dev/null; then
+      echo "  ERROR: could not install pip ${PIN_PIP} (needs Python 3.10+), which applies the package age limit." >&2
+      exit 1
+    fi
+    PYTHON_PACKAGES_BEFORE=$(node -e "process.stdout.write(new Date(Date.now()-Number(process.argv[1])*864e5).toISOString().slice(0,10)+'T00:00:00Z')" "$PYTHON_PACKAGE_MIN_AGE_DAYS")
+    # Read by every pip call below, including the isolated wheel build.
+    export PIP_UPLOADED_PRIOR_TO="$PYTHON_PACKAGES_BEFORE"
+    ok "Python packages limited to those published before ${PYTHON_PACKAGES_BEFORE%T*}"
+  fi
   FM_CLONE="$OUT_DIR/falcon-mcp-src"
   FM_OK=1
   # Full clone + checkout (not --depth 1): the pinned SHA may not be branch HEAD.
@@ -364,6 +382,7 @@ MCP server source: ${PIN_FALCON_MCP_GIT}
 MCP server commit: ${PIN_FALCON_MCP_REF}
 
 Wheel target: python ${WHEELS_PYTHON_VERSION} / ${WHEELS_PIP_PLATFORM}
+Python packages published before: ${PYTHON_PACKAGES_BEFORE:-no limit}
 EOF
 cat > "$STAGE/build-info.json" <<EOF
 {

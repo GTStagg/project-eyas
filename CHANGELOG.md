@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Security
+- **Python packages must be at least two weeks old.** The dev server and the bundle build
+  used to take the newest version of each Python package `eyas-mcp` needs, even one
+  published that day. Both now skip anything published in the last 14 days. The limit is
+  in `versions.json`, and a mirror that doesn't report upload times can turn it off. The
+  Docker image already installs from a locked list.
+
 ## 0.12.0 — Today, investigations with plan approval, and a new look
 
 ### Added

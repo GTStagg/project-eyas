@@ -21,6 +21,8 @@ cd "$SCRIPT_DIR"
 if command -v uv >/dev/null 2>&1; then
   PKG=$(node -e "process.stdout.write(require('./versions.json')['mcp-server-package'])")
   SPEC=$(node -e "const v=require('./versions.json');process.stdout.write('git+'+v['mcp-server-git']+'@'+v['mcp-server-ref'])")
+  # Same age limit as the app (lib/mcp/package-age.ts).
+  export UV_EXCLUDE_NEWER="${UV_EXCLUDE_NEWER:-$(node -e "const d=require('./versions.json')['python-package-min-age-days'];process.stdout.write(new Date(Date.now()-d*864e5).toISOString().slice(0,10)+'T00:00:00Z')")}"
   step "Refreshing uv cache for ${PKG}…"
   uv cache clean "$PKG" >/dev/null 2>&1 || true
   ok "uv cache cleared"
