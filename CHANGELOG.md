@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Changed
+- **New branding.** The original Eyas falcon with title-case lettering in the menu and on
+  the sign-in pages, matching app icons and favicons, a new set of menu icons, and new
+  README and social preview artwork. Text is set in Inter, the light theme has a warmer
+  background with white panels, and the page you're on is marked in red in the menu.
+
 ### Security
 - **Python packages must be at least two weeks old.** The dev server and the bundle build
   used to take the newest version of each Python package `eyas-mcp` needs, even one

@@ -6,7 +6,8 @@
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Fingerprint, FolderSearch, MessageSquare, Search, Server, type LucideIcon } from "lucide-react";
+import { Fingerprint, FolderSearch, MessageSquare, Search, Server } from "lucide-react";
+import type { Icon } from "./brandIcons";
 import { PINNED_ITEMS } from "@/lib/nav";
 import { useNavGating } from "@/lib/hooks/useNavGating";
 import type { InboxItem } from "@/lib/investigations/types";
@@ -15,7 +16,7 @@ import { buildPrimerHref } from "./primerHandoff";
 const Ctx = createContext<() => void>(() => {});
 export const useCommandPalette = () => useContext(Ctx);
 
-type Entry = { id: string; group: string; label: string; hint?: string; icon: LucideIcon; href: string };
+type Entry = { id: string; group: string; label: string; hint?: string; icon: Icon; href: string };
 
 const INDICATOR = /^(?:[a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64}|(?:\d{1,3}\.){3}\d{1,3}|https?:\/\/\S+|(?:[a-z0-9-]+\.)+[a-z]{2,})$/i;
 const HOSTNAME = /^[a-z0-9][a-z0-9._-]{2,62}$/i;

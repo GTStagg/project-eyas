@@ -374,7 +374,7 @@ export function ControlChatPanel({
                 type="button"
                 onClick={() => void send(input)}
                 disabled={!input.trim()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-brand-600 bg-brand-600 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md border border-brand-600 bg-brand-600 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Send
                 <CornerDownLeft className="h-3.5 w-3.5" strokeWidth={2} />

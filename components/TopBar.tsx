@@ -23,13 +23,14 @@ export default function TopBar({
   return (
     <header className="sticky top-0 z-30 shrink-0 border-b border-neutral-800 bg-neutral-950/85 backdrop-blur-xl">
       <div className="relative flex h-14 items-center justify-between gap-3 px-3 sm:px-4">
-        <div className="flex min-w-0 items-center gap-3">
+        {/* A title that doesn't fit wraps out of sight. */}
+        <div className="flex h-9 min-w-9 flex-wrap items-center gap-x-3 overflow-hidden">
           <button
             type="button"
             onClick={onMenuClick}
             aria-label={sidebarOpen ? "Close menu" : "Open menu"}
             aria-expanded={sidebarOpen}
-            className="relative flex h-9 w-9 items-center justify-center rounded-md border border-neutral-800 bg-neutral-950/40 text-neutral-300 transition-[border-color,background-color,color] duration-150 hover:border-neutral-700 hover:bg-neutral-900 hover:text-neutral-50 md:hidden"
+            className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-neutral-800 bg-neutral-950/40 text-neutral-300 transition-[border-color,background-color,color] duration-150 hover:border-neutral-700 hover:bg-neutral-900 hover:text-neutral-50 md:hidden"
           >
             <Menu
               className={`absolute h-4 w-4 transition-all duration-200 ${
@@ -45,7 +46,7 @@ export default function TopBar({
             />
           </button>
           {title ? (
-            <div className="truncate text-[15px] font-medium text-neutral-100 md:hidden">{title}</div>
+            <div className="h-9 truncate text-[15px] font-medium leading-9 text-neutral-100 md:hidden">{title}</div>
           ) : null}
         </div>
 

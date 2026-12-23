@@ -1,17 +1,17 @@
 import "./globals.css";
 import AppProviders from "@/components/AppProviders";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 
 // Self-hosted to keep the build hermetic: next/font/google fetches from
 // Google's CDN at build time, which the corporate TLS-intercepting proxy
 // breaks (UNABLE_TO_GET_ISSUER_CERT_LOCALLY). These are the variable woff2
 // files (full weight axis), latin subset — matching the prior Google pins.
-const interTight = localFont({
-  src: "./fonts/inter-tight-latin-wght-normal.woff2",
-  variable: "--font-inter-tight",
+const inter = localFont({
+  src: "./fonts/inter-latin-wght-normal.woff2",
+  variable: "--font-inter",
   display: "swap",
-  weight: "400 800",
+  weight: "100 900",
 });
 
 const jetbrainsMono = localFont({
@@ -24,7 +24,12 @@ const jetbrainsMono = localFont({
 export const metadata: Metadata = {
   title: "Eyas — Agentic Console",
   description:
-    "Eyas. An unofficial agentic console for CrowdStrike Falcon. Not an official CrowdStrike product.",
+    "Powered by eyas-mcp. Independent proof of concept. Not an official CrowdStrike product.",
+  manifest: "/icon.webmanifest",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#080f14",
 };
 
 // Pre-hydration script — reads the persisted theme and stamps data-theme on
@@ -35,7 +40,7 @@ const themeBootstrap = `(function(){try{var t=localStorage.getItem("eyas-theme")
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${interTight.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>

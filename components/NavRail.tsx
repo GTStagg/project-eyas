@@ -25,6 +25,8 @@ export function setNavCollapsed(collapsed: boolean) {
 const iconButton =
   "flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-100";
 
+const ACTIVE = "bg-neutral-800/80 !text-brand-600";
+
 export default function NavRail() {
   const pathname = usePathname();
   const { visibleGroups } = useNavGating();
@@ -59,7 +61,7 @@ export default function NavRail() {
             href={href}
             aria-label={label}
             title={label}
-            className={`${iconButton} ${isNavActive(href, pathname) ? "bg-neutral-800/80 text-neutral-50" : ""}`}
+            className={`${iconButton} ${isNavActive(href, pathname) ? ACTIVE : ""}`}
           >
             <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
           </Link>
@@ -74,7 +76,7 @@ export default function NavRail() {
               onClick={() => setNavCollapsed(false)}
               aria-label={`Show ${g.label} pages`}
               title={g.label}
-              className={`${iconButton} ${g.items.some((i) => isNavActive(i.href, pathname)) ? "bg-neutral-800/80 text-neutral-50" : ""}`}
+              className={`${iconButton} ${g.items.some((i) => isNavActive(i.href, pathname)) ? ACTIVE : ""}`}
             >
               <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
             </button>

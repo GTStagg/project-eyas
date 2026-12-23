@@ -82,7 +82,7 @@ export default function PendingActionCard({
                 type="button"
                 onClick={onStart}
                 disabled={busy}
-                className="flex items-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-brand-500 disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600"
+                className="flex items-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600"
               >
                 <Play className="h-3 w-3" strokeWidth={2.5} fill="currentColor" />
                 Start

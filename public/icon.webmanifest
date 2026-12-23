@@ -1,0 +1,14 @@
+{
+  "name": "Eyas — Agentic Console",
+  "short_name": "Eyas",
+  "description": "Independent proof of concept. Not an official CrowdStrike product.",
+  "start_url": "/inbox",
+  "display": "browser",
+  "background_color": "#080f14",
+  "theme_color": "#080f14",
+  "icons": [
+    { "src": "/app-icon-128.png", "sizes": "128x128", "type": "image/png" },
+    { "src": "/app-icon-256.png", "sizes": "256x256", "type": "image/png" },
+    { "src": "/app-icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

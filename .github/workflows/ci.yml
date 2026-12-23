@@ -101,7 +101,7 @@ jobs:
           test "$(docker exec eyas stat -c %a /app/data/eyas.db)" = "600"
           docker exec eyas test -f /app/LICENSE
           docker exec eyas test -f /app/licenses/THIRD-PARTY-NOTICES.txt
-          docker exec eyas test -f /app/licenses/fonts/InterTight-OFL.txt
+          docker exec eyas test -f /app/licenses/fonts/Inter-OFL.txt
       - name: Container logs
         if: always()
         run: docker logs eyas || true
