@@ -92,6 +92,22 @@ export default function HostDetail({ id, irEnabled }: { id: string; irEnabled: b
           <SkeletonRows rows={3} className="h-24" />
         ) : "scope_pending" in found.data ? (
           <NeedsAccess what="Hosts: read" />
+        ) : "similar" in found.data && found.data.similar.length > 0 ? (
+          <Section title="No host has exactly this name" hint="These come close. Pick the one you mean.">
+            <ul className="divide-y divide-neutral-800 overflow-hidden rounded-xl border border-neutral-800">
+              {found.data.similar.map((h) => (
+                <li key={h.aid}>
+                  <Link href={`/hosts/${h.aid}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-neutral-900/70">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-medium text-neutral-50">{h.hostname ?? h.aid}</span>
+                      <span className="text-xs text-neutral-500">{[h.os ?? h.platform, h.lastUser, h.lastSeen && `seen ${ago(h.lastSeen)}`].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-neutral-600" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Section>
         ) : (
           <EmptyRow>
             No host with this name or id has a Falcon sensor here.{" "}
@@ -168,7 +184,15 @@ export default function HostDetail({ id, irEnabled }: { id: string; irEnabled: b
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Open detections" value={d ? d.openTotal.toLocaleString() : "–"} sub={d?.closedTotal ? `${d.closedTotal.toLocaleString()} closed in 30 days` : undefined} tone={d?.open.some((x) => x.severity >= 60) ? "bad" : undefined} />
+        <StatTile label="Open detections" value={d ? d.openTotal.toLocaleString() : "–"} sub={
+            [
+              // Today and Detections count the last 14 days, so say when this differs.
+              d?.recentTotal != null && d.recentTotal !== d.openTotal && `${d.recentTotal.toLocaleString()} from the last 14 days`,
+              d?.closedTotal && `${d.closedTotal.toLocaleString()} closed in 30 days`,
+            ]
+              .filter(Boolean)
+              .join(", ") || undefined
+          } tone={d?.open.some((x) => x.severity >= 60) ? "bad" : undefined} />
         <StatTile label="Being exploited" value={count(v?.exploited)} sub="vulnerabilities used in attacks" tone={v?.exploited ? "bad" : undefined} />
         <StatTile label="Critical and high" value={count(v?.serious)} sub={v?.open != null ? `of ${v.open.toLocaleString()} open` : undefined} />
         <StatTile label="Network" value={isolation ? (host.status === "contained" ? "Isolated" : isolation) : "Connected"} tone={isolation ? "good" : undefined} />

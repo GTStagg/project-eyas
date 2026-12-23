@@ -13,7 +13,7 @@ import { buildToolBridge, makeCallNative, makeEyasToolContext } from "@/lib/mcp/
 import { walkHostAlerts } from "@/lib/eyas-tools/ir/alerts";
 import { requiresApproval } from "@/lib/mcp/write-tools";
 import { clusterCampaigns, type Campaign } from "@/lib/queue/campaigns";
-import { WINDOW_DAYS, fetchOpenEndpointDetections, fetchOpenIdpDetections } from "@/lib/queue/fetch-open";
+import { fetchOpenEndpointDetections, fetchOpenIdpDetections } from "@/lib/queue/fetch-open";
 import { rankDetections } from "@/lib/queue/rank";
 import { findMatches, pickGroups, showGroup, takeMatches, type FoundGroup } from "./matching";
 import { compileMatching, compilePlan, executePlan, planHash } from "./plan";
@@ -57,7 +57,15 @@ export function settleInterrupted(): void {
   store.markInterrupted(isLive);
 }
 
-export type OpenWork = { subjects: Subject[]; campaigns: Campaign[]; contained: number };
+export type OpenWork = {
+  subjects: Subject[];
+  campaigns: Campaign[];
+  contained: number;
+  /** Every open detection, listed or not. */
+  open: number;
+  /** Open detections on hosts that aren't among the subjects. */
+  elsewhere: number;
+};
 
 export async function loadSubjects(): Promise<Subject[]> {
   return (await loadOpenWork()).subjects;
@@ -67,18 +75,22 @@ export async function loadSubjects(): Promise<Subject[]> {
  *  the campaigns that link them, and how many hosts are contained. */
 export async function loadOpenWork(): Promise<OpenWork> {
   const envId = getActiveEnvironmentId();
-  const cutoff = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  // Hosts decided before are asked about by name: a busy host elsewhere could
+  // push their new detections out of the list.
+  const decidedHosts = store.latestBySubject(envId).flatMap((s) => (s.subject.aid ? [s.subject.aid] : []));
   const work = await withFalconMcpClient(async (client) => {
     const [endpoint, identity, contained] = await Promise.all([
-      fetchOpenEndpointDetections(client, cutoff),
+      fetchOpenEndpointDetections(client, decidedHosts),
       fetchOpenIdpDetections(client),
       fetchContainedAids(),
     ]);
-    const rows = [...endpoint.map((d) => ({ ...d, source: "epp" as const })), ...identity];
+    const rows = [...endpoint.rows.map((d) => ({ ...d, source: "epp" as const })), ...identity];
     return {
-      subjects: groupSubjects(rankDetections(rows, contained)),
+      subjects: groupSubjects(rankDetections(rows, contained, Date.now(), endpoint.hosts), endpoint.hosts),
       campaigns: clusterCampaigns(rows, contained),
       contained: contained.size,
+      open: endpoint.total + identity.length,
+      elsewhere: endpoint.elsewhere,
     };
   });
   // The tenant can be switched while this loads. Don't file one tenant's

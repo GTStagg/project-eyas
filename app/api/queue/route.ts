@@ -37,28 +37,24 @@ const overlayCache = new Map<
 
 
 export async function GET() {
-  const cutoff = new Date(
-    Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000,
-  ).toISOString();
-
   try {
     // The endpoint and identity detection searches and the adversary-name
     // resolution share ONE native client (the server handles concurrent
     // requests on one connection), saving extra spawns + OAuth token mints.
     // Contained AIDs open their own client.
     return await withFalconMcpClient(async (mcpClient) => {
-      const [endpointRows, idpRows, containedAids] = await Promise.all([
-        fetchOpenEndpointDetections(mcpClient, cutoff),
+      const [endpoint, idpRows, containedAids] = await Promise.all([
+        fetchOpenEndpointDetections(mcpClient),
         fetchOpenIdpDetections(mcpClient),
         fetchContainedAids(),
       ]);
 
       const merged: RankInput[] = [
-        ...endpointRows.map((d) => ({ ...d, source: "epp" as const })),
+        ...endpoint.rows.map((d) => ({ ...d, source: "epp" as const })),
         ...idpRows,
       ];
 
-      const rows: QueueRow[] = rankDetections(merged, containedAids);
+      const rows: QueueRow[] = rankDetections(merged, containedAids, Date.now(), endpoint.hosts);
 
       // Identity overlay: enrich the top-N endpoint rows in parallel via the
       // native host-identity correlation tool. Endpoint-only because IDP rows have no AID.
@@ -84,7 +80,8 @@ export async function GET() {
         campaigns,
         meta: {
           window_days: WINDOW_DAYS,
-          total: rows.length,
+          total: endpoint.total + idpRows.length,
+          elsewhere: endpoint.elsewhere,
           epp: rows.filter((r) => r.source === "epp").length,
           idp: rows.filter((r) => r.source === "idp").length,
           top: rows.filter((r) => r.bucket === "top").length,

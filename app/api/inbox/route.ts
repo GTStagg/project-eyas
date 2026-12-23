@@ -3,7 +3,7 @@ import { getActiveEnvironmentId } from "@/lib/config/environments";
 import { loadOpenWork, settleInterrupted, type OpenWork } from "@/lib/investigations/runner";
 import { activeSnoozes, clearSnooze, snoozedUntil } from "@/lib/investigations/snooze";
 import { latestBySubject, trackRecord } from "@/lib/investigations/store";
-import { relatedCampaign } from "@/lib/investigations/subjects";
+import { hasLeftover, relatedCampaign } from "@/lib/investigations/subjects";
 import type { InboxItem } from "@/lib/investigations/types";
 
 export const runtime = "nodejs";
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   settleInterrupted();
   const localOnly = new URL(request.url).searchParams.get("local") === "1";
-  let work: OpenWork = { subjects: [], campaigns: [], contained: 0 };
+  let work: OpenWork = { subjects: [], campaigns: [], contained: 0, open: 0, elsewhere: 0 };
   let sourceError: string | null = null;
   if (!localOnly) {
     try {
@@ -43,12 +43,12 @@ export async function GET(request: Request) {
       related: relatedCampaign(subject, work.campaigns),
       investigation: hit?.summary ?? null,
       newSince: unseen.filter(isNew).length,
-      leftover: unseen.some((d) => !isNew(d)),
+      leftover: hit !== undefined && hasLeftover(subject, known, hit.summary.createdAt),
       open: true,
       snoozedUntil: until,
     };
   });
   // Investigations whose detections are no longer open still belong here.
   for (const s of byKey.values()) items.push({ subject: s.subject, investigation: s.summary, newSince: 0, leftover: false, open: false, snoozedUntil: null });
-  return NextResponse.json({ ok: true, env: envId, items, track: trackRecord(envId), contained: work.contained, sourceError });
+  return NextResponse.json({ ok: true, env: envId, items, track: trackRecord(envId), contained: work.contained, openTotal: work.open, elsewhere: work.elsewhere, sourceError });
 }

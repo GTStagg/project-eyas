@@ -17,6 +17,7 @@ type Meta = {
   active: number;
   stale: number;
   contained_overlay: number;
+  elsewhere: number;
   campaigns?: number;
 };
 
@@ -63,9 +64,9 @@ export default function QueueClient({ irEnabled }: { irEnabled: boolean }) {
         <p>
           {meta && (
             <>
-              <strong className="font-semibold text-neutral-50">{meta.total}</strong> open
+              <strong className="font-semibold text-neutral-50">{meta.total.toLocaleString()}</strong> open
               {meta.idp > 0 && <>, {meta.idp} from identity</>}
-              {meta.contained_overlay > 0 && <>, {meta.contained_overlay} on isolated hosts</>}
+              {meta.contained_overlay > 0 && <>. {meta.contained_overlay} {meta.contained_overlay === 1 ? "host is" : "hosts are"} isolated</>}
             </>
           )}
         </p>
@@ -76,6 +77,12 @@ export default function QueueClient({ irEnabled }: { irEnabled: boolean }) {
           </button>
         </div>
       </div>
+      {meta && meta.elsewhere > 0 && (
+        <p className="text-sm text-amber-300">
+          {meta.elsewhere.toLocaleString()} more {meta.elsewhere === 1 ? "is" : "are"} on hosts that didn&apos;t fit here. They show up as you work through these.
+        </p>
+      )}
+      <p className="text-sm text-neutral-500">Triage and IR open in chat, and mark new detections as in progress in Falcon.</p>
       <QueueTable rows={rows} irEnabled={irEnabled}>
         {campaigns && campaigns.length > 0 && <CampaignsPanel campaigns={campaigns} />}
       </QueueTable>

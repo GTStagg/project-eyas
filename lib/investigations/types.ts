@@ -48,6 +48,8 @@ export type Subject = {
   /** Open detections beyond the per-subject cap. The agent doesn't see these
    *  and no plan can touch them. */
   omitted: number;
+  /** Open ones on this host with no verdict yet, listed or not. */
+  undecided?: number;
 };
 
 export type HostFacts = {
@@ -214,7 +216,10 @@ export type TrackRecord = {
 export type RelatedCampaign = {
   basis: "file" | "command" | "user";
   label: string;
-  others: string[];
+  /** The program behind it, and whether it comes with Windows. */
+  file?: string;
+  builtIn?: boolean;
+  others: Array<{ hostname: string; aid?: string }>;
   detectionCount: number;
   /** Chat instruction that traces it across every host. */
   primer: string;

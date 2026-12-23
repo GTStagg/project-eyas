@@ -9,11 +9,13 @@ import HostLink from "../HostLink";
 import QuickDecision, { type Asking } from "./QuickDecision";
 import { VerdictChip, ago, when, isRunning, plural, primaryButton, quietButton, severityBar } from "./shared";
 
-const RELATED = {
-  file: "The same file set off detections on",
-  command: "The same kind of command set off detections on",
-  user: "The same account shows up on",
-};
+/** Says which program it is, because two hosts running PowerShell isn't news. */
+const relatedLead = ({ basis, file }: NonNullable<InboxItem["related"]>) =>
+  basis === "user"
+    ? "The same account shows up on"
+    : basis === "file"
+      ? `The same file${file ? `, ${file},` : ""} set off detections on`
+      : `The same technique${file ? ` with ${file}` : ""} set off detections on`;
 
 /** Decided in Falcon, with others still open that may be the same thing. */
 export const canMatch = (i: InboxItem) => i.open && i.subject.kind === "host" && Boolean(i.investigation?.recorded) && (i.newSince > 0 || i.leftover);
@@ -158,7 +160,16 @@ export default function TodayDetail({
           )}
           {ir && <IrChip eligibility={ir} label={subject.kind === "identity" ? "Identity IR" : "IR"} />}
         </div>
-        {canStart && <p className="text-xs text-neutral-500">Read-only, a few minutes. Uses Claude credit.</p>}
+        {(canStart || ir?.state === "eligible") && (
+          <p className="text-xs text-neutral-500">
+            {[
+              canStart && "Investigate only reads. It takes a few minutes and uses Claude credit.",
+              ir?.state === "eligible" && "IR opens in chat, and asks you before each change.",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          </p>
+        )}
       </div>
 
       {asking ? (
@@ -190,17 +201,18 @@ export default function TodayDetail({
           <p className="flex gap-2 text-neutral-200">
             <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-orange-300" />
             <span>
-              {RELATED[related.basis]}{" "}
+              {relatedLead(related)}{" "}
               <span className="font-medium text-neutral-50">
                 {related.others.slice(0, 3).map((h, i) => (
-                  <span key={h}>
+                  <span key={h.aid ?? h.hostname}>
                     {i > 0 && ", "}
-                    <HostLink host={h} />
+                    <HostLink host={h.hostname} aid={h.aid} />
                   </span>
                 ))}
                 {related.others.length > 3 ? ` and ${related.others.length - 3} more` : ""}
               </span>
               .
+              {related.builtIn && <span className="text-neutral-400"> It comes with Windows, so that alone doesn&apos;t link them.</span>}
             </span>
           </p>
           <Link href={buildPrimerHref(related.primer)} className="ml-6 mt-1.5 inline-block text-neutral-300 underline underline-offset-4 hover:text-white">

@@ -2,7 +2,25 @@
 
 ## Unreleased
 
+### Fixed
+- **No host goes missing from Today or Detections.** Both used to read only the newest 200
+  open detections, so one noisy host could push the others out of sight, and a host you
+  had decided before could sit under "Decided" with new detections open. They now read
+  every open detection, up to 2,000, and look for the remaining hosts past that. If
+  anything still doesn't fit, the page says how many.
+- **Counts agree.** Today, Detections and the host page count open detections the same way,
+  and a busy host shows its real number instead of stopping at six.
+- **A hostname opens that host and no other.** Falcon also returns hosts with similar names,
+  and Eyas used to open whichever was seen last. When no host has exactly the name, it now
+  lists the close ones for you to pick from.
+- **You can see when Detections changes something.** Triage and IR mark new detections as in
+  progress in Falcon. The page now says so, and tells you whether Falcon took it.
+- **Quarantined files:** Release and Delete no longer tell the agent that somebody has
+  confirmed what the file is.
+
 ### Changed
+- **Today names the program behind a shared file** and points out when it comes with
+  Windows, because two hosts running PowerShell aren't linked by that alone.
 - **New branding.** The original Eyas falcon with title-case lettering in the menu and on
   the sign-in pages, matching app icons and favicons, a new set of menu icons, and new
   README and social preview artwork. Text is set in Inter, the light theme has a warmer

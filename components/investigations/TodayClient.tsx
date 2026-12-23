@@ -20,7 +20,16 @@ import Matching from "./Matching";
 import TodayDetail from "./TodayDetail";
 import { VerdictChip, ago, when, isRunning, plural, postJson, primaryButton, quietButton, severityBar } from "./shared";
 
-type Payload = { env: string; items: InboxItem[]; track: TrackRecord; contained: number; sourceError: string | null };
+type Payload = {
+  env: string;
+  items: InboxItem[];
+  track: TrackRecord;
+  contained: number;
+  /** Every open detection, and how many are on hosts that aren't listed. */
+  openTotal: number;
+  elsewhere: number;
+  sourceError: string | null;
+};
 
 const KIND_ICON = { host: Server, identity: UserRound, detection: ShieldAlert };
 /** Medium and up. Below this, rows are folded away until asked for. */
@@ -270,7 +279,6 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
   const visible = sections.filter(isOpen).flatMap((s) => s.items);
   const current = visible.find((i) => i.subject.key === picked) ?? visible[0] ?? null;
   const top = all.find((s) => s.id === "open")?.items.slice(0, 3) ?? [];
-  const openCount = (data?.items ?? []).reduce((n, i) => n + i.subject.detections.length + i.subject.omitted, 0);
   const track = data?.track;
 
   const isNew = (i: InboxItem) => since !== null && i.open && Date.parse(i.subject.newestAt ?? "") > since;
@@ -424,7 +432,7 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
 
       {data && !data.sourceError && (
         <ul className="mt-4 flex flex-wrap gap-2 text-[13px]">
-          <Fact href="/queue" value={openCount} label={openCount === 1 ? "open detection" : "open detections"} />
+          <Fact href="/queue" value={data.openTotal} label={data.openTotal === 1 ? "open detection" : "open detections"} />
           <Fact href="/hosts#contained" value={data.contained} label={data.contained === 1 ? "host isolated" : "hosts isolated"} />
           {fresh.length > 0 && (
             <li>
@@ -527,6 +535,12 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
               </section>
             );
           })}
+          {(data?.elsewhere ?? 0) > 0 && !query && (
+            <p className="mb-4 text-sm text-amber-300">
+              {plural(data!.elsewhere, "more open detection")} {data!.elsewhere === 1 ? "is" : "are"} on hosts that didn&apos;t fit here. They show up as you work through these, or{" "}
+              <Link href="/hosts" className="underline underline-offset-4 hover:text-amber-100">look up a host</Link>.
+            </p>
+          )}
           {visible.length > 1 && (
             <p className="hidden text-xs text-neutral-500 xl:block">
               <Key>J</Key> and <Key>K</Key> move, <Key>F</Key> false positive, <Key>T</Key> true positive, <Key>R</Key> remind me. You always confirm first.
@@ -614,7 +628,7 @@ function Row({ item, selected, fresh, busy, onPick }: { item: InboxItem; selecte
             {subject.severityName} · {plural(count, "detection")}
             {subject.newestAt ? ` · ${ago(subject.newestAt)}` : ""}
             {snoozedUntil ? ` · back ${when(snoozedUntil)}` : ""}
-            {related ? ` · linked to ${related.others.length === 1 ? related.others[0] : `${related.others.length} other hosts`}` : ""}
+            {related ? ` · linked to ${related.others.length === 1 ? related.others[0].hostname : `${related.others.length} other hosts`}` : ""}
           </span>
         </span>
         {(busy || isRunning(inv) || isApplying(item)) && (

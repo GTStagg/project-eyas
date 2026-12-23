@@ -35,7 +35,9 @@ const check = (label, ok, detail) => {
   if (!ok) failed++;
 };
 
-const { groupSubjects, fingerprints, relatedCampaign, MAX_DETECTIONS_PER_SUBJECT } = await imp("lib/investigations/subjects.ts");
+const { collectOpen, ROWS_PER_HOST, UNDECIDED } = await imp("lib/queue/open.ts");
+const { pickByName } = await imp("lib/hosts/host-ref.ts");
+const { groupSubjects, fingerprints, hasLeftover, relatedCampaign, MAX_DETECTIONS_PER_SUBJECT } = await imp("lib/investigations/subjects.ts");
 const { parseReport, groundReport, describeRunError } = await imp("lib/investigations/report.ts");
 const { findMatches, maskPaths, pickGroups, showGroup, takeMatches } = await imp("lib/investigations/matching.ts");
 const { compilePlan, compileMatching, executePlan, planHash, PLAN_TTL_MS } = await imp("lib/investigations/plan.ts");
@@ -51,6 +53,54 @@ const row = (n, over = {}) => ({
   contained: false, score: 20, bucket: "top", reasons: ["recent"], age_hours: 1, ...over,
 });
 
+console.log("open detections");
+{
+  const host = (n) => String(n).padStart(32, "0");
+  // One noisy host with 400, a quiet one with an old critical, and three more.
+  const all = [
+    ...Array.from({ length: 400 }, (_, i) => ({ composite_id: `n${i}`, severity: 50, created_timestamp: `2026-12-22T${String(1000 + i)}`, device: { device_id: host(1) } })),
+    { composite_id: "old-critical", severity: 95, created_timestamp: "2026-12-10", device: { device_id: host(1) } },
+    { composite_id: "quiet", severity: 90, created_timestamp: "2026-12-11", device: { device_id: host(2) } },
+    { composite_id: "decided", severity: 90, created_timestamp: "2026-12-11", tags: ["true_positive"], device: { device_id: host(2) } },
+    ...[3, 4, 5].map((n) => ({ composite_id: `h${n}`, severity: 40, created_timestamp: "2026-12-11", device: { device_id: host(n) } })),
+  ];
+  const calls = [];
+  const searchIn = (list) => async (filter, limit, sort, offset = 0) => {
+    calls.push(filter);
+    const without = filter.match(/device_id:!\[([^\]]*)\]/)?.[1];
+    const only = filter.match(/device_id:'([0-9a-f]{32})'/)?.[1];
+    const hit = list.filter(
+      (d) => !without?.includes(d.device?.device_id ?? "none") && (!only || d.device?.device_id === only) && !(filter.includes(UNDECIDED) && d.tags),
+    );
+    hit.sort((a, b) => (sort === "severity.desc" ? b.severity - a.severity : 0) || (a.created_timestamp < b.created_timestamp ? 1 : -1));
+    return { rows: hit.slice(offset, offset + limit), total: hit.length };
+  };
+  const r = await collectOpen(searchIn(all), "2026-12-09T00:00:00Z");
+  const ids = new Set(r.rows.map((d) => d.composite_id));
+  check("a noisy host can't hide another one", ids.has("quiet") && ids.has("h5") && r.elsewhere === 0, r.elsewhere);
+  check("an old critical on a noisy host is still loaded", ids.has("old-critical"));
+  check("counts cover what wasn't loaded", r.total === all.length && r.hosts.get(host(1)).open === 401 && r.hosts.get(host(2)).undecided === 1, r.total);
+  check("rows for one host are capped", r.rows.filter((d) => d.device.device_id === host(1)).length === ROWS_PER_HOST);
+
+  calls.length = 0;
+  const small = await collectOpen(searchIn(all.slice(-5)), "2026-12-09T00:00:00Z", [host(9)]);
+  check("a small tenant takes one search", calls.length === 1 && small.total === 5 && small.hosts.get(host(2)).undecided === 1, calls.length);
+
+  const many = Array.from({ length: 2600 }, (_, i) => ({ composite_id: `m${i}`, severity: 50, created_timestamp: `2026-12-22T${9999 - i}`, device: { device_id: host(100 + Math.floor(i / 210)) } }));
+  const cut = await collectOpen(searchIn(many.map((d, i) => (i < 2000 ? { ...d, device: { device_id: host(100) } } : d))), "2026-12-09T00:00:00Z", [host(112), "not-an-id"]);
+  const shown = new Set(cut.rows.map((d) => d.device.device_id));
+  check("a host decided before is asked about by name", shown.has(host(112)));
+  check("past the limit, hosts are found by leaving out the known ones", shown.has(host(109)) && cut.hosts.get(host(100)).open === 2000 && cut.total === 2600);
+  const crowd = Array.from({ length: 2600 }, (_, i) => ({ composite_id: `c${i}`, severity: 50, created_timestamp: `2026-12-22T${9999 - i}`, device: { device_id: host(i < 2000 ? 1 : i) } }));
+  const over = await collectOpen(searchIn(crowd), "2026-12-09T00:00:00Z");
+  const listed = new Set(over.rows.map((d) => d.device.device_id));
+  const unlisted = crowd.filter((d) => !listed.has(d.device.device_id)).length;
+  check("what didn't fit is counted", over.elsewhere === unlisted, [over.elsewhere, unlisted]);
+  check("nothing but a sensor id goes in the filter", !calls.some((f) => f.includes("not-an-id")));
+  const failing = await collectOpen(async (f, l, s, o) => (/device_id:'/.test(f) || o ? Promise.reject(new Error("x")) : searchIn(all)(f, l, s)), "2026-12-09T00:00:00Z");
+  check("a host that can't be counted keeps its rows", failing.rows.length > 0 && failing.hosts.size === 0);
+}
+
 console.log("grouping");
 {
   const s = groupSubjects([
@@ -65,6 +115,18 @@ console.log("grouping");
   check("a bare hash is never a fingerprint", fingerprints(s[0]).every((f) => f.startsWith("cmd:") || f.includes("|")));
 }
 
+{
+  const counted = groupSubjects([row(1), row(2)], new Map([[AID, { open: 174, undecided: 170 }]]))[0];
+  check("the true count of a busy host is kept", counted.omitted === 172 && counted.undecided === 170, counted.omitted);
+  const known = new Set(counted.detections.map((d) => d.id));
+  const later = Date.parse("2026-12-21T00:00:00Z");
+  check("a decided host with more open isn't finished", hasLeftover(counted, known, later));
+  check("one with nothing else open is", !hasLeftover({ ...counted, undecided: 2 }, known, later) && !hasLeftover({ ...counted, undecided: undefined }, known, later));
+  check("an older one that wasn't covered counts", hasLeftover({ ...counted, undecided: 2 }, new Set(), later) && !hasLeftover({ ...counted, undecided: 2 }, new Set(), 0));
+  const names = [{ hostname: "WEB-10" }, { hostname: "web-1" }, { hostname: "WEB-1-OLD" }, {}];
+  const { exact, similar } = pickByName(names, "WEB-1 ");
+  check("only the whole name opens a host", exact.length === 1 && exact[0].hostname === "web-1" && similar.length === 3);
+}
 const subject = groupSubjects([row(1), row(2)])[0];
 const ev = (ref, output, isError = false) => ({ ref, tool: "t", input: {}, output, isError, durationMs: 1, at: 1 });
 const evidence = [
@@ -435,11 +497,12 @@ console.log("store");
     detection_count: 2, host_count: 2, hosts: [host("aid1", "HOST-1"), host("aid2", "HOST-2")], composite_ids: ["x"],
     uncontained_count: 2, techniques: [], reasons: [], ...over,
   });
-  const mine = { key: "host:aid1", kind: "host", aid: "aid1", title: "HOST-1" };
+  const mine = { key: "host:aid1", kind: "host", aid: "aid1", title: "HOST-1", detections: [{ sha256: "A".repeat(64), filename: "PowerShell.exe" }] };
   const all = [campaign({ artifact_label: "minor" }), campaign({ artifact_label: "major", severity_max: 90 })];
   const r = relatedCampaign(mine, all);
   check("a host is linked to its most severe shared activity", r?.label === "major", r);
-  check("the link names the other hosts only", r?.others.join() === "HOST-2", r?.others);
+  check("the link names the other hosts only", r?.others.length === 1 && r.others[0].hostname === "HOST-2" && r.others[0].aid === "aid2", r?.others);
+  check("it says when the shared file comes with Windows", r?.file === "PowerShell.exe" && r.builtIn === true, r);
   check("a host outside every campaign has no link", relatedCampaign({ ...mine, aid: "aid9" }, all) === undefined);
   check("a person has no host link", relatedCampaign({ key: "user:x", kind: "user", title: "x" }, all) === undefined);
 }
