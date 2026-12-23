@@ -327,6 +327,11 @@ console.log("store");
     check("a command that was cut short is never compared", ids("true_positive", [{ verdict: "true_positive", detections: [saved(1, cmd(long))] }], [saved(2, cmd(long))]) === "");
     const renamed = saved(2, { name: "LsassDump", techniqueId: "T1003.001" });
     check("a real threat is one threat under any name", ids("true_positive", tp, [renamed]) === "m2");
+    for (const bare of ["C:\\Windows\\reg.exe", '"C:\\Program Files\\reg.exe"', "C:\\Program Files\\reg.exe"]) {
+      const was = [{ verdict: "true_positive", detections: [saved(1, cmd(bare))] }];
+      check(`a program with no arguments has to be the same detection: ${bare}`,
+        ids("true_positive", was, [saved(2, { ...cmd(bare), name: "Other", techniqueId: "T1" })]) === "" && ids("true_positive", was, [saved(2, cmd(bare))]) === "m2");
+    }
     check("a false positive is only that detection", ids("false_positive", fp, [renamed]) === "");
     check("the same thing decided both ways is left to you", ids("true_positive", [...tp, { verdict: "false_positive", detections: [saved(3)] }], [saved(2)]) === "");
     check("masking only touches local paths", maskPaths("C:\\T\\a1234567.x 1234567 //h1234567/x") === "C:\\T\\a#.x 1234567 //h1234567/x", maskPaths("C:\\T\\a1234567.x"));

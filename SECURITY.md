@@ -84,7 +84,9 @@ deliberately narrow:
   positive the same detection too. Truncated commands never match, nor does activity
   decided both ways. For a true positive the operator can also tick different activity,
   one group at a time; Eyas never ticks it, and it is refused for a false positive,
-  which closes detections. The list is held in memory under its hash for 30 minutes.
+  which closes detections. What they tick counts as decided from then on, so its
+  repeats arrive ticked and still wait for a confirmation. A command that is only a
+  program path has to be the same detection as well. The list is held in memory under its hash for 30 minutes.
   The browser sends back the hash and the positions of the chosen groups, never a
   detection id, and those run through the same plan path as one detections step, which
   reads every detection's state again before writing.

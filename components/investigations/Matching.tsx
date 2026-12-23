@@ -153,7 +153,7 @@ function Choose({ preview, expanded, busy, onConfirm, onRefresh }: {
     <>
       {same.length > 0 ? (
         <>
-          <p className="text-[15px] font-medium text-neutral-50">{plural(total(same), "detection")} you've already decided on</p>
+          <p className="text-[15px] font-medium text-neutral-50">{plural(total(same), "repeat")} of what you already decided</p>
           <p className="mt-1 text-sm text-neutral-400">
             The same file, account and command{fp ? " set off the same detection" : ""}. Only long numbers in file names may differ.
           </p>
@@ -220,17 +220,17 @@ function GroupList({ rows, picked, onToggle }: {
         const commands = [...new Set(g.items.map((d) => d.command))];
         const facts = [g.user, g.file && shortPath(g.file), g.sha256 && `hash ${g.sha256.slice(0, 8)}`].filter(Boolean).join(" · ");
         return (
-          <li key={i} className="px-3 py-2.5">
+          <li key={i} className="px-3 py-2.5 [overflow-wrap:anywhere]">
             <div className="flex items-start gap-3">
               <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
                 <input type="checkbox" checked={picked.has(i)} onChange={() => onToggle(i)} className="mt-1 h-4 w-4 shrink-0 accent-brand-600" />
                 <span className={`mt-0.5 h-4 w-1 shrink-0 rounded-full ${severityBar(g.severity)}`} />
                 <span className="min-w-0 flex-1">
-                  <span className="block break-words text-sm text-neutral-100">
+                  <span className="block text-sm text-neutral-100">
                     {names} <span className="text-neutral-500">×{g.items.length}</span>
                   </span>
-                  {facts && <span className="block text-xs text-neutral-500 [overflow-wrap:anywhere]">{facts}</span>}
-                  {open !== i && <code className="mt-1 line-clamp-3 break-words font-mono text-xs text-neutral-400">{commands[0]}</code>}
+                  {facts && <span className="block text-xs text-neutral-500">{facts}</span>}
+                  {open !== i && <code className="mt-1 line-clamp-3 font-mono text-xs text-neutral-400">{commands[0]}</code>}
                 </span>
               </label>
               <button
@@ -248,7 +248,7 @@ function GroupList({ rows, picked, onToggle }: {
                 {g.sha256 && <p className="break-all">File hash: {g.sha256}</p>}
                 {g.items[0].at && <p>Latest {ago(g.items.reduce((a, d) => (d.at && d.at > a ? d.at : a), g.items[0].at))}</p>}
                 {commands.map((c) => (
-                  <code key={c} className="block break-words font-mono">{c}</code>
+                  <code key={c} className="block font-mono">{c}</code>
                 ))}
               </div>
             )}

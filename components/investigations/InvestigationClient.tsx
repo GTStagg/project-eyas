@@ -132,7 +132,7 @@ export default function InvestigationClient({ id, irEnabled }: { id: string; irE
           </div>
         </div>
 
-        <aside aria-label="Decision and plan" className="space-y-5 lg:sticky lg:top-20 lg:self-start">
+        <aside aria-label="Decision and plan" className="min-w-0 space-y-5 lg:sticky lg:top-20 lg:self-start">
           {inv.status === "ready" && <Decision key={inv.decidedAt ?? 0} inv={inv} onChange={safeLoad} />}
           {inv.recorded && inv.kind === "host" && (
             <section className={panel} aria-labelledby="matching-title">

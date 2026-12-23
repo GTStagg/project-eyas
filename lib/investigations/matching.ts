@@ -8,6 +8,8 @@ import type { MatchGroup, QuickVerdict, SubjectDetection } from "./types";
 // attack scripts make up on each run (C:\Windows\TEMP\sec1159487609.hiv).
 // Addresses, domains, shares and switches have to be identical.
 
+type Candidate = Omit<SubjectDetection, "label">;
+
 /** Commands are stored up to this length. One that fills it was cut, so what
  *  came after is unknown and it can't be compared. */
 const STORED_COMMAND = 2000;
@@ -16,17 +18,24 @@ const LOCAL_PATH = /^(?:[A-Za-z]:)?[\\/](?![\\/])/;
 export const maskPaths = (s: string): string =>
   s.replace(/[^\s"']+/g, (t) => (LOCAL_PATH.test(t) && !t.includes("://") ? t.replace(/\d{6,}/g, "#") : t));
 
+/** A command that is only the program says nothing about what it did. */
+function isBare(d: Candidate): boolean {
+  const cmd = d.cmdline!.replace(/"/g, "").trim().toLowerCase();
+  const program = (d.filepath ?? d.filename ?? "").split(/[\\/]/).pop()!.toLowerCase();
+  return !/\s/.test(cmd) || (program !== "" && cmd.endsWith(program));
+}
+
 /** Null when there isn't enough to compare. */
-export function matchKey(d: Omit<SubjectDetection, "label">, verdict: QuickVerdict): string | null {
+export function matchKey(d: Candidate, verdict: QuickVerdict): string | null {
   if (!d.cmdline || d.cmdline.length >= STORED_COMMAND || (!d.sha256 && !d.filepath)) return null;
   const activity = [d.sha256?.toLowerCase() ?? "", maskPaths(d.filepath ?? ""), d.user ?? "", maskPaths(d.cmdline)];
   // Falcon often raises one command under several names. For a real threat
   // they are all the same threat. For a false positive the name matters: a
-  // trusted script that starts stealing passwords is not the same alert.
-  return JSON.stringify(verdict === "false_positive" ? [...activity, d.name, d.techniqueId ?? d.technique ?? ""] : activity);
+  // trusted script that starts stealing passwords is not the same alert. It also
+  // matters when the command alone doesn't say what happened.
+  return JSON.stringify(verdict === "false_positive" || isBare(d) ? [...activity, d.name, d.techniqueId ?? d.technique ?? ""] : activity);
 }
 
-type Candidate = Omit<SubjectDetection, "label">;
 /** One activity. `first` stands for all of them: their keys are the same. */
 export type FoundGroup = { same: boolean; names: string[]; severity: number; first: Candidate; items: Candidate[] };
 
