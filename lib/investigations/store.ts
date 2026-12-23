@@ -279,6 +279,16 @@ export function decidedOn(envId: string, subjectKey: string): Decided[] {
   });
 }
 
+function lastReport(envId: string, subjectKey: string): string | null {
+  const r = rawDb()
+    .prepare(
+      `SELECT id FROM investigations WHERE env_id = ? AND subject_key = ? AND status = 'ready' AND report_json IS NOT NULL
+       ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+    )
+    .get(envId, subjectKey) as { id: string } | undefined;
+  return r?.id ?? null;
+}
+
 function summarize(r: Row): InvestigationSummary {
   const subject = JSON.parse(r.subject_json) as Subject;
   const report = r.report_json ? (JSON.parse(r.report_json) as Report) : null;
@@ -306,6 +316,7 @@ function summarize(r: Row): InvestigationSummary {
           : null,
     recorded: r.decision && landed(plan)?.verdict === r.decision ? (r.decision as QuickVerdict) : null,
     manual: r.status === "ready" && !report,
+    reportId: r.status === "ready" && !report ? lastReport(r.env_id, r.subject_key) : null,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };

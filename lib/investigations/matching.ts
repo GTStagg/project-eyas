@@ -26,13 +26,26 @@ export function matchKey(d: Omit<SubjectDetection, "label">, verdict: QuickVerdi
   return JSON.stringify(verdict === "false_positive" ? [...activity, d.name, d.techniqueId ?? d.technique ?? ""] : activity);
 }
 
+type FoundGroup = Omit<MatchGroup, "items"> & { items: Array<MatchGroup["items"][number] & { id: string }> };
+
+/** The first `limit` detections, most severe groups first. A group that
+ *  doesn't fit is split, so there is always something to confirm. */
+export function takeMatches(groups: FoundGroup[], limit: number): FoundGroup[] {
+  let room = limit;
+  return groups.flatMap((g) => {
+    const items = g.items.slice(0, room);
+    room -= items.length;
+    return items.length ? [{ ...g, items }] : [];
+  });
+}
+
 export type Decided = { verdict: QuickVerdict; detections: SubjectDetection[] };
 
 export function findMatches(
   verdict: QuickVerdict,
   decided: Decided[],
   open: Array<Omit<SubjectDetection, "label">>,
-): { ids: string[]; groups: Array<Omit<MatchGroup, "items"> & { items: Array<MatchGroup["items"][number] & { id: string }> }> } {
+): { ids: string[]; groups: FoundGroup[] } {
   const keys = new Set<string>();
   const done = new Set<string>();
   const disputed = new Set<string>();
@@ -46,7 +59,7 @@ export function findMatches(
       if (activity && v !== verdict) disputed.add(activity);
     }
   }
-  const groups = new Map<string, ReturnType<typeof findMatches>["groups"][number]>();
+  const groups = new Map<string, FoundGroup>();
   const ids: string[] = [];
   for (const d of open) {
     const key = matchKey(d, verdict);

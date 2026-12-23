@@ -145,6 +145,11 @@ export default function TodayDetail({
               {inv.manual ? "See the record" : inv.status === "ready" && !inv.decision ? "Review and decide" : "Open investigation"}
             </Link>
           )}
+          {usable && inv.reportId && (
+            <Link href={`/investigations/${inv.reportId}`} className={quietButton}>
+              Last investigation
+            </Link>
+          )}
           {canStart && (
             <button type="button" className={usable && !inv.manual ? quietButton : primaryButton} disabled={busy} onClick={onStart}>
               {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}

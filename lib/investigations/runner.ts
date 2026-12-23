@@ -15,7 +15,7 @@ import { requiresApproval } from "@/lib/mcp/write-tools";
 import { clusterCampaigns, type Campaign } from "@/lib/queue/campaigns";
 import { WINDOW_DAYS, fetchOpenEndpointDetections, fetchOpenIdpDetections } from "@/lib/queue/fetch-open";
 import { rankDetections } from "@/lib/queue/rank";
-import { findMatches } from "./matching";
+import { findMatches, takeMatches } from "./matching";
 import { compileMatching, compilePlan, executePlan, planHash } from "./plan";
 import { FINAL_NUDGE, INVESTIGATION_SYSTEM, INVESTIGATION_TOOLS, investigationPrompt, repairPrompt } from "./prompt";
 import { describeRunError, groundReport, parseReport } from "./report";
@@ -170,7 +170,9 @@ export async function applyVerdict(subjectKey: string, verdict: QuickVerdict, ha
   if (planHash("", envId, steps) !== hash) {
     return { ok: false, status: 409, error: "The detections changed while you were deciding. Check it again." };
   }
-  const made = store.createDecision(envId, subject, verdict, steps);
+  // Keep only what this decides: the settled ones belong to earlier verdicts.
+  const decided = { ...subject, detections: subject.detections.filter((d) => !d.recorded) };
+  const made = store.createDecision(envId, decided, verdict, steps);
   if (!made || !startPlan(envId, made.id, made.planId, made.hash, steps.map((s) => s.id))) {
     return { ok: false, status: 409, error: "The verdict couldn't start. Try again." };
   }
@@ -205,10 +207,7 @@ export async function previewMatching(id: string): Promise<MatchPreview | Refuse
     return d.recorded ? [] : [d];
   });
   const { ids, groups } = findMatches(verdict, store.decidedOn(envId, inv.subjectKey), open);
-  const over = ids.length > MATCH_LIMIT;
-  // Too many to confirm at once: offer whole groups until the limit.
-  let room = MATCH_LIMIT;
-  const kept = over ? groups.filter((x) => x.items.length <= room && (room -= x.items.length) >= 0) : groups;
+  const kept = takeMatches(groups, MATCH_LIMIT);
   const chosen = kept.flatMap((x) => x.items.map((i) => i.id));
   const steps = compileMatching(id, subject.title, verdict, chosen);
   const now = Date.now();
@@ -224,8 +223,8 @@ export async function previewMatching(id: string): Promise<MatchPreview | Refuse
     impact: steps[0]?.impact ?? "",
     undo: steps[0]?.undo ?? "",
     groups: kept.map((x) => ({ ...x, items: x.items.map(({ command, at }) => ({ command, at })) })),
-    others: open.length - chosen.length,
-    partial: walk.truncated || over,
+    others: open.length - ids.length,
+    partial: walk.truncated || ids.length > chosen.length,
   };
 }
 

@@ -176,6 +176,8 @@ export type InvestigationSummary = {
   recorded: QuickVerdict | null;
   /** Decided by the operator without a run, so there is no report. */
   manual: boolean;
+  /** For one of those: the last investigation here that has a report. */
+  reportId: string | null;
   createdAt: number;
   updatedAt: number;
 };

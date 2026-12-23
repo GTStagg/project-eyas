@@ -28,7 +28,10 @@ export default function Matching({ id, onDone }: { id: string; onDone?: () => vo
     void (async () => {
       try {
         const run = await readRun();
-        const next: View = run?.status === "executing" ? { at: "run", run } : { at: "list", preview: await postJson<MatchPreview>(endpoint(id), {}) };
+        // One that didn't finish stays up until someone moves past it: it may
+        // have changed something in Falcon.
+        const show = run && (run.status === "executing" || (attempt === 0 && run.status !== "done"));
+        const next: View = show ? { at: "run", run } : { at: "list", preview: await postJson<MatchPreview>(endpoint(id), {}) };
         if (live) setView(next);
       } catch (e) {
         if (live) setView({ at: "error", message: e instanceof Error ? e.message : String(e) });

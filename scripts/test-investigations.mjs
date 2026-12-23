@@ -37,7 +37,7 @@ const check = (label, ok, detail) => {
 
 const { groupSubjects, fingerprints, relatedCampaign, MAX_DETECTIONS_PER_SUBJECT } = await imp("lib/investigations/subjects.ts");
 const { parseReport, groundReport, describeRunError } = await imp("lib/investigations/report.ts");
-const { findMatches, maskPaths } = await imp("lib/investigations/matching.ts");
+const { findMatches, maskPaths, takeMatches } = await imp("lib/investigations/matching.ts");
 const { compilePlan, compileMatching, executePlan, planHash, PLAN_TTL_MS } = await imp("lib/investigations/plan.ts");
 const { INVESTIGATION_TOOLS, investigationPrompt } = await imp("lib/investigations/prompt.ts");
 const { REQUIRES_APPROVAL } = await imp("lib/mcp/write-tools.ts");
@@ -355,6 +355,29 @@ console.log("store");
     check("the investigation still shows its own plan", store.getInvestigation("envA", m.id).plan.id === m.planId);
     check("the follow-up can be read back in its tenant", store.matchingPlan("envA", m.id)?.status === "failed" && store.matchingPlan("envB", m.id) === null);
     check("it still counts as one precedent", store.findPrecedents("envA", subj)[0]?.total === 1, store.findPrecedents("envA", subj));
+    const many = findMatches("true_positive", tp, Array.from({ length: 30 }, (_, i) => saved(i + 10)));
+    check("a group too big for one approval is split", takeMatches(many.groups, 12)[0].items.length === 12 && takeMatches(many.groups, 100)[0].items.length === 30);
+
+    // A second verdict on the same host, for what the first one didn't cover.
+    const key = `host:${"c".repeat(32)}`;
+    const first = { ...subj, key, detections: [{ label: "D1", ...saved(1, { user: "one" }) }] };
+    const inv = store.createInvestigation("envA", first);
+    store.finishWithReport(inv, "envA", { ...rep(), covers: ["D1"], findings: [], actions: [] }, compilePlan({
+      investigationId: inv, subject: first, host: null, verdict: "true_positive", covers: ["D1"], actions: [{ kind: "resolve_detections", why: "x" }] }));
+    const land = (id, plan, steps) => {
+      store.claimPlan(id, plan.id, plan.hash, steps);
+      store.recordStep(id, plan.id, { stepId: steps[0], status: "confirmed", detail: "ok", at: 3 });
+      store.finishPlan(plan.id, "done");
+    };
+    store.decide(inv, "envA", "true_positive", "", null);
+    land(inv, store.getInvestigation("envA", inv).plan, ["resolve"]);
+    const second = { ...first, detections: [{ label: "D2", ...saved(2, { user: "two" }) }] };
+    const s2 = compilePlan({ investigationId: null, subject: second, host: null, verdict: "true_positive", covers: ["D2"], actions: [{ kind: "resolve_detections", why: "x" }] });
+    const d2 = store.createDecision("envA", second, "true_positive", s2);
+    land(d2.id, { id: d2.planId, hash: d2.hash }, ["resolve"]);
+    const top = store.latestBySubject("envA").find((x) => x.summary.subjectKey === key).summary;
+    check("the earlier investigation stays one click away", top.manual && top.recorded === "true_positive" && top.reportId === inv, top);
+    check("both verdicts are matched against", store.decidedOn("envA", key).flatMap((x) => x.detections.map((d) => d.id)).sort().join() === "m1,m2");
     const mixed = groupSubjects([...Array.from({ length: 30 }, (_, i) => row(i, { tags: ["true_positive"] })), row(99)])[0];
     check("undecided detections come before settled ones", mixed.detections[0].id === "cid:99" && mixed.detections[1].recorded === "true_positive");
     const redo = compilePlan({ investigationId: null, subject: mixed, host: null, verdict: "false_positive", covers: mixed.detections.map((d) => d.label), actions: [{ kind: "resolve_detections", why: "x" }] });
