@@ -42,6 +42,11 @@
   indicators, and hands questions to the agent.
 
 ### Changed
+- **New look for Eyas.** A new falcon mark and lettering in the menu, on the sign-in page
+  and in the browser tab, a matching colour palette (obsidian, graphite and slate with a
+  crimson accent), and a new README banner and social preview. The logo is drawn as
+  vectors, so it is sharp at any size and has a light-mode version. Secondary text is
+  easier to read against the dark background.
 - **Claude Opus 5.6 and Claude Sonnet 5.6** get the same handling as the 5.5 models: a
   declined request is retried on the model Anthropic recommends, and costs use their
   listed prices. The defaults haven't changed.

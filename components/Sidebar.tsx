@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { LogOut } from "lucide-react";
-import BrandMark from "./BrandMark";
+import BrandLogo from "./BrandLogo";
 import NavList from "./NavList";
 import { BUILT_BY } from "./attribution";
 
@@ -41,9 +41,8 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
           open ? "translate-x-0 shadow-2xl shadow-black/40" : "-translate-x-full"
         }`}
       >
-        <div className="flex h-14 shrink-0 items-center gap-2.5 px-5 text-[15px] font-semibold tracking-tight text-neutral-50">
-          <BrandMark size={22} />
-          Eyas
+        <div className="flex h-14 shrink-0 items-center px-5">
+          <BrandLogo />
         </div>
         <NavList />
         <div className="flex shrink-0 items-center justify-between border-t border-neutral-800 px-5 py-3 text-[13px] text-neutral-500">

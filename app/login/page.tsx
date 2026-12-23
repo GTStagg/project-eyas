@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { isRegistered } from "@/lib/auth/store";
-import ClassificationBanner from "@/components/ClassificationBanner";
+import SignInBrand from "@/components/SignInBrand";
 import { LoginForm } from "./form";
 
 export const dynamic = "force-dynamic";
@@ -14,8 +14,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
   const params = await searchParams;
   const configError = params.err === "config";
   return (
-    <main className="relative z-10 mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-6 py-16">
-      <ClassificationBanner />
+    <div className="relative z-10 flex min-h-screen">
+      <div aria-hidden="true" className="relative hidden flex-1 overflow-hidden bg-[#02040a] lg:block">
+        {/* eslint-disable-next-line @next/next/no-img-element -- decorative, already sized */}
+        <img src="/sign-in-falcon.webp" alt="" className="absolute inset-0 m-auto w-full max-w-4xl" />
+      </div>
+      <main className="mx-auto flex w-full max-w-md flex-col justify-center px-6 py-16 lg:mx-0 lg:max-w-lg lg:px-14">
+      <SignInBrand />
       <header className="mb-8">
         <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
       </header>
@@ -25,6 +30,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
         </p>
       ) : null}
       <LoginForm next={params.next ?? "/inbox"} />
-    </main>
+      </main>
+    </div>
   );
 }

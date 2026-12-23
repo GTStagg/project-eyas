@@ -1,11 +1,8 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/eyas-logo-dark.svg">
-    <img alt="Eyas" src="docs/assets/eyas-logo-light.svg" width="420">
-  </picture>
+  <img alt="Eyas — Agentic Console, powered by eyas-mcp. Independent proof of concept." src="docs/assets/eyas-banner.jpg" width="100%">
 </p>
 
-# Eyas
+# Eyas — Agentic Console
 
 [![CI](https://github.com/GTStagg/project-eyas/actions/workflows/ci.yml/badge.svg)](https://github.com/GTStagg/project-eyas/actions/workflows/ci.yml)
 [![Node 22+](https://img.shields.io/badge/node-22%2B-0a0a0a?logo=nodedotjs&logoColor=ef4444)](package.json)

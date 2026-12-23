@@ -22,7 +22,7 @@ const jetbrainsMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Eyas · Agentic Console for CrowdStrike Falcon",
+  title: "Eyas — Agentic Console",
   description:
     "Eyas. An unofficial agentic console for CrowdStrike Falcon. Not an official CrowdStrike product.",
 };

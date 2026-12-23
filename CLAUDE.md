@@ -109,6 +109,10 @@ Full detail in `ir_workflow_playbook`. The invariants you can't violate without 
 
 Variable-flip under `[data-theme="light"]` in `app/globals.css`, not a component sweep. New components: use `bg-neutral-*` over `bg-black`, `text-white` headlines over hex. Full inversion rules (neutral symmetric, `--color-white` flips but `--color-black` doesn't, chromatic asymmetric remap, brand/oxblood not flipped) in `light_mode_variable_flip`.
 
+### Brand
+
+The falcon and lettering are vector paths in `components/brandShapes.ts`, drawn by `BrandMark` / `Wordmark` / `BrandLogo` and by `npx tsx scripts/generate-branding.mjs`, which writes the icons in `app/` and `docs/assets/` (rerun it after changing the shapes). The mark's silver flips to graphite in light mode through `--mark-*`. The product name is "Eyas — Agentic Console"; no trademark symbol and nothing that suggests CrowdStrike endorses it.
+
 ### Other quirks
 
 - **SSE cancellation via `ReadableStream.cancel`, not `request.signal`.** `lib/chat/stream-agent.ts` creates AbortController, hands signal to ctx, aborts on `cancel()`. `runAgentLoop` checks signal at iteration start + after tool-results. Anthropic SDK gets signal as second positional arg. AbortError filtered in streamAgent + agent-loop + AgentRun/Chat catches. New SSE routes must thread `signal` through. **`awaitApproval` is also signal-aware** (`lib/chat/approvals.ts`): a disconnect/Stop during a pending write-approval resolves it immediately as `timeout` instead of blocking the full 5-min window — releasing the in-flight lock (env-switch would otherwise 409) + the idle MCP clients, and deleting the pending entry so a resume can't re-stamp a live Allow button on a dead loop.
