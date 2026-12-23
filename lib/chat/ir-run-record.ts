@@ -1,6 +1,6 @@
 import "server-only";
 import path from "node:path";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { irRuns, irRunTurns } from "@/lib/db/schema";
 import { getActiveEnvironmentId } from "@/lib/config/environments";
@@ -218,10 +218,19 @@ function recordFromRows(run: IrRunRow, turns: IrRunTurnRow[]): IrRunRecord {
  *  single environment (per-tenant metrics, e.g. the scorecard); omit it for the
  *  install-wide view the audit surfaces use. */
 export async function listRecords(envId?: string): Promise<IrRunRecord[]> {
+  return readRuns(envId ? eq(irRuns.envId, envId) : undefined);
+}
+
+/** One host's runs in one environment, newest first. */
+export async function listRunsForHost(envId: string, aid: string): Promise<IrRunRecord[]> {
+  return readRuns(and(eq(irRuns.envId, envId), eq(irRuns.aid, aid)));
+}
+
+function readRuns(where: SQL | undefined): IrRunRecord[] {
   const runs = db()
     .select()
     .from(irRuns)
-    .where(envId ? eq(irRuns.envId, envId) : undefined)
+    .where(where)
     .orderBy(desc(irRuns.lastTouched))
     .all();
   if (runs.length === 0) return [];

@@ -6,7 +6,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Fingerprint, FolderSearch, MessageSquare, Microscope, Search, type LucideIcon } from "lucide-react";
+import { Fingerprint, FolderSearch, MessageSquare, Search, Server, type LucideIcon } from "lucide-react";
 import { PINNED_ITEMS } from "@/lib/nav";
 import { useNavGating } from "@/lib/hooks/useNavGating";
 import type { InboxItem } from "@/lib/investigations/types";
@@ -88,7 +88,7 @@ function Palette({ onClose }: { onClose: () => void }) {
     if (INDICATOR.test(q)) {
       actions.push({ id: "pivot", group: "Look up", label: `Look up ${q}`, icon: Fingerprint, href: `/pivot?q=${encodeURIComponent(q)}` });
     } else if (HOSTNAME.test(q) && /[-\d]/.test(q)) {
-      actions.push({ id: "host", group: "Look up", label: `Open host ${q}`, icon: Microscope, href: `/investigate?host=${encodeURIComponent(q)}` });
+      actions.push({ id: "host", group: "Look up", label: `Open host ${q}`, icon: Server, href: `/hosts/${encodeURIComponent(q)}` });
     }
     const ask: Entry = { id: "ask", group: "Ask", label: `Ask the agent: ${q}`, icon: MessageSquare, href: "" };
     return [...actions, ...match(investigations).slice(0, 6), ...match(pages).slice(0, 8), ask];

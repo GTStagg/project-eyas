@@ -1,6 +1,6 @@
 "use client";
 
-import HostReportLink from "./HostReportLink";
+import { OpenHost } from "./HostLink";
 import { endpointIrEligibility, IrChip } from "./irEligibility";
 
 type Eligibility = {
@@ -25,13 +25,11 @@ export default function HostActionButtons({
    *  "set up IR" state belongs there. */
   showIr?: boolean;
 }) {
-  const hostnameRaw = host.hostname ?? "";
-
   // IR is always shown — live when eligible, greyed with a reason otherwise —
   // so its presence is predictable. Shared with /queue via irEligibility.
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {hostnameRaw && <HostReportLink host={hostnameRaw} />}
+      <OpenHost host={host.hostname} aid={host.device_id} />
       {showIr && (
         <IrChip eligibility={endpointIrEligibility(host, irEnabled)} size={size} />
       )}

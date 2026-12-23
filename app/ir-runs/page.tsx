@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, XCircle, Clock, ArrowUpRight, ShieldCheck,
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import PageHero from "@/components/PageHero";
+import HostLink from "@/components/HostLink";
 import { listRecords, recordBasenameFor, totalUsdForRun, type IrRunRecord, type ToolCallRecord, type TurnRecord } from "@/lib/chat/ir-run-record";
 import { deriveDisposition, extractOutcome, type RunDisposition } from "@/lib/chat/ir-run-analysis";
 import { getAnthropicModel } from "@/lib/llm/anthropic";
@@ -204,7 +205,7 @@ function RunCard({ record, modelId }: { record: IrRunRecord; modelId: string }) 
               </span>
             </div>
             <div className="truncate text-[15px] font-medium text-neutral-50" title={record.aid}>
-              {hostnameOf(record) ?? <span className="font-mono text-sm">{record.aid}</span>}
+              <HostLink host={hostnameOf(record)} aid={record.aid} />
             </div>
           </div>
         </div>

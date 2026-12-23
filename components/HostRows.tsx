@@ -4,6 +4,7 @@
 
 import { useState, type ReactNode } from "react";
 import HostActionButtons from "./HostActionButtons";
+import HostLink from "./HostLink";
 import { quietButton } from "./ui";
 
 export type HostRow = {
@@ -47,7 +48,7 @@ export default function HostRows<T extends HostRow>({
             <li key={h.device_id ?? h.hostname ?? i} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3">
               <div className="min-w-0 flex-1 basis-52">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="truncate text-[15px] font-medium text-neutral-50">{h.hostname ?? h.device_id ?? "Unknown host"}</span>
+                  <HostLink host={h.hostname} aid={h.device_id} className="truncate text-[15px] font-medium text-neutral-50" />
                   {badge?.(h)}
                   {h.status && h.status !== "normal" && (
                     <span className="rounded-md bg-teal-950/70 px-1.5 py-0.5 text-xs text-teal-200">{STATUS[h.status] ?? h.status}</span>

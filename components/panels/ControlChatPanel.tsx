@@ -7,8 +7,11 @@
 // its turns and write-approvals never cross with the chat at `/`.
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Square, CornerDownLeft, Wrench, ShieldQuestion } from "lucide-react";
+import { Loader2, Square, CornerDownLeft, Wrench, X } from "lucide-react";
+import { withNote, type AskContext } from "@/lib/ask";
+import ApprovalSummary from "../ApprovalSummary";
 import SectionedMarkdown from "../SectionedMarkdown";
+import { smallButton } from "../ui";
 import { PrintReportButton } from "../AgentArtifactActions";
 import { parseSSE } from "../sse";
 
@@ -23,24 +26,28 @@ function makeId(): string {
   return `cc-${Math.abs(Date.now() ^ (performance?.now?.() ?? 0)).toString(36)}`;
 }
 
-function loadSessionId(): string {
+/** A new conversation each time Eyas loads. The old one can't be shown here
+ *  again, and an agent that remembers what isn't on screen is confusing. It
+ *  stays in chat's conversation list. */
+function newDockSession(): string {
+  const id = makeId();
   try {
-    const existing = window.localStorage.getItem(SESSION_KEY);
-    if (existing) return existing;
-    const id = makeId();
     window.localStorage.setItem(SESSION_KEY, id);
-    return id;
   } catch {
-    return makeId();
+    /* private window */
   }
+  return id;
 }
-
 
 type ToolView = {
   id: string;
   name: string;
   status: "running" | "ok" | "error" | "pending";
+  input: Record<string, unknown>;
+  verified?: Record<string, unknown>;
 };
+
+const asInput = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 type Msg = { id: string; role: "user" | "assistant"; text: string; tools: ToolView[] };
 
 export function ControlChatPanel({
@@ -48,6 +55,7 @@ export function ControlChatPanel({
   seedContext,
   ephemeral,
   embedded,
+  context = null,
 }: {
   initialPrompt?: string;
   /** Report/text silently prefixed to the FIRST message so the agent can answer
@@ -59,11 +67,16 @@ export function ControlChatPanel({
   /** Embedded under a report (own bounded scroll, non-sticky composer) rather
    *  than owning a full-height panel with a sticky composer. */
   embedded?: boolean;
+  /** What is on screen behind the panel. */
+  context?: AskContext | null;
 }) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
+  const about = context && context.key !== dismissed ? context : null;
   const sessionRef = useRef<string>("");
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -71,11 +84,14 @@ export function ControlChatPanel({
   const seedConsumedRef = useRef(false);
 
   useEffect(() => {
-    sessionRef.current = ephemeral ? makeId() : loadSessionId();
+    sessionRef.current = ephemeral ? makeId() : newDockSession();
   }, [ephemeral]);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    // In the Ask panel it's the panel that scrolls, not this list.
+    let el: HTMLElement | null = scrollRef.current;
+    while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+    if (el && el !== document.documentElement && el !== document.body) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
   // Mutate the last assistant message in place.
@@ -111,6 +127,11 @@ export function ControlChatPanel({
     if (seedContext && !seedConsumedRef.current) {
       seedConsumedRef.current = true;
       payloadInput = `Context — a report I just generated in this console:\n\n${seedContext}\n\n---\n\nMy question about it: ${trimmed}`;
+    }
+    // Said once per subject: after that it's part of the conversation.
+    if (about && about.note !== sent) {
+      payloadInput = withNote(payloadInput, about);
+      setSent(about.note);
     }
     try {
       const resp = await fetch("/api/chat", {
@@ -150,17 +171,23 @@ export function ControlChatPanel({
             case "tool_use":
               patchAssistant((m) => ({
                 ...m,
-                tools: [...m.tools, { id: String(d.id), name: String(d.name), status: "running" }],
+                tools: [...m.tools, { id: String(d.id), name: String(d.name), status: "running", input: asInput(d.input) }],
               }));
               break;
-            case "tool_pending_approval":
+            case "tool_pending_approval": {
+              const waiting = {
+                status: "pending" as const,
+                input: asInput(d.input),
+                verified: d.verified ? asInput(d.verified) : undefined,
+              };
               patchAssistant((m) => ({
                 ...m,
                 tools: m.tools.some((t) => t.id === d.id)
-                  ? m.tools.map((t) => (t.id === d.id ? { ...t, status: "pending" } : t))
-                  : [...m.tools, { id: String(d.id), name: String(d.name), status: "pending" }],
+                  ? m.tools.map((t) => (t.id === d.id ? { ...t, ...waiting } : t))
+                  : [...m.tools, { id: String(d.id), name: String(d.name), ...waiting }],
               }));
               break;
+            }
             case "tool_result":
               patchAssistant((m) => ({
                 ...m,
@@ -246,8 +273,8 @@ export function ControlChatPanel({
         {messages.length === 0 ? (
           <p className="text-sm text-neutral-500">
             {seedContext
-              ? "Ask a follow-up about the results above — the agent has them in context, plus full Falcon tool access. Any write still waits for your approval right here."
-              : "Ask anything — the agent has full Falcon tool access. Any write still waits for your approval right here."}
+              ? "Ask a follow-up about the results above. Any change still waits for your approval right here."
+              : "Ask anything about your Falcon tenant. Any change waits for your approval right here."}
           </p>
         ) : (
           messages.map((m) =>
@@ -288,9 +315,33 @@ export function ControlChatPanel({
         className={
           embedded
             ? "mt-3 border-t border-neutral-800/80 pt-3"
-            : "sticky bottom-0 -mx-5 mt-3 border-t border-neutral-800/80 bg-neutral-950 px-5 pt-3"
+            : "sticky -bottom-4 -mx-5 -mb-4 mt-3 border-t border-neutral-800/80 bg-neutral-950 px-5 pb-4 pt-3"
         }
       >
+        {about && (
+          <div className="mb-2.5">
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-neutral-700 py-0.5 pl-2.5 pr-1 text-xs text-neutral-300">
+              <span className="truncate">About {about.label}</span>
+              <button
+                type="button"
+                aria-label={`Don't include ${about.label}`}
+                onClick={() => setDismissed(about.key)}
+                className="rounded-full p-0.5 text-neutral-500 hover:bg-neutral-800 hover:text-neutral-100"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+            {!busy && about.note !== sent && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {about.questions.map((q) => (
+                  <button key={q} type="button" onClick={() => void send(q)} className={smallButton}>
+                    {q}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         <textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -345,12 +396,14 @@ function ToolLine({
 }) {
   if (tool.status === "pending") {
     return (
-      <div className="rounded-md border border-amber-900/70 bg-amber-950/30 px-3 py-2">
-        <div className="flex items-center gap-2 text-[13px] text-amber-200">
-          <ShieldQuestion className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-          <span className="font-mono">{tool.name}</span>
-          <span className="text-amber-300/80">needs approval</span>
-        </div>
+      <div>
+        <ApprovalSummary tool={tool} />
+        <details className="mt-2 text-xs">
+          <summary className="cursor-pointer text-neutral-400 hover:text-neutral-200">Exact request</summary>
+          <pre className="mt-1.5 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-neutral-900/60 p-2.5 font-mono text-neutral-300">
+            {JSON.stringify(tool.input, null, 2)}
+          </pre>
+        </details>
         <div className="mt-2 flex items-center gap-2">
           <button
             type="button"

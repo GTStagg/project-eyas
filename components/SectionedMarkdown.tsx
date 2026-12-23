@@ -95,7 +95,7 @@ function entityLinkFor(raw: string): { href: string; external: boolean } | null 
     // Reject things that look like file extensions / domain-only ("foo.exe", "bar.dll").
     !/\.(exe|dll|sys|so|dylib|bat|ps1|sh|py|js|ts|md|json|yml|yaml|txt|log)$/i.test(trimmed)
   ) {
-    return { href: `/investigate?host=${encodeURIComponent(trimmed)}`, external: false };
+    return { href: `/hosts/${encodeURIComponent(trimmed)}`, external: false };
   }
   return null;
 }

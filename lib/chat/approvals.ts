@@ -7,6 +7,18 @@ type Pending = {
   toolName: string;
   sessionId: string;
   createdAt: number;
+  detail: ApprovalDetail;
+};
+
+/** What the approval card shows. `verified` is what Eyas read itself. */
+export type ApprovalDetail = { input: Record<string, unknown>; verified?: Record<string, unknown> };
+
+export type PendingApproval = ApprovalDetail & {
+  toolUseId: string;
+  toolName: string;
+  sessionId: string;
+  createdAt: number;
+  expiresAt: number;
 };
 
 // Pinned to globalThis so dev-mode hot-reload + per-route module duplication
@@ -25,6 +37,7 @@ export function awaitApproval(
   toolName: string,
   sessionId: string,
   signal?: AbortSignal,
+  detail: ApprovalDetail = { input: {} },
 ): Promise<Decision> {
   return new Promise((resolve) => {
     // Client disconnect / Stop aborts the request signal. Without honoring it
@@ -53,6 +66,7 @@ export function awaitApproval(
       toolName,
       sessionId,
       createdAt: Date.now(),
+      detail,
     });
     signal?.addEventListener("abort", onAbort, { once: true });
   });
@@ -82,6 +96,20 @@ export function listPendingForSession(sessionId: string): Array<{
     }
   }
   return out;
+}
+
+/** Every approval waiting anywhere, oldest first. A conversation is only saved
+ *  when its turn ends, so this is the one place an approval can be answered
+ *  from after leaving the chat that asked. */
+export function listAllPending(): PendingApproval[] {
+  return [...pending].map(([toolUseId, e]) => ({
+    toolUseId,
+    toolName: e.toolName,
+    sessionId: e.sessionId,
+    createdAt: e.createdAt,
+    expiresAt: e.createdAt + APPROVAL_TIMEOUT_MS,
+    ...e.detail,
+  }));
 }
 
 export function resolveApproval(

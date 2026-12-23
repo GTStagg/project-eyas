@@ -46,7 +46,8 @@ export default function SnackPanel({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      // Something inside the panel may have used it already.
+      if (e.key === "Escape" && !e.defaultPrevented) onClose();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -82,10 +83,11 @@ export default function SnackPanel({
         role="dialog"
         aria-modal="true"
         aria-hidden={!open}
+        inert={!open}
         tabIndex={-1}
         className={`fixed inset-y-0 right-0 z-50 flex ${
           width === "lg" ? "w-[40rem]" : "w-[28rem]"
-        } max-w-[92vw] flex-col border-l border-neutral-800 bg-neutral-950 outline-none transition-transform duration-300 ease-out ${open ? "shadow-2xl shadow-black/50" : ""} ${
+        } max-w-[92vw] flex-col border-l border-neutral-800 bg-neutral-950 outline-none! transition-transform duration-300 ease-out ${open ? "shadow-2xl shadow-black/50" : ""} ${
           open ? "translate-x-0" : "pointer-events-none translate-x-full"
         }`}
       >

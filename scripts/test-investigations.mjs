@@ -257,6 +257,59 @@ console.log("store");
   store.markInterrupted(() => false);
   check("a restart fails a cut-off run", store.getInvestigation("envA", run).status === "failed");
   check("a failed re-run doesn't hide the last result", store.latestBySubject("envA")[0].summary.id === id3);
+  check("only the latest undecided result needs you", store.listUndecided("envA").map((x) => x.id).join() === id3 && store.listUndecided("envB").length === 0);
+  check("a host's history is newest first and stays in the tenant", store.listForSubject("envA", subject.key)[0].id === run && store.listForSubject("envB", subject.key).length === 0);
+
+  console.log("verdicts without an investigation");
+  const before = store.trackRecord("envA");
+  const steps = compilePlan({
+    investigationId: null, subject, host: null, verdict: "false_positive",
+    covers: subject.detections.map((d) => d.label), actions: [{ kind: "resolve_detections", why: "x" }],
+  });
+  check("it only touches detections", steps.length === 1 && steps[0].tool === "falcon_update_detections", steps);
+  check("the preview hash follows the change", planHash("", "envA", steps) !== planHash("", "envB", steps) &&
+    planHash("", "envA", steps) !== planHash("", "envA", [{ ...steps[0], args: { ...steps[0].args, ids: ["other"] } }]));
+  for (const verdict of ["false_positive", "true_positive"]) {
+    const only = compilePlan({
+      investigationId: null, subject, host: null, verdict,
+      covers: subject.detections.map((d) => d.label), actions: [{ kind: "resolve_detections", why: "x" }],
+    });
+    const d = deps();
+    for (const x of subject.detections) d.det[x.id] = { status: "new", tags: [] };
+    const r = await executePlan(only, d);
+    const want = verdict === "false_positive" ? "closed" : "in_progress";
+    check(`${verdict} runs start to finish`, status(r) === "confirmed" && d.calls.join() === "falcon_update_detections" &&
+      subject.detections.every((x) => d.det[x.id].status === want && d.det[x.id].tags[0] === verdict), r);
+  }
+  const made = store.createDecision("envA", subject, "false_positive", steps);
+  const latest = () => store.latestBySubject("envA")[0].summary;
+  check("it is decided at once, with no report", latest().id === made.id && latest().manual && latest().decision === "false_positive" && latest().status === "ready");
+  check("nothing needs you after deciding", store.listUndecided("envA").length === 0);
+  check("a restart doesn't turn it into a failed run", (store.markInterrupted(() => false), latest().status === "ready"));
+  check("it isn't scored against a proposal", JSON.stringify(store.trackRecord("envA")) === JSON.stringify(before));
+  check("not applying until approved", !store.isApplying("envA", subject.key));
+  check("the stored plan is the approved one", store.claimPlan(made.id, made.planId, made.hash, steps.map((s) => s.id))?.length === 1);
+  check("applying is visible, in this tenant only", store.isApplying("envA", subject.key) && !store.isApplying("envB", subject.key));
+  store.recordStep(made.id, made.planId, { stepId: steps[0].id, status: "failed", detail: "No access.", at: Date.now() });
+  const counted = () => store.findPrecedents("envA", subject)[0]?.total ?? 0;
+  store.finishPlan(made.planId, "done");
+  const done = counted();
+  rawDb().prepare("UPDATE investigation_plans SET status = 'failed' WHERE id = ?").run(made.planId);
+  check("a verdict that never landed isn't precedent", counted() === done - 1, [done, counted()]);
+  check("a failed change says why", latest().planProblem === "No access.", latest().planProblem);
+
+  console.log("reminders");
+  const { setSnooze, clearSnooze, activeSnoozes, snoozedUntil } = await imp("lib/investigations/snooze.ts");
+  const until = Date.now() + 60_000;
+  const [t1, t2] = ["2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z"];
+  setSnooze("envA", subject.key, until, t1);
+  const s = activeSnoozes("envA").get(subject.key);
+  check("hidden until then", snoozedUntil(s, t1) === until);
+  check("a newer detection brings it back", snoozedUntil(s, t2) === null);
+  check("it comes back on time", !activeSnoozes("envA", until + 1).has(subject.key));
+  check("reminders stay in the tenant", activeSnoozes("envB").size === 0);
+  clearSnooze("envA", subject.key);
+  check("it can be brought back", activeSnoozes("envA").size === 0);
 }
 {
   const host = (aid, hostname) => ({ aid, hostname, detection_count: 1 });

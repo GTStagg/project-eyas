@@ -27,7 +27,7 @@ Items hide automatically when the underlying Falcon API scope isn't granted on t
 
 ## SOC analyst — start of shift
 
-Start on **Today** (`/inbox`). It groups open detections by the host or person they belong to and puts the ones that need you first. The most urgent one is already open beside the list, with what was detected, the command behind it, and the buttons to act: **Investigate** (read-only, runs in the background), **Host report** and **IR**. If the same file, command or account shows up on another host, it says so.
+Start on **Today** (`/inbox`). It groups open detections by the host or person they belong to and puts the ones that need you first. The most urgent one is already open beside the list, with what was detected, the command behind it, and the buttons to act: **Investigate** (read-only, runs in the background) and **IR**, then **False positive**, **True positive** and **Remind me**. A verdict shows what will change in Falcon and waits for your confirmation. From the keyboard, J and K move, F, T and R open those three. If the same file, command or account shows up on another host, it says so.
 
 Every hand-off button (Triage, IR, Reconstruct, Tune, Patch, …) opens Chat with a **confirmation card**, not a wall of text. The card states in plain English what the action will do and why (e.g. *"Run guided incident response on WIN-ACCT-01 — contains the host, hunts persistence, and cleans confirmed threats; every step asks for your approval"*). You review, then click **Start**. If you want to see exactly what the agent is being told, expand **Instructions**; if you'd rather hand-edit it, **Edit as message**. Nothing runs until you Start.
 
@@ -162,7 +162,7 @@ Note: Falcon API can't toggle account-enabled — that's AD/IdP, not Falcon. The
 
 **`/pivot`** — paste a hash, IP, domain, or URL. Auto-detects type. Default mode (**Cross-source lookup**) fans out across Falcon Intel + custom IOC list + tenant detections + 30 days of NGSIEM telemetry. For file hashes only, switch to **Execution lineage** mode (Threat Graph — every host that ran it, layered with Intel and detections).
 
-**`/investigate`** — paste a hostname for a deep-dive (recent detections, open vulns, RTR snapshot, identity exposure). Two-round structure: independent reads in parallel, then dependent reads + per-host RTR. Typical ~6 iterations.
+**`/hosts/<name>`** — click any hostname in Eyas. The page shows open detections, what to patch first and what's been done there. **Write report** runs a deep-dive (recent detections, open vulns, RTR snapshot, identity exposure). Two-round structure: independent reads in parallel, then dependent reads + per-host RTR. Typical ~6 iterations.
 
 ---
 
@@ -181,7 +181,7 @@ The chat empty state offers three one-click starter prompts as a jumping-off poi
 - This week's detections by tactic and host (weekly threat picture)
 - Run the agentic IR workflow on a host (approval-gated write workflow)
 
-These are just seeds — chat takes any prompt. Lean on it for multi-tool synthesis no dedicated surface composes and for write actions, all gated by approval. For single-surface questions (host deep-dive, hash provenance, identity posture, NGSIEM hunt, persistence cleanup), use the dedicated surface — `/investigate`, `/pivot`, `/identity`, `/ngsiem`, the IR workflow.
+These are just seeds — chat takes any prompt. Lean on it for multi-tool synthesis no dedicated surface composes and for write actions, all gated by approval. For single-surface questions (host deep-dive, hash provenance, identity posture, NGSIEM hunt, persistence cleanup), use the dedicated surface — the host's page, `/pivot`, `/identity`, `/ngsiem`, the IR workflow.
 
 ---
 
@@ -231,7 +231,7 @@ Stop a long-running agent with the **Stop** button — it cancels the SSE stream
 |---|---|---|
 | Triage open detections | ✅ `/queue` (campaigns + identity overlay + agent brief) | |
 | Browse raw detection list | | ✅ — Falcon's filters are richer |
-| Investigate a single host | ✅ `/investigate` or chat | |
+| Investigate a single host | ✅ The host's page or chat | |
 | Manage host groups | ✅ for posture overview / agent-driven membership writes | ✅ for one-off rule edits |
 | Patch from Spotlight | ✅ — curated catalog + dry-run | |
 | Edit a Fusion workflow | | ✅ — Falcon UI only |

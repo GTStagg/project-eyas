@@ -19,6 +19,19 @@
   read back from Falcon, and the plan stops if one doesn't complete.
 - **Precedent and track record.** Your decisions on matching command lines and files show
   up on later investigations, and Today shows how often you agreed with the proposal.
+- **Finish things from Today.** Mark a row false positive or true positive without an
+  investigation. Eyas shows what will change in Falcon and how to undo it, and waits for
+  one confirmation. "Remind me" puts a row away until a time you pick, or until something
+  new is detected. J, K, F, T and R do the same from the keyboard.
+- **Eyas tells you when it needs you.** "Needs you" is on every page and in the browser
+  tab: approvals the agent is waiting for, which you can answer right there, and
+  investigations ready for a decision. Today refreshes itself quietly and says what is
+  new since you last looked. Desktop notifications are optional and off by default.
+- **Ask knows what you're looking at.** It starts with the host, investigation or page on
+  screen and a few useful questions, and you can remove that with a click. The
+  conversation now stays with you from page to page.
+- **A page for every host.** Open detections, what to patch first, isolation, and past
+  investigations and responses, loaded without Claude. Hostnames across Eyas link to it.
 - **Command palette.** Ctrl+K (Cmd+K) finds pages and investigations, looks up hosts and
   indicators, and hands questions to the agent.
 
@@ -34,6 +47,10 @@
   groups: Respond, Look up, Threats, Protection, Reports and Settings. The menu
   remembers what you leave open and can shrink to icons. Pages your Falcon access
   doesn't cover stay out of it.
+- **The host report moved to the host's page.** It starts when you ask for it. Old
+  `/investigate` links open the host's page and no longer start a paid report.
+- **An open tab no longer keeps you signed in.** Background updates don't renew the
+  session; using Eyas does.
 - **Home is now Today.** `/home` still works and opens Today. Its widgets repeated what
   other pages show.
 - **"Being exploited" means known attacks.** On Vulnerabilities it now counts only CVEs on

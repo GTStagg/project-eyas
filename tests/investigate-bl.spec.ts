@@ -11,8 +11,8 @@ test(`investigate ${HOST} — capture overflow + render diagnostics`, async ({ p
 
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  await page.goto(`/investigate?host=${encodeURIComponent(HOST)}`);
-  await page.getByRole("heading", { name: "Host report" }).waitFor();
+  await page.goto(`/hosts/${encodeURIComponent(HOST)}`);
+  await page.getByRole("button", { name: "Write report" }).click();
 
   // Wait for the report.
   await page.locator("[data-print-target] .markdown").first().waitFor({ timeout: 150_000 });

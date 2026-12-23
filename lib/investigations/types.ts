@@ -2,6 +2,8 @@
 // them without pulling in server code.
 
 export type Verdict = "true_positive" | "false_positive" | "inconclusive";
+/** What can be decided on Today without an investigation. */
+export type QuickVerdict = Exclude<Verdict, "inconclusive">;
 export type Confidence = "high" | "medium" | "low";
 
 export type SubjectDetection = {
@@ -166,6 +168,10 @@ export type InvestigationSummary = {
   decision: Verdict | null;
   decidedAt: number | null;
   planStatus: PlanStatus | null;
+  /** Why the plan didn't land, when it failed. */
+  planProblem: string | null;
+  /** Decided by the operator without a run, so there is no report. */
+  manual: boolean;
   createdAt: number;
   updatedAt: number;
 };
@@ -213,4 +219,19 @@ export type InboxItem = {
   investigation: InvestigationSummary | null;
   /** Open detections that arrived after the latest investigation started. */
   newSince: number;
+  /** False once none of its detections are open in Falcon. */
+  open: boolean;
+  /** Put off by the operator until this time (ms). */
+  snoozedUntil: number | null;
+};
+
+/** Exactly what a verdict from Today would change, and the hash that approves it. */
+export type VerdictPreview = {
+  ok: true;
+  hash: string;
+  title: string;
+  impact: string;
+  undo: string;
+  /** Open detections past the per-row cap, which this leaves alone. */
+  omitted: number;
 };

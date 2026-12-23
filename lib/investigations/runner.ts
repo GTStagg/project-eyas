@@ -14,12 +14,13 @@ import { requiresApproval } from "@/lib/mcp/write-tools";
 import { clusterCampaigns, type Campaign } from "@/lib/queue/campaigns";
 import { WINDOW_DAYS, fetchOpenEndpointDetections, fetchOpenIdpDetections } from "@/lib/queue/fetch-open";
 import { rankDetections } from "@/lib/queue/rank";
-import { compilePlan, executePlan } from "./plan";
+import { compilePlan, executePlan, planHash } from "./plan";
 import { FINAL_NUDGE, INVESTIGATION_SYSTEM, INVESTIGATION_TOOLS, investigationPrompt, repairPrompt } from "./prompt";
 import { describeRunError, groundReport, parseReport } from "./report";
+import { clearSnooze, setSnooze } from "./snooze";
 import * as store from "./store";
 import { groupSubjects } from "./subjects";
-import type { EvidenceItem, HostFacts, PlanStep, Subject } from "./types";
+import type { EvidenceItem, HostFacts, PlanStep, QuickVerdict, Subject, VerdictPreview } from "./types";
 
 // Runs investigations and approved plans in the background, so closing the tab
 // doesn't lose one. The page polls the database for progress. Nothing here
@@ -77,7 +78,18 @@ export async function loadOpenWork(): Promise<OpenWork> {
   return work;
 }
 
-export type StartResult = { ok: true; id: string } | { ok: false; status: number; error: string };
+type Refused = { ok: false; status: number; error: string };
+export type StartResult = { ok: true; id: string } | Refused;
+
+const GONE: Refused = { ok: false, status: 404, error: "It no longer has open detections." };
+const SWITCHED: Refused = { ok: false, status: 409, error: "The active environment changed. Refresh." };
+
+/** The subject as Today last showed it, or freshly read when that is old. */
+async function currentSubject(envId: string, subjectKey: string): Promise<Subject | undefined> {
+  const cached = state.subjects;
+  const fresh = cached && cached.envId === envId && Date.now() - cached.at < SUBJECT_TTL_MS ? cached.list : null;
+  return (fresh ?? (await loadSubjects())).find((s) => s.key === subjectKey);
+}
 
 export async function startInvestigation(subjectKey: string): Promise<StartResult> {
   settleInterrupted();
@@ -85,14 +97,12 @@ export async function startInvestigation(subjectKey: string): Promise<StartResul
   const already = store.runningFor(envId, subjectKey);
   if (already) return { ok: true, id: already };
 
-  const cached = state.subjects;
-  const fresh = cached && cached.envId === envId && Date.now() - cached.at < SUBJECT_TTL_MS ? cached.list : null;
-  const subject = (fresh ?? (await loadSubjects())).find((s) => s.key === subjectKey);
+  const subject = await currentSubject(envId, subjectKey);
 
   // Everything from here to the lock is synchronous, so two clicks can't both
   // start a run and the tenant can't change in between.
-  if (getActiveEnvironmentId() !== envId) return { ok: false, status: 409, error: "The active environment changed. Refresh." };
-  if (!subject) return { ok: false, status: 404, error: "It no longer has open detections." };
+  if (getActiveEnvironmentId() !== envId) return SWITCHED;
+  if (!subject) return GONE;
   const raced = store.runningFor(envId, subjectKey);
   if (raced) return { ok: true, id: raced };
   if (liveRuns() >= MAX_CONCURRENT) {
@@ -112,6 +122,65 @@ export async function startInvestigation(subjectKey: string): Promise<StartResul
       endInFlight();
     });
   return { ok: true, id };
+}
+
+/** A verdict only ever tags or closes detections. Isolating a host needs an
+ *  investigation or the response workflow. */
+function verdictSteps(subject: Subject, verdict: QuickVerdict): PlanStep[] {
+  return compilePlan({
+    investigationId: null,
+    subject,
+    host: null,
+    verdict,
+    covers: subject.detections.map((d) => d.label),
+    actions: [{ kind: "resolve_detections", why: "Records the verdict you chose." }],
+  });
+}
+
+export async function previewVerdict(subjectKey: string, verdict: QuickVerdict): Promise<VerdictPreview | Refused> {
+  const envId = getActiveEnvironmentId();
+  const subject = await currentSubject(envId, subjectKey);
+  const steps = subject ? verdictSteps(subject, verdict) : [];
+  if (!subject || steps.length === 0) return GONE;
+  const [step] = steps;
+  return { ok: true, hash: planHash("", envId, steps), title: step.title, impact: step.impact, undo: step.undo, omitted: subject.omitted };
+}
+
+/** The operator confirmed a verdict. `hash` covers every detection id, so this
+ *  runs only if the change is still the one that was on screen. */
+export async function applyVerdict(subjectKey: string, verdict: QuickVerdict, hash: string): Promise<StartResult> {
+  settleInterrupted();
+  const envId = getActiveEnvironmentId();
+  const subject = await currentSubject(envId, subjectKey);
+  // Synchronous from here, so two clicks can't both get through.
+  if (getActiveEnvironmentId() !== envId) return SWITCHED;
+  if (!subject) return GONE;
+  if (store.runningFor(envId, subjectKey) || store.isApplying(envId, subjectKey)) {
+    return { ok: false, status: 409, error: "Something is already running for this. Wait for it to finish." };
+  }
+  const steps = verdictSteps(subject, verdict);
+  if (planHash("", envId, steps) !== hash) {
+    return { ok: false, status: 409, error: "The detections changed while you were deciding. Check it again." };
+  }
+  const made = store.createDecision(envId, subject, verdict, steps);
+  if (!made || !startPlan(envId, made.id, made.planId, made.hash, steps.map((s) => s.id))) {
+    return { ok: false, status: 409, error: "The verdict couldn't start. Try again." };
+  }
+  clearSnooze(envId, subjectKey);
+  return { ok: true, id: made.id };
+}
+
+export async function snoozeSubject(subjectKey: string, until: number | null): Promise<{ ok: true } | Refused> {
+  const envId = getActiveEnvironmentId();
+  if (until === null) {
+    clearSnooze(envId, subjectKey);
+    return { ok: true };
+  }
+  const subject = await currentSubject(envId, subjectKey);
+  if (getActiveEnvironmentId() !== envId) return SWITCHED;
+  if (!subject) return GONE;
+  setSnooze(envId, subjectKey, until, subject.newestAt);
+  return { ok: true };
 }
 
 export function stopInvestigation(id: string): boolean {

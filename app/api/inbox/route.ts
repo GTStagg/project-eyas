@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getActiveEnvironmentId } from "@/lib/config/environments";
 import { loadOpenWork, settleInterrupted, type OpenWork } from "@/lib/investigations/runner";
+import { activeSnoozes, clearSnooze, snoozedUntil } from "@/lib/investigations/snooze";
 import { latestBySubject, trackRecord } from "@/lib/investigations/store";
 import { relatedCampaign } from "@/lib/investigations/subjects";
 import type { InboxItem } from "@/lib/investigations/types";
@@ -26,18 +27,25 @@ export async function GET(request: Request) {
   const envId = getActiveEnvironmentId();
   const stored = latestBySubject(envId);
   const byKey = new Map(stored.map((s) => [s.summary.subjectKey, s]));
+  const snoozes = activeSnoozes(envId);
   const items: InboxItem[] = work.subjects.map((subject) => {
     const hit = byKey.get(subject.key);
     byKey.delete(subject.key);
     const known = new Set(hit?.subject.detections.map((d) => d.id));
+    const snooze = snoozes.get(subject.key);
+    const until = snoozedUntil(snooze, subject.newestAt);
+    // Something new brought it back, so the "Needs you" count has it back too.
+    if (snooze && until === null) clearSnooze(envId, subject.key);
     return {
       subject,
       related: relatedCampaign(subject, work.campaigns),
       investigation: hit?.summary ?? null,
       newSince: hit ? subject.detections.filter((d) => !known.has(d.id)).length : 0,
+      open: true,
+      snoozedUntil: until,
     };
   });
   // Investigations whose detections are no longer open still belong here.
-  for (const s of byKey.values()) items.push({ subject: s.subject, investigation: s.summary, newSince: 0 });
-  return NextResponse.json({ ok: true, items, track: trackRecord(envId), contained: work.contained, sourceError });
+  for (const s of byKey.values()) items.push({ subject: s.subject, investigation: s.summary, newSince: 0, open: false, snoozedUntil: null });
+  return NextResponse.json({ ok: true, env: envId, items, track: trackRecord(envId), contained: work.contained, sourceError });
 }

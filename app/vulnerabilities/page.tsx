@@ -16,6 +16,7 @@ import PageHero from "@/components/PageHero";
 import { Notice, StatTile } from "@/components/ui";
 import { shapeNativePayload } from "@/lib/mcp/native-shape";
 import { mcpText } from "@/lib/mcp/text";
+import { EXPLOITED_FILTER } from "@/lib/vulnerabilities/signals";
 
 export const dynamic = "force-dynamic";
 
@@ -35,8 +36,7 @@ const MODES: Record<Mode, { filter: string; label: string; sub: string; defaultL
     defaultLimit: 1000,
   },
   exploited: {
-    // Same meaning as isBeingExploited in lib/vulnerabilities/signals.ts.
-    filter: "status:'open'+(cve.is_cisa_kev:true,cve.exploit_status:'90')",
+    filter: `status:'open'+${EXPLOITED_FILTER}`,
     label: "Being exploited",
     sub: "Known to be used in attacks",
     defaultLimit: 1000,

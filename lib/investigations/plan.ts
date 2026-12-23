@@ -23,7 +23,8 @@ export const PLAN_TOOLS: Readonly<Record<ActionKind, PlanStep["tool"]>> = {
 const CONTAINED = new Set(["contained", "containment_pending"]);
 
 export function compilePlan(input: {
-  investigationId: string;
+  /** Null for a verdict given straight from Today, without an investigation. */
+  investigationId: string | null;
   subject: Subject;
   host: HostFacts | null;
   verdict: Verdict;
@@ -83,15 +84,15 @@ export function compilePlan(input: {
         ids: covered.map((d) => d.id),
         status: fp ? "closed" : "in_progress",
         add_tags: [verdict],
-        append_comment: `${fp ? "False positive" : "True positive"}, approved by the operator in Eyas investigation ${input.investigationId}.`,
+        append_comment: `${fp ? "False positive" : "True positive"}, ${input.investigationId ? `approved by the operator in Eyas investigation ${input.investigationId}` : "decided by the operator in Eyas"}.`,
       },
       title: fp ? `Close ${n} ${noun} as false positive` : `Mark ${n} ${noun} true positive`,
       target: covered.map((d) => d.label).join(", "),
       why: resolveWhy,
       impact: fp
-        ? "They leave the open queue and count as false positives in Falcon."
-        : "They stay open as in progress, tagged as a confirmed threat.",
-      undo: fp ? "Reopen them and remove the tag in Falcon." : "Remove the tag in Falcon.",
+        ? "Leaves the open queue and counts as a false positive in Falcon."
+        : "Stays open as in progress, tagged as a confirmed threat.",
+      undo: fp ? "Reopen in Falcon and remove the tag." : "Remove the tag in Falcon.",
       check: "Reads each detection's status and tag back from Falcon.",
     });
   }
@@ -206,7 +207,7 @@ async function resolve(step: PlanStep, deps: PlanDeps, wait: (ms: number) => Pro
   if (moved.length > 0) {
     return {
       status: "failed",
-      detail: `${moved.length} of ${ids.length} changed in Falcon since this was investigated. Nothing was changed. Investigate again.`,
+      detail: `${moved.length} of ${ids.length} were already closed or decided differently in Falcon. Nothing was changed.`,
     };
   }
   const error = refusal(await deps.call(step.tool, step.args));

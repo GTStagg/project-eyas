@@ -1,6 +1,6 @@
 "use client";
 
-import HostReportLink from "./HostReportLink";
+import HostLink, { OpenHost } from "./HostLink";
 import { useState } from "react";
 import Link from "next/link";
 import { MessageSquare, Server } from "lucide-react";
@@ -111,7 +111,9 @@ function Row({ h, zebra }: { h: Host; zebra: boolean }) {
           }
         }}
       >
-        <td className="px-4 py-2.5 font-medium text-neutral-100 group-hover:text-neutral-50">{h.hostname ?? "—"}</td>
+        <td className="px-4 py-2.5 font-medium text-neutral-100 group-hover:text-neutral-50">
+          {h.hostname ? <HostLink host={h.hostname} aid={h.device_id} onClick={(e) => e.stopPropagation()} /> : "—"}
+        </td>
         <td className="px-4 py-2.5 text-neutral-300">
           <span className={`mr-2 inline-flex items-center rounded px-1.5 py-0.5 text-xs ${platTone}`}>
             {h.platform_name ?? "?"}
@@ -153,7 +155,7 @@ function Row({ h, zebra }: { h: Host; zebra: boolean }) {
                 <MessageSquare className="h-3 w-3" strokeWidth={2.5} />
                 Ask
               </Link>
-              <HostReportLink host={h.hostname} onClick={(e) => e.stopPropagation()} />
+              <OpenHost host={h.hostname} aid={h.device_id} onClick={(e) => e.stopPropagation()} />
             </div>
           ) : null}
         </td>

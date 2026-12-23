@@ -47,6 +47,7 @@
     "test:ir-eligibility": "node ./scripts/test-ir-eligibility.mjs",
     "test:ir-ground-truth": "node ./scripts/test-ir-ground-truth.mjs",
     "test:investigations": "node ./scripts/test-investigations.mjs",
+    "test:ask": "node ./scripts/test-ask.mjs",
     "test:approvals": "node ./scripts/test-approvals.mjs",
     "test:login-throttle": "node ./scripts/test-login-throttle.mjs",
     "test:register-race": "node ./scripts/test-register-race.mjs",
