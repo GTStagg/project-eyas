@@ -506,5 +506,97 @@ console.log("store");
   check("a host outside every campaign has no link", relatedCampaign({ ...mine, aid: "aid9" }, all) === undefined);
   check("a person has no host link", relatedCampaign({ key: "user:x", kind: "user", title: "x" }, all) === undefined);
 }
+{
+  console.log("\nreadable evidence");
+  const { readEvidence, locate, holds, fieldName } = await imp("lib/investigations/evidence-view.ts");
+  const whole = readEvidence('{"gaps":[],"host":{"hostname":"H1"}}');
+  check("one object is read", whole?.values.length === 1 && whole.cut === false && whole.values[0].host.hostname === "H1", whole);
+  const rows = readEvidence('[Search totals: 158 matching record(s) in total (pagination.total), 2 on this page.]\n{\n "a": 1\n}\n{\n "a": 2\n}\n\n[Note: 2 item(s) returned in full.]');
+  check("several records with a totals line and a note", rows?.values.length === 2 && rows.total === 158 && !rows.cut, rows);
+  const cut = readEvidence('{"name":"A, B {","list":[{"x":"1"},{"x":"2","y":"unfin\n\n[Truncated: result was 90000 chars, capped at 12000. Refine the query.]');
+  check("a cut result keeps every complete part", cut?.cut === true && cut.values[0].name === "A, B {" && cut.values[0].list[1].x === "2" && cut.values[0].list[1].y === undefined, cut);
+  check("a cut inside an escape is safe", readEvidence('{"a":"1","p":"C:\\\\Win\\').values[0].a === "1");
+  check("plain text isn't forced into fields", readEvidence("Nothing found") === null && readEvidence("") === null && readEvidence('{"a"') === null);
+  check("a quote is found inside a field", holds({ a: [{ path: "C:\\Windows\\x.exe" }] }, "windows\\x.exe") && !holds({ a: "b", c: "d" }, '"a":"b"'));
+  check("a quote is found in escaped text", locate('{"p":"C:\\\\Win\\\\x.exe"}', "C:\\Win\\x.exe") !== null);
+  check("field names are words", fieldName("product_type_desc") === "Product type desc" && fieldName("sha256") === "SHA-256" && fieldName("RemotePort") === "Remote port", fieldName("sha256"));
+}
+{
+  console.log("\nwhat is left to do, and meanings");
+  const { stillToDo } = await imp("lib/investigations/todo.ts");
+  const { shortMeaning, rememberMeanings, meaningsFor } = await imp("lib/investigations/meaning.ts");
+  const subj = { key: "host:a", kind: "host", contained: false, omitted: 3, detections: [{ label: "D1", tactic: "Credential Access", user: "alice" }, { label: "D2", tactic: "Persistence", user: "HOST$" }] };
+  const inv = (o) => ({ subject: subj, host: null, report: null, plan: null, decision: "true_positive", recorded: null, manual: true, ...o });
+  const said = (o) => stillToDo(inv(o)).map((t) => t.text).join("\n");
+  check("a real threat lists isolation, passwords and persistence", /isolate the host/.test(said()) && /starting with alice\./.test(said()) && /start again/.test(said()) && /3 open ones weren't/.test(said()), said());
+  check("machine accounts aren't named", !said().includes("HOST$"));
+  const step = { id: "contain", kind: "contain_host" };
+  check("isolation in the open plan isn't repeated", !/isolate the host/.test(said({ plan: { status: "proposed", steps: [step], results: [], approvedStepIds: null } })));
+  check("isolation left out of the approved plan comes back", /isolate the host/.test(said({ plan: { status: "done", steps: [step], results: [], approvedStepIds: ["resolve"] } })));
+  check("an isolated host needs releasing", /Release the host/.test(said({ plan: { status: "done", steps: [step], results: [{ stepId: "contain", status: "confirmed" }], approvedStepIds: ["contain"] } })));
+  check("no advice without a verdict", stillToDo(inv({ decision: "inconclusive" })).length === 0 && stillToDo(inv({ decision: null })).length === 0);
+  const withAdvice = { verdict: "true_positive", covers: ["D1"], followUps: ["Ask the owner"], openLeads: [], findings: [] };
+  const advised = stillToDo(inv({ report: withAdvice, manual: false }));
+  check("the agent's advice is marked as its own", advised.some((t) => t.suggested && t.text === "Ask the owner") && !advised.some((t) => /Reset passwords/.test(t.text)), advised);
+  check("advice in a report is only text", JSON.stringify(parseReport(JSON.stringify(rep({ follow_up: ["Reset it", 5, { a: 1 }] })), subject).report.followUps) === '["Reset it"]');
+  check("a report without advice still reads", parseReport(JSON.stringify(rep()), subject).report.followUps.length === 0);
+  check("a long description ends at a sentence", shortMeaning(`${"a".repeat(100)}. ${"b".repeat(100)}. ${"c".repeat(200)}.`).endsWith("b."));
+  rememberMeanings("envA", [{ display_name: "X", description: "Says what X is." }]);
+  check("meanings belong to one tenant", meaningsFor("envA", ["X", "Y"]).X === "Says what X is." && Object.keys(meaningsFor("envB", ["X"])).length === 0);
+}
+{
+  console.log("\nquick look");
+  const { parseLook, summarizeLook } = await imp("lib/look.ts");
+  check("only a whole SHA-256 is looked up", parseLook("file", "A".repeat(64)) === "a".repeat(64) && parseLook("file", "abc") === null);
+  check("the domain is dropped from an account", parseLook("account", "CORP\\jdoe") === "jdoe" && parseLook("account", "HOST-1$") === "HOST-1$");
+  check("quotes, wildcards and control characters are refused", ["a'b", "a*", 'a"', "a\nb", "~x", "", "a[b", null].every((v) => parseLook("account", v) === null));
+  const row = (id, o) => ({ device: { device_id: id, hostname: `H-${id}` }, display_name: "K", severity: 50, status: "new", created_timestamp: "2026-01-01T00:00:00Z", user_name: "u", ...o });
+  const l = summarizeLook("file", [row("1"), row("1", { status: "closed", tags: ["false_positive"] }), row("2", { tags: ["true_positive"], severity: 90 })], 9);
+  check("a look counts hosts, kinds and verdicts", l.hosts.length === 2 && l.hosts[0].count === 2 && l.open === 2 && l.truePositive === 1 && l.falsePositive === 1 && l.total === 9 && l.kinds[0].severity === 90 && l.others.join() === "u", l);
+}
+{
+  console.log("\ntimeline");
+  const { choose, parseChoice, toBuckets, toBursts, toTimeline } = await imp("lib/investigations/timeline.ts");
+  const { compileChosen, PLAN_TOOLS } = await imp("lib/investigations/plan.ts");
+  const store = await imp("lib/investigations/store.ts");
+  const at = (min) => new Date(Date.UTC(2026, 0, 1, 0, min)).toISOString();
+  const d = (n, min, o) => ({ id: `id${n}`, name: "Kind A", severity: 50, severityName: "Medium", status: "new", cmdline: `tool.exe /run ${n}`, filename: "tool.exe", filepath: "C:\\t\\tool.exe", sha256: "f".repeat(64), user: "u", createdAt: at(min), ...o });
+  const list = [d(1, 0), d(2, 5, { cmdline: "tool.exe /run 1" }), d(3, 10, { name: "Kind B", severity: 90 }), d(4, 100), d(5, 5, { recorded: "true_positive" }), d(6, 6, { cmdline: undefined })];
+  const view = toTimeline(list, { "Kind B": "What B is." });
+  check("kinds are listed worst first, counting undecided ones", view.kinds[0].name === "Kind B" && view.kinds[0].meaning === "What B is." && view.kinds[1].count === 4 && view.items.length === 6, view.kinds);
+  check("the browser gets no detection ids", !JSON.stringify(view).includes("id1"));
+  const names = view.kinds.map((k) => k.name);
+  const ms = (min) => Date.parse(at(min));
+  const pick = (from, to, kinds, verdict = "true_positive", threats = new Set()) => choose(list, names, { from: ms(from), to: ms(to), kinds }, verdict, threats);
+  const ids = (r) => r.groups.flatMap((g) => g.items.map((x) => x.id)).sort().join();
+  check("a span picks what happened in it, ends included", ids(pick(0, 10, [0, 1])) === "id1,id2,id3,id6", ids(pick(0, 10, [0, 1])));
+  check("a kind narrows it", ids(pick(0, 10, [0])) === "id3");
+  check("one already decided is never included", !ids(pick(0, 200, [0, 1])).includes("id5"));
+  check("the same command is one activity", pick(0, 5, [1]).groups.length === 1 && pick(0, 5, [1]).groups[0].items.length === 2);
+  const fp = pick(0, 10, [0, 1], "false_positive");
+  check("one without a command can't be closed", ids(fp) === "id1,id2,id3" && fp.left === 1, fp.left);
+  const { matchKey } = await imp("lib/investigations/matching.ts");
+  const blocked = pick(0, 10, [0, 1], "false_positive", new Set([matchKey(list[0], "true_positive")]));
+  check("activity marked a real threat before can't be closed", ids(blocked) === "id3" && blocked.left === 3, blocked);
+  check("a choice must be a real span and real positions", [{ from: 1, to: 2, kinds: [] }, { from: 2, to: 1, kinds: [0] }, { from: "1", to: 2, kinds: [0] }, { from: 1, to: Infinity, kinds: [0] }, { from: 1, to: 2, kinds: [9] }, { from: 1, to: 2, kinds: [0, 0] }, { from: 1, to: 2, kinds: ["Kind A"] }, {}].every((c) => parseChoice(c, 2) === null) && parseChoice({ from: 1, to: 1, kinds: [1] }, 2) !== null);
+  const steps = compileChosen("HOST-1", "false_positive", fp.groups);
+  check("it is one gated detections step", steps.length === 1 && steps[0].tool === PLAN_TOOLS.resolve_detections && steps[0].args.ids.length === 3 && steps[0].args.status === "closed" && steps[0].target === "HOST-1" && steps[0].decided.length === fp.groups.length, steps);
+  check("nothing chosen is no step", compileChosen("HOST-1", "true_positive", []).length === 0);
+  const s2 = { key: "host:timeline", kind: "host", title: "HOST-1", contained: false, score: 0, severity: 50, severityName: "Medium", reasons: [], detections: fp.groups.map((g, i) => ({ label: `D${i + 1}`, ...g.first })), omitted: 0, repeats: 1 };
+  const made = store.createDecision("envA", s2, "false_positive", steps);
+  store.claimPlan(made.id, made.planId, made.hash, ["resolve"]);
+  store.recordStep(made.id, made.planId, { stepId: "resolve", status: "confirmed", detail: "", at: 1 });
+  store.finishPlan(made.planId, "done");
+  const saved2 = store.getInvestigation("envA", made.id);
+  check("it is stored as a verdict that landed, counting repeats", saved2.recorded === "false_positive" && saved2.detectionCount === 3 && saved2.planStatus === "done", saved2);
+  check("its repeats are recognised later", store.decidedOn("envA", "host:timeline")[0].detections.length === fp.groups.length);
+  const H = 3_600_000;
+  const b = toBuckets([H * 1.5, H * 30], 48);
+  check("slices are even, round and cover everything", b.length <= 48 && b[0].from % H === 0 && b[0].from <= H * 1.5 && b.at(-1).to >= H * 30 && b.every((x, i) => i === 0 || x.from === b[i - 1].to + 1), b.length);
+  check("one moment is one slice", toBuckets([5], 48).length === 1 && toBuckets([], 48).length === 0);
+  check("a very long span still fits", toBuckets([0, 1e12], 24).length <= 25);
+  const bursts = toBursts([0, 60_000, 120_000, H * 5, H * 5 + 1, H * 20]);
+  check("bursts are split by quiet time, busiest first", bursts.length === 2 && bursts[0].count === 3 && bursts[1].count === 2, bursts);
+}
 console.log(`\n::result:: failed=${failed}`);
 process.exit(0);

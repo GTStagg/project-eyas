@@ -13,8 +13,11 @@ import { useToast } from "../ToastProvider";
 import { useLetters } from "../useLetters";
 import { IrChip, endpointIrEligibility } from "../irEligibility";
 import { buildPrimerHref } from "../primerHandoff";
+import { stillToDo } from "@/lib/investigations/todo";
+import { Look } from "../Look";
+import EvidenceBody from "./Evidence";
 import Matching from "./Matching";
-import { VERDICT_LABEL, VerdictChip, ago, plural, postJson, primaryButton, quietButton, severityBar } from "./shared";
+import { VERDICT_LABEL, VERDICT_MEANING, VerdictChip, ago, plural, postJson, primaryButton, quietButton, severityBar } from "./shared";
 
 type Tab = "findings" | "detections" | "evidence" | "activity";
 type Focus = { ref: string; quote?: string };
@@ -47,6 +50,7 @@ export default function InvestigationClient({ id, irEnabled }: { id: string; irE
   const [error, setError] = useState<string | null>(null);
   const [chosen, setTab] = useState<Tab | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
+  const [meanings, setMeanings] = useState<Record<string, string>>({});
   const router = useRouter();
   useLetters((key) => {
     if (key !== "u") return false;
@@ -56,9 +60,10 @@ export default function InvestigationClient({ id, irEnabled }: { id: string; irE
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/investigations/${encodeURIComponent(id)}`, { cache: "no-store" });
-    const j = (await r.json().catch(() => ({}))) as { investigation?: InvestigationDetail; error?: string };
+    const j = (await r.json().catch(() => ({}))) as { investigation?: InvestigationDetail; meanings?: Record<string, string>; error?: string };
     if (!r.ok || !j.investigation) throw new Error(j.error ?? "This investigation couldn't load.");
     setInv(j.investigation);
+    setMeanings(j.meanings ?? {});
     setError(null);
   }, [id]);
 
@@ -91,7 +96,7 @@ export default function InvestigationClient({ id, irEnabled }: { id: string; irE
   // A verdict given without an investigation has nothing found or gathered.
   const tabs: Array<[Tab, string, number | null]> = [
     ...(inv.manual ? [] : ([["findings", "Findings", inv.report?.findings.length ?? null]] as Array<[Tab, string, number | null]>)),
-    ["detections", "Detections", inv.subject.detections.length],
+    ["detections", "Detections", inv.detectionCount],
     ...(inv.manual ? [] : ([["evidence", "Evidence", inv.evidence.length]] as Array<[Tab, string, number | null]>)),
     ["activity", "Activity", null],
   ];
@@ -133,7 +138,7 @@ export default function InvestigationClient({ id, irEnabled }: { id: string; irE
 
           <div role="tabpanel" className="mt-6">
             {tab === "findings" && <Findings inv={inv} onOpen={setFocus} />}
-            {tab === "detections" && <Detections inv={inv} />}
+            {tab === "detections" && <Detections inv={inv} meanings={meanings} />}
             {tab === "evidence" && <EvidenceList items={inv.evidence} onOpen={(ref) => setFocus({ ref })} />}
             {tab === "activity" && <Activity inv={inv} />}
           </div>
@@ -148,6 +153,7 @@ export default function InvestigationClient({ id, irEnabled }: { id: string; irE
             </section>
           )}
           {inv.plan && <Plan key={inv.plan.id} inv={inv} plan={inv.plan} onChange={safeLoad} />}
+          <StillToDo inv={inv} />
           <Next inv={inv} irEnabled={irEnabled} />
         </aside>
       </div>
@@ -161,7 +167,7 @@ export default function InvestigationClient({ id, irEnabled }: { id: string; irE
         subtitle={shown ? `${shown.ref} · ${new Date(shown.at).toLocaleString()}` : ""}
         width="lg"
       >
-        {shown && <EvidenceBody item={shown} quote={focus?.quote} />}
+        {shown && <EvidenceBody key={`${shown.ref}:${focus?.quote ?? ""}`} item={shown} quote={focus?.quote} />}
       </SnackPanel>
     </div>
   );
@@ -387,7 +393,7 @@ function Findings({ inv, onOpen }: { inv: InvestigationDetail; onOpen: (f: Focus
   );
 }
 
-function Detections({ inv }: { inv: InvestigationDetail }) {
+function Detections({ inv, meanings }: { inv: InvestigationDetail; meanings: Record<string, string> }) {
   const covered = new Set(inv.report?.covers);
   return (
     <div className="space-y-3">
@@ -397,16 +403,27 @@ function Detections({ inv }: { inv: InvestigationDetail }) {
             <span className={`h-2 w-2 rounded-full ${severityBar(d.severity)}`} />
             <h3 className="text-[15px] font-medium text-neutral-100">{d.name}</h3>
             <span className="text-xs text-neutral-500">
-              {[d.label, d.severityName, d.technique, d.user, ago(d.createdAt)].filter(Boolean).join(" · ")}
+              {[d.label, d.severityName, d.technique, ago(d.createdAt)].filter(Boolean).join(" · ")}
             </span>
             {inv.report && !covered.has(d.label) && <span className="text-xs text-amber-300">Not covered by the verdict</span>}
           </div>
+          {meanings[d.name] && <p className="mt-1.5 text-sm text-neutral-400">{meanings[d.name]}</p>}
           {(d.cmdline ?? d.filepath ?? d.filename) && (
             <pre className="mt-2.5 whitespace-pre-wrap break-all font-mono text-[13px] text-neutral-400">{d.cmdline ?? d.filepath ?? d.filename}</pre>
+          )}
+          {(d.user || d.sha256 || d.host) && (
+            <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-500">
+              {d.user && <span>Account <Look kind="account" value={d.user} className="text-neutral-300" /></span>}
+              {d.sha256 && <span>File <Look kind="file" value={d.sha256} label={d.filename ?? d.sha256.slice(0, 12)} className="text-neutral-300" /></span>}
+              {d.host && <span>Host <Look kind="host" value={d.host} className="text-neutral-300" /></span>}
+            </p>
           )}
           {d.disposition && <p className="mt-2 text-xs text-neutral-500">{d.disposition}</p>}
         </article>
       ))}
+      {(inv.subject.repeats ?? 0) > 0 && (
+        <p className="text-sm text-neutral-400">These stand for {plural(inv.subject.detections.length + inv.subject.repeats!, "detection")}. The other {inv.subject.repeats} {inv.subject.repeats === 1 ? "repeats" : "repeat"} the same activity.</p>
+      )}
       {inv.subject.omitted > 0 && (
         <p className="text-sm text-amber-300">
           {plural(inv.subject.omitted, "more open detection")} here {inv.subject.omitted === 1 ? "wasn't" : "weren't"} {inv.manual ? "included" : "investigated"}.{" "}
@@ -431,50 +448,6 @@ function EvidenceList({ items, onOpen }: { items: EvidenceItem[]; onOpen: (ref: 
         </li>
       ))}
     </ul>
-  );
-}
-
-/** Find the quote in the raw text, allowing for JSON escaping and spacing. */
-function locate(output: string, quote: string): [number, number] | null {
-  const parts = quote.trim().split(/([\\"\s]+)/).filter(Boolean);
-  const pattern = parts
-    .map((p) => (/^[\\"\s]+$/.test(p) ? '(?:[\\\\"\\s]|\\\\[nrt])+' : p.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&")))
-    .join("");
-  try {
-    const m = new RegExp(pattern, "i").exec(output);
-    return m ? [m.index, m.index + m[0].length] : null;
-  } catch {
-    return null;
-  }
-}
-
-function EvidenceBody({ item, quote }: { item: EvidenceItem; quote?: string }) {
-  const mark = useRef<HTMLElement>(null);
-  useEffect(() => {
-    mark.current?.scrollIntoView({ block: "center" });
-  }, [item.ref, quote]);
-  const hit = quote ? locate(item.output, quote) : null;
-  const input = JSON.stringify(item.input, null, 2);
-  return (
-    <div className="space-y-5 text-sm">
-      {input !== "{}" && (
-        <details>
-          <summary className="cursor-pointer text-neutral-400 hover:text-neutral-200">What was asked</summary>
-          <pre className="mt-2 whitespace-pre-wrap break-all rounded-lg bg-neutral-900/60 p-3 font-mono text-[12px] text-neutral-400">{input}</pre>
-        </details>
-      )}
-      <pre className="whitespace-pre-wrap break-all font-mono text-[12.5px] leading-relaxed text-neutral-300">
-        {hit ? (
-          <>
-            {item.output.slice(0, hit[0])}
-            <mark ref={mark} className="rounded bg-teal-900 px-0.5 text-teal-100">{item.output.slice(hit[0], hit[1])}</mark>
-            {item.output.slice(hit[1])}
-          </>
-        ) : (
-          item.output || "Nothing was returned."
-        )}
-      </pre>
-    </div>
   );
 }
 
@@ -556,6 +529,7 @@ function Decision({ inv, onChange }: { inv: InvestigationDetail; onChange: () =>
           </button>
         ))}
       </div>
+      {choice && <p className="mt-2.5 text-xs leading-relaxed text-neutral-400">{VERDICT_MEANING[choice]}</p>}
       {choice && (
         <textarea
           value={note}
@@ -690,6 +664,29 @@ function Plan({ inv, plan, onChange }: { inv: InvestigationDetail; plan: PlanVie
       )}
       {expired && <p className="mt-4 text-sm text-neutral-400">Things may have changed since. Investigate again for a new plan.</p>}
       {plan.status === "interrupted" && <p className="mt-4 text-sm text-amber-300">Eyas restarted partway through. Check Falcon for what took effect.</p>}
+    </section>
+  );
+}
+
+/** The advice Eyas doesn't carry out, so it isn't mistaken for done. */
+function StillToDo({ inv }: { inv: InvestigationDetail }) {
+  const list = inv.status === "ready" ? stillToDo(inv) : [];
+  if (list.length === 0) return null;
+  const suggested = list.some((t) => t.suggested);
+  return (
+    <section className={panel} aria-labelledby="todo-title">
+      <h2 id="todo-title" className="text-sm font-medium text-neutral-100">Still for you to do</h2>
+      <ul className="mt-3 list-disc space-y-2 pl-4 text-sm text-neutral-300 marker:text-neutral-600">
+        {list.map((t) => (
+          <li key={t.text}>
+            {t.text}
+            {t.suggested && <span className="text-neutral-500"> *</span>}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-neutral-500">
+        Eyas doesn&apos;t do or track these.{suggested && " * Suggested by the investigation, so check it first."}
+      </p>
     </section>
   );
 }

@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import ChatDockProvider from "./ChatDock";
 import CommandPaletteProvider from "./CommandPalette";
+import LookProvider from "./Look";
 import NeedsYouProvider from "./NeedsYou";
 import ShortcutsProvider from "./Shortcuts";
 import ToastProvider from "./ToastProvider";
@@ -22,7 +23,9 @@ export default function AppProviders({ children }: { children: ReactNode }) {
       <ChatDockProvider>
         <NeedsYouProvider>
           <ShortcutsProvider>
-            <CommandPaletteProvider>{children}</CommandPaletteProvider>
+            <CommandPaletteProvider>
+              <LookProvider>{children}</LookProvider>
+            </CommandPaletteProvider>
           </ShortcutsProvider>
         </NeedsYouProvider>
       </ChatDockProvider>

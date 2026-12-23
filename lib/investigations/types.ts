@@ -23,6 +23,8 @@ export type SubjectDetection = {
   filepath?: string;
   sha256?: string;
   user?: string;
+  /** The host, when the subject isn't one. */
+  host?: string;
   disposition?: string;
   createdAt?: string;
   /** The verdict already on it in Falcon, so there is nothing left to decide. */
@@ -48,6 +50,8 @@ export type Subject = {
   /** Open detections beyond the per-subject cap. The agent doesn't see these
    *  and no plan can touch them. */
   omitted: number;
+  /** Decided from the timeline: repeats of the listed ones, also covered. */
+  repeats?: number;
   /** Open ones on this host with no verdict yet, listed or not. */
   undecided?: number;
 };
@@ -90,6 +94,8 @@ export type Report = {
   /** Labels of the detections this verdict covers. */
   covers: string[];
   actions: Array<{ kind: ActionKind; why: string }>;
+  /** What the agent says a person still has to do. Only ever shown. */
+  followUps?: string[];
   /** What the agent proposed, when the evidence check lowered it. */
   downgradedFrom?: Verdict;
   downgradeReason?: string;
@@ -264,6 +270,21 @@ export type MatchPreview = {
   /** Undecided detections on the host that aren't offered and stay as they are. */
   left: number;
   /** Only the newest open detections were looked at, or only some can go at once. */
+  partial: boolean;
+};
+
+/** What a choice on a host's timeline would change, by activity. */
+export type ChoicePreview = {
+  ok: true;
+  /** Null when nothing chosen can get this verdict. */
+  hash: string | null;
+  verdict: QuickVerdict;
+  impact: string;
+  undo: string;
+  groups: MatchGroup[];
+  /** Chosen, but can't be closed from here. */
+  left: number;
+  /** More was chosen than one approval covers. */
   partial: boolean;
 };
 

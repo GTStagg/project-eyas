@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronRight, Loader2 } from "lucide-react";
+import { ArrowLeft, ChartNoAxesColumn, ChevronRight, Loader2 } from "lucide-react";
 import { hostContext } from "@/lib/ask";
 import type { DetectionsResult, HostDetection, HostRecord, HostResult, VulnerabilitiesResult } from "@/lib/hosts/detail";
 import type { InvestigationSummary } from "@/lib/investigations/types";
@@ -15,6 +15,8 @@ import AgentReport from "./AgentReport";
 import { useAskAbout } from "./ChatDock";
 import { IrChip, endpointIrEligibility } from "./irEligibility";
 import { VerdictChip, ago, plural, postJson } from "./investigations/shared";
+import { Look } from "./Look";
+import { TimelinePanel } from "./investigations/Timeline";
 import { useToast } from "./ToastProvider";
 import { EmptyRow, NeedsAccess, Notice, Section, SeverityBadge, SkeletonRows, StatTile, primaryButton, quietButton, severityName } from "./ui";
 
@@ -65,6 +67,7 @@ export default function HostDetail({ id, irEnabled }: { id: string; irEnabled: b
   const router = useRouter();
   const toast = useToast();
   const [starting, setStarting] = useState(false);
+  const [timeline, setTimeline] = useState(false);
   const found = usePart<Exclude<HostResult, { ok: false }>>("host", id);
   const host = found.data && "host" in found.data ? found.data.host : null;
   const aid = host?.aid ?? null;
@@ -198,7 +201,17 @@ export default function HostDetail({ id, irEnabled }: { id: string; irEnabled: b
         <StatTile label="Network" value={isolation ? (host.status === "contained" ? "Isolated" : isolation) : "Connected"} tone={isolation ? "good" : undefined} />
       </div>
 
-      <Section title="Open detections" count={d?.openTotal}>
+      <Section
+        title="Open detections"
+        count={d?.openTotal}
+        right={
+          d && d.open.length > 1 && !running && !toDecide ? (
+            <button type="button" className={quietButton} onClick={() => setTimeline(true)}>
+              <ChartNoAxesColumn className="h-4 w-4" /> Decide by time or kind
+            </button>
+          ) : undefined
+        }
+      >
         <Part part={detections} access="Alerts: read">
           {d &&
             (d.open.length === 0 ? (
@@ -213,7 +226,12 @@ export default function HostDetail({ id, irEnabled }: { id: string; irEnabled: b
                       {x.count > 1 && <span className="text-sm text-neutral-500">×{x.count}</span>}
                       {x.status === "in_progress" && <span className="text-xs text-neutral-400">In progress</span>}
                     </div>
-                    <p className="mt-1 text-[13px] text-neutral-500">{[x.technique, x.user, ago(x.createdAt)].filter(Boolean).join(" · ")}</p>
+                    {x.meaning && <p className="mt-1 text-sm text-neutral-400">{x.meaning}</p>}
+                    <p className="mt-1 text-[13px] text-neutral-500">
+                      {[x.technique, ago(x.createdAt)].filter(Boolean).join(" · ")}
+                      {x.user && <> · <Look kind="account" value={x.user} /></>}
+                      {x.sha256 && <> · <Look kind="file" value={x.sha256} label={x.filename ?? x.sha256.slice(0, 12)} /></>}
+                    </p>
                     {x.cmdline && <p className="mt-1 truncate font-mono text-xs text-neutral-400" title={x.cmdline}>{x.cmdline}</p>}
                   </li>
                 )}
@@ -279,6 +297,15 @@ export default function HostDetail({ id, irEnabled }: { id: string; irEnabled: b
       )}
 
       <Facts host={host} />
+
+      <TimelinePanel
+        host={timeline ? { aid: host.aid, name } : null}
+        onClose={() => setTimeline(false)}
+        onDone={() => {
+          void detections.load();
+          void history.load();
+        }}
+      />
     </div>
   );
 }

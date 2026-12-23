@@ -19,6 +19,19 @@
   confirmed what the file is.
 
 ### Added
+- **Decide only some of a host's detections.** From Today or a host's page, open its open
+  detections on a timeline. Drag across a burst, or tick a kind, and give just those a
+  verdict. You see every activity it covers before you confirm. For a false positive you
+  tick each one yourself, because it closes them.
+- **Quick look.** Click a file, account or related host to see where else it shows up: how
+  many detections, on which hosts, and what was decided before. The page you're on stays
+  put, and no agent is involved.
+- **Evidence you can read.** Results open as labelled fields, with the quoted part
+  highlighted. The original is one click away.
+- **What a detection means, in a sentence.** Today, investigations and host pages show
+  Falcon's own description next to the name. Choosing a verdict explains what it means.
+- **"Still for you to do" beside a plan.** It lists what Eyas won't do for you, such as
+  resetting passwords, removing persistence or releasing an isolated host.
 - **Ask opens beside the page.** The page stays readable and usable, the cursor is already in
   the box, and Ask stays open as you move around. On smaller screens it still opens on top.
 - **Search finds hosts as you type.** Press Ctrl+K, type part of a name and pick the host.

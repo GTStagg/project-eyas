@@ -21,6 +21,7 @@ import { notify, notifyOn } from "../notify";
 import type { Asking } from "./QuickDecision";
 import { Notice, SkeletonRows } from "../ui";
 import Matching from "./Matching";
+import { TimelinePanel } from "./Timeline";
 import TodayDetail from "./TodayDetail";
 import { VerdictChip, ago, when, isRunning, plural, postJson, primaryButton, quietButton, severityBar } from "./shared";
 
@@ -33,6 +34,8 @@ type Payload = {
   openTotal: number;
   elsewhere: number;
   sourceError: string | null;
+  /** What each kind of detection means, by name. */
+  meanings?: Record<string, string>;
 };
 
 const KIND_ICON = { host: Server, identity: UserRound, detection: ShieldAlert };
@@ -54,6 +57,10 @@ const isSettled = (i: InboxItem) => Boolean(i.investigation?.decision) && i.newS
 const canWait = (i: InboxItem) => i.open && !isRunning(i.investigation) && !isApplying(i) && !isSettled(i);
 /** A finished investigation is decided on its own page, next to its evidence. */
 export const canDecide = (i: InboxItem) => canWait(i) && !isUndecided(i);
+
+/** Several detections on one host, and nothing else deciding them. */
+const canSplit = (i: InboxItem) =>
+  i.open && Boolean(i.subject.aid) && !isRunning(i.investigation) && !isApplying(i) && !isUndecided(i) && (i.subject.undecided ?? i.subject.detections.filter((d) => !d.recorded).length) > 1;
 
 type Section = { id: string; title: string; folded?: boolean; items: InboxItem[] };
 
@@ -105,6 +112,7 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
   const [picked, setPicked] = useKept<string | null>("today:picked", () => null);
   const [drawer, setDrawer] = useState(false);
   const [matching, setMatching] = useState<{ id: string; title: string } | null>(null);
+  const [timeline, setTimeline] = useState<{ aid: string; name: string } | null>(null);
   const [asking, setAsking] = useState<{ key: string; what: Asking } | null>(null);
   /** When this list was last looked at, before now. */
   const [since, setSince] = useState<number | null>(null);
@@ -412,6 +420,7 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
     <TodayDetail
       key={current.subject.key}
       item={current}
+      meanings={data?.meanings}
       irEnabled={irEnabled}
       busy={starting.has(current.subject.key)}
       onStart={() => void start(current.subject.key, true)}
@@ -430,6 +439,14 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
         setDrawer(false);
         setMatching({ id: current.investigation!.id, title: current.subject.title });
       }}
+      onTimeline={
+        canSplit(current)
+          ? () => {
+              setDrawer(false);
+              setTimeline({ aid: current.subject.aid!, name: current.subject.title });
+            }
+          : undefined
+      }
     />
   );
 
@@ -595,6 +612,7 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
       <SnackPanel open={Boolean(matching)} onClose={() => setMatching(null)} title="More of the same" subtitle={matching?.title}>
         {matching && <Matching key={matching.id} id={matching.id} expanded onDone={onMatched} />}
       </SnackPanel>
+      <TimelinePanel host={timeline} onClose={() => setTimeline(null)} onDone={onMatched} />
     </div>
   );
 }

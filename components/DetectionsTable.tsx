@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowUpRight, MessageSquare, ShieldPlus } from "lucide-react";
 import { EmptyRow, SeverityBadge, severityName, smallButton } from "./ui";
 import { buildPrimerHref } from "./primerHandoff";
+import { Look } from "./Look";
 import ProcessTree from "./ProcessTree";
 
 type Device = {
@@ -224,7 +225,7 @@ function DetailPanel({ d }: { d: Detection }) {
           label="Device"
           value={`${d.device?.hostname ?? "—"} (${d.platform ?? d.device?.platform_name ?? "?"} · ${d.device?.os_version ?? "?"})`}
         />
-        {d.user_name && <Field label="User" value={d.user_name} />}
+        {d.user_name && <Field label="User" value={<Look kind="account" value={d.user_name} />} />}
         {d.scenario && <Field label="Scenario" value={d.scenario} />}
         {d.objective && <Field label="Objective" value={d.objective} />}
         {d.pattern_disposition_description && (
@@ -255,7 +256,7 @@ function DetailPanel({ d }: { d: Detection }) {
 
       {(d.sha256 || d.md5) && (
         <div className="grid gap-3 text-sm font-mono md:grid-cols-2">
-          {d.sha256 && <Field label="SHA-256" value={d.sha256} mono />}
+          {d.sha256 && <Field label="SHA-256" value={<Look kind="file" value={d.sha256} label={d.filename}>{d.sha256}</Look>} mono />}
           {d.md5 && <Field label="MD5" value={d.md5} mono />}
         </div>
       )}
@@ -346,7 +347,7 @@ function Field({
   mono,
 }: {
   label: string;
-  value: string;
+  value: React.ReactNode;
   mono?: boolean;
 }) {
   return (

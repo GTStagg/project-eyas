@@ -99,7 +99,8 @@ export function groupSubjects(rows: QueueRow[], hosts?: ReadonlyMap<string, Host
       s.omitted += 1;
       continue;
     }
-    s.detections.push({ label: `D${s.detections.length + 1}`, ...d });
+    const host = who.kind === "host" ? undefined : clean(row.device?.hostname, 255);
+    s.detections.push({ label: `D${s.detections.length + 1}`, ...d, ...(host && { host }) });
   }
   for (const s of byKey.values()) {
     const count = s.aid && hosts?.get(s.aid);

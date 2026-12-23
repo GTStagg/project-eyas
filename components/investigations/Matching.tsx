@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, ChevronRight, Loader2 } from "lucide-react";
 import type { MatchGroup, MatchPreview, PlanStatus, StepResult } from "@/lib/investigations/types";
+import { Look } from "../Look";
 import { ago, plural, postJson, primaryButton, quietButton, severityBar } from "./shared";
 
 type Run = { status: PlanStatus; title?: string; result: StepResult | null };
@@ -206,7 +207,7 @@ function Choose({ preview, expanded, busy, onConfirm, onRefresh }: {
 /** The folder matters: the same file run from two places is two activities. */
 const shortPath = (path: string) => path.replace(/^\\Device\\HarddiskVolume\d+\\/i, "");
 
-function GroupList({ rows, picked, onToggle }: {
+export function GroupList({ rows, picked, onToggle }: {
   rows: Array<{ g: MatchGroup; i: number }>;
   picked: Set<number>;
   onToggle: (i: number) => void;
@@ -245,7 +246,7 @@ function GroupList({ rows, picked, onToggle }: {
             </div>
             {open === i && (
               <div className="mt-2 space-y-2 pl-7 text-xs text-neutral-400">
-                {g.sha256 && <p className="break-all">File hash: {g.sha256}</p>}
+                {g.sha256 && <p className="break-all">File hash: <Look kind="file" value={g.sha256} label={g.file?.split("\\").pop()}>{g.sha256}</Look></p>}
                 {g.items[0].at && <p>Latest {ago(g.items.reduce((a, d) => (d.at && d.at > a ? d.at : a), g.items[0].at))}</p>}
                 {commands.map((c) => (
                   <code key={c} className="block font-mono">{c}</code>

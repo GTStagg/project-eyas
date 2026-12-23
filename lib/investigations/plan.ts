@@ -140,6 +140,20 @@ export function compileMatching(investigationId: string, host: string, verdict: 
   ];
 }
 
+/** One step for detections the operator chose on a host's timeline. It is the
+ *  verdict's own plan. `decided` keeps one of each activity, so their repeats
+ *  are recognised later. */
+export function compileChosen(host: string, verdict: QuickVerdict, groups: FoundGroup[]): PlanStep[] {
+  const ids = groups.flatMap((g) => g.items.map((d) => d.id));
+  if (ids.length === 0) return [];
+  return [
+    {
+      ...resolveStep({ id: "resolve", verdict, ids, target: host, why: "Chosen by you on this host's timeline.", by: "decided by the operator in Eyas" }),
+      decided: groups.map((g) => g.first),
+    },
+  ];
+}
+
 export function planHash(investigationId: string, envId: string, steps: PlanStep[]): string {
   return createHash("sha256").update(JSON.stringify([investigationId, envId, steps])).digest("hex");
 }

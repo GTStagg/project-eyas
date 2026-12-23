@@ -10,6 +10,9 @@ import { useEffect, useRef, type RefObject } from "react";
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
 
+/** Open modals, the one in front last. Only that one takes keys. */
+const front: RefObject<HTMLElement | null>[] = [];
+
 export function useDialog(ref: RefObject<HTMLElement | null>, open: boolean, onClose: () => void, modal = true): void {
   const close = useRef(onClose);
   close.current = onClose;
@@ -33,10 +36,12 @@ export function useDialog(ref: RefObject<HTMLElement | null>, open: boolean, onC
 
   useEffect(() => {
     if (!open) return;
+    if (modal) front.push(ref);
     const onKey = (e: KeyboardEvent) => {
       const el = ref.current;
       // Something inside may have used the key already.
       if (!el || e.defaultPrevented) return;
+      if (front.length > 0 && front[front.length - 1] !== ref) return;
       const at = document.activeElement;
       if (e.key === "Escape" && (modal || el.contains(at))) {
         e.preventDefault();
@@ -52,6 +57,9 @@ export function useDialog(ref: RefObject<HTMLElement | null>, open: boolean, onC
       }
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      if (modal) front.splice(front.lastIndexOf(ref), 1);
+    };
   }, [open, modal, ref]);
 }

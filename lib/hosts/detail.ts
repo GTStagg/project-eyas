@@ -2,6 +2,7 @@ import "server-only";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { nativeSearchPayload } from "@/lib/mcp/native-payload";
 import { withFalconMcpClient } from "@/lib/mcp/falcon-client";
+import { shortMeaning } from "@/lib/investigations/meaning";
 import { EXPLOITED_FILTER } from "@/lib/vulnerabilities/signals";
 import { groupFixes, type HostFix } from "./fixes";
 import { OPEN_STATUS, windowStart } from "@/lib/queue/open";
@@ -17,7 +18,7 @@ type NoAccess = { ok: true; scope_pending: true };
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
 const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 
-async function search(client: Client, tool: string, args: Obj): Promise<{ ok: true; items: Obj[]; total: number | null } | NoAccess | Failed> {
+export async function search(client: Client, tool: string, args: Obj): Promise<{ ok: true; items: Obj[]; total: number | null } | NoAccess | Failed> {
   const p = await nativeSearchPayload(client, tool, args);
   if (p.scope_pending === true) return { ok: true, scope_pending: true };
   if (p.ok !== true) return { ok: false, error: String(p.error ?? "Falcon didn't answer.") };
@@ -100,6 +101,10 @@ export type HostDetection = {
   technique?: string;
   user?: string;
   cmdline?: string;
+  filename?: string;
+  sha256?: string;
+  /** What this kind of detection means. */
+  meaning?: string;
   createdAt?: string;
 };
 
@@ -139,6 +144,9 @@ export async function fetchHostDetections(aid: string): Promise<DetectionsResult
           technique: str(d.technique) ?? str(d.tactic),
           user: str(d.user_name),
           cmdline: str(d.cmdline)?.slice(0, 2000),
+          filename: str(d.filename),
+          sha256: str(d.sha256),
+          meaning: shortMeaning(d.description),
           createdAt: str(d.created_timestamp),
         },
       ];

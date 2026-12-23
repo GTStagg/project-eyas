@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getActiveEnvironmentId } from "@/lib/config/environments";
 import { loadOpenWork, settleInterrupted, type OpenWork } from "@/lib/investigations/runner";
+import { meaningsFor } from "@/lib/investigations/meaning";
 import { activeSnoozes, clearSnooze, snoozedUntil } from "@/lib/investigations/snooze";
 import { latestBySubject, trackRecord } from "@/lib/investigations/store";
 import { hasLeftover, relatedCampaign } from "@/lib/investigations/subjects";
@@ -50,5 +51,6 @@ export async function GET(request: Request) {
   });
   // Investigations whose detections are no longer open still belong here.
   for (const s of byKey.values()) items.push({ subject: s.subject, investigation: s.summary, newSince: 0, leftover: false, open: false, snoozedUntil: null });
-  return NextResponse.json({ ok: true, env: envId, items, track: trackRecord(envId), contained: work.contained, openTotal: work.open, elsewhere: work.elsewhere, sourceError });
+  const meanings = meaningsFor(envId, items.flatMap((i) => i.subject.detections.map((d) => d.name)));
+  return NextResponse.json({ ok: true, env: envId, items, meanings, track: trackRecord(envId), contained: work.contained, openTotal: work.open, elsewhere: work.elsewhere, sourceError });
 }

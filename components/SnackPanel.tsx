@@ -24,6 +24,7 @@ export default function SnackPanel({
   width = "md",
   keepMounted = false,
   modal = true,
+  onTop = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -31,13 +32,15 @@ export default function SnackPanel({
   subtitle?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
-  /** md ≈ 28rem (detail views); lg ≈ 40rem (interactive tools). */
-  width?: "md" | "lg";
+  /** md ≈ 28rem (detail views); lg ≈ 40rem (interactive tools); xl ≈ 54rem (charts). */
+  width?: "md" | "lg" | "xl";
   /** Keep children mounted while closed (panel just slides off-screen) so
    *  stateful bodies — e.g. the chat dock's transcript — survive close/reopen. */
   keepMounted?: boolean;
   /** False: no backdrop, and the page underneath keeps working. */
   modal?: boolean;
+  /** Opens over another panel. */
+  onTop?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -57,7 +60,7 @@ export default function SnackPanel({
         <div
           aria-hidden="true"
           onClick={onClose}
-          className={`fixed inset-0 z-40 bg-black/70 backdrop-blur-sm transition-opacity duration-300 ${
+          className={`fixed inset-0 ${onTop ? "z-[54]" : "z-40"} bg-black/70 backdrop-blur-sm transition-opacity duration-300 ${
             open ? "opacity-100" : "pointer-events-none opacity-0"
           }`}
         />
@@ -73,8 +76,8 @@ export default function SnackPanel({
         inert={!open}
         tabIndex={-1}
         className={`fixed inset-y-0 right-0 flex ${
-          modal ? "z-50 max-w-[92vw]" : "z-[35] max-w-full"
-        } ${width === "lg" ? "w-[40rem]" : "w-[28rem]"} flex-col [@media(max-height:30rem)]:overflow-y-auto border-l border-neutral-800 bg-neutral-950 outline-none! transition-transform duration-300 ease-out ${open ? "shadow-2xl shadow-black/50" : ""} ${
+          modal ? `${onTop ? "z-[55]" : "z-50"} max-w-[92vw]` : "z-[35] max-w-full"
+        } ${width === "xl" ? "w-[54rem]" : width === "lg" ? "w-[40rem]" : "w-[28rem]"} flex-col [@media(max-height:30rem)]:overflow-y-auto border-l border-neutral-800 bg-neutral-950 outline-none! transition-transform duration-300 ease-out ${open ? "shadow-2xl shadow-black/50" : ""} ${
           open ? "translate-x-0" : "pointer-events-none translate-x-full"
         }`}
       >

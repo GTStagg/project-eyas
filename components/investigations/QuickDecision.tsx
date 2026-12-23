@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import type { QuickVerdict, VerdictPreview } from "@/lib/investigations/types";
-import { plural, postJson, primaryButton, quietButton } from "./shared";
+import { VERDICT_LABEL, VERDICT_MEANING, plural, postJson, primaryButton, quietButton } from "./shared";
 
 export type Asking = QuickVerdict | "later";
 
@@ -153,6 +153,9 @@ function Confirm({
       </p>
       {preview && (
         <div className="mt-1.5 space-y-1 text-sm text-neutral-400">
+          <p className="text-neutral-300">
+            {VERDICT_LABEL[verdict]} means: {VERDICT_MEANING[verdict].charAt(0).toLowerCase() + VERDICT_MEANING[verdict].slice(1)}
+          </p>
           <p>{preview.impact}</p>
           <p>To undo: {preview.undo.charAt(0).toLowerCase() + preview.undo.slice(1)}</p>
           {preview.omitted > 0 && (
