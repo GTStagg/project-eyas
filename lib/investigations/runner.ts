@@ -14,7 +14,7 @@ import { buildToolBridge, makeCallNative, makeEyasToolContext } from "@/lib/mcp/
 import { walkHostAlerts } from "@/lib/eyas-tools/ir/alerts";
 import { requiresApproval } from "@/lib/mcp/write-tools";
 import { clusterCampaigns, type Campaign } from "@/lib/queue/campaigns";
-import { fetchOpenEndpointDetections, fetchOpenIdpDetections } from "@/lib/queue/fetch-open";
+import { fetchConfirmedOpen, fetchOpenEndpointDetections, fetchOpenIdpDetections } from "@/lib/queue/fetch-open";
 import { rankDetections } from "@/lib/queue/rank";
 import { findMatches, matchKey, pickGroups, showGroup, takeMatches, type FoundGroup } from "./matching";
 import { compileChosen, compileMatching, compilePlan, executePlan, planHash } from "./plan";
@@ -95,15 +95,18 @@ export async function loadOpenWork(): Promise<OpenWork> {
   // push their new detections out of the list.
   const decidedHosts = store.latestBySubject(envId).flatMap((s) => (s.subject.aid ? [s.subject.aid] : []));
   const work = await withFalconMcpClient(async (client) => {
-    const [endpoint, identity, contained] = await Promise.all([
+    const [endpoint, identity, contained, confirmed] = await Promise.all([
       fetchOpenEndpointDetections(client, decidedHosts),
       fetchOpenIdpDetections(client),
       fetchContainedAids(),
+      fetchConfirmedOpen(client),
     ]);
     const rows = [...endpoint.rows.map((d) => ({ ...d, source: "epp" as const })), ...identity];
-    if (getActiveEnvironmentId() === envId) rememberMeanings(envId, rows);
+    const loaded = new Set(rows.map((d) => d.composite_id));
+    const all = [...rows, ...confirmed.filter((d) => !loaded.has(d.composite_id))];
+    if (getActiveEnvironmentId() === envId) rememberMeanings(envId, all);
     return {
-      subjects: groupSubjects(rankDetections(rows, contained, Date.now(), endpoint.hosts), endpoint.hosts),
+      subjects: groupSubjects(rankDetections(all, contained, Date.now(), endpoint.hosts), endpoint.hosts),
       campaigns: clusterCampaigns(rows, contained),
       contained: contained.size,
       open: endpoint.total + identity.length,

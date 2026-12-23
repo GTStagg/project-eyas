@@ -127,6 +127,45 @@ console.log("grouping");
   const { exact, similar } = pickByName(names, "WEB-1 ");
   check("only the whole name opens a host", exact.length === 1 && exact[0].hostname === "web-1" && similar.length === 3);
 }
+{
+  console.log("\nconfirmed threats stay in view");
+  const { canDecide, canWait, placeOf } = await imp("lib/investigations/today.ts");
+  const { stillToCleanUp } = await imp("lib/investigations/todo.ts");
+  const { rankDetections } = await imp("lib/queue/rank.ts");
+  const now = Date.parse("2026-12-21T00:00:00Z");
+  const crit = { severity: 90, severity_name: "Critical", tactic: "Credential Access", user_name: "alice", display_name: "Dump" };
+  const TP = { status: "in_progress", tags: ["true_positive"] };
+  const group = (list, contained = new Set()) => groupSubjects(rankDetections(list, contained, now))[0];
+  const before = group([row(1, crit), row(2)]);
+  const after = group([row(1, { ...crit, ...TP }), row(2)]);
+  check("confirming the worst one lowers neither severity nor place", after.severity === 90 && after.severityName === "Critical" && after.score === before.score, [before.score, after.score]);
+  check("it says why", after.reasons.includes("confirmed threat, still open") && !after.reasons.includes("in progress"), after.reasons);
+  check("isolating the host does lower its place", group([row(1, { ...crit, ...TP }), row(2)], new Set([AID])).score < after.score);
+  const fp = group([row(1, { ...crit, status: "in_progress", tags: ["false_positive"] }), row(2)]);
+  check("a false positive counts for nothing", fp.severity === 70 && !fp.confirmed && fp.score < before.score, fp.severity);
+  const busy = group([...Array.from({ length: 40 }, (_, i) => row(i + 10)), row(1, { ...crit, ...TP })]);
+  check("a confirmed threat is described even when the list has no room for it", busy.confirmed === 1 && busy.threats[0].name === "Dump" && !busy.detections.some((d) => d.recorded));
+
+  const inv = (o) => ({ status: "ready", decision: "true_positive", planStatus: "done", planProblem: null, recorded: "true_positive", followUps: [], ...o });
+  const item = (subject, investigation = inv(), o = {}) => ({ subject, investigation, newSince: 0, leftover: false, open: true, snoozedUntil: null, ...o });
+  const all = group([row(1, { ...crit, ...TP }), row(2, TP)]);
+  check("fully decided but still open goes to clean up", placeOf(item(all)) === "cleanup" && !canDecide(item(all)) && canWait(item(all)));
+  check("so does one confirmed outside Eyas", placeOf(item(all, null)) === "cleanup");
+  check("a later false positive on the rest doesn't hide it", placeOf(item(all, inv({ decision: "false_positive", recorded: "false_positive" }))) === "cleanup");
+  check("nor does calling the rest inconclusive", placeOf(item(after, inv({ decision: "inconclusive", recorded: null, planStatus: null }))) === "cleanup");
+  check("it stays put while Falcon is being updated", placeOf(item(before, inv({ planStatus: "executing", recorded: null }))) === "cleanup");
+  check("with more to decide it still needs a look", placeOf(item(after, inv(), { leftover: true })) === "open" && canDecide(item(after, inv(), { leftover: true })));
+  check("a busy host with undecided ones not listed isn't done", placeOf(item({ ...all, undecided: 3 }, inv(), { leftover: true })) === "open");
+  check("closed in Falcon, it is decided", placeOf(item(all, inv(), { open: false })) === "done");
+  check("a false positive is just decided", placeOf(item(before, inv({ decision: "false_positive", recorded: "false_positive" }))) === "done");
+  check("a reminder puts it off", placeOf(item(all, inv(), { snoozedUntil: now })) === "later");
+  check("a report waiting for a verdict comes first", placeOf(item(all, inv({ decision: null }))) === "decide");
+  const said = (i) => stillToCleanUp(i).map((t) => t.text).join("\n");
+  check("it says what is left", /isolate the host/.test(said(item(busy))) && /starting with alice/.test(said(item(busy))) && /Close the confirmed ones/.test(said(item(busy))), said(item(busy)));
+  check("an isolated host needs releasing, not isolating", /Release the host/.test(said(item({ ...all, contained: true }))) && !/whether to isolate/.test(said(item({ ...all, contained: true }))));
+  const advised = stillToCleanUp(item(all, inv({ followUps: ["Ask the owner"] })));
+  check("the investigation's advice is marked, and only used for a real threat", advised.some((t) => t.suggested) && !stillToCleanUp(item(all, inv({ decision: "false_positive", followUps: ["Ask the owner"] }))).some((t) => t.suggested));
+}
 const subject = groupSubjects([row(1), row(2)])[0];
 const ev = (ref, output, isError = false) => ({ ref, tool: "t", input: {}, output, isError, durationMs: 1, at: 1 });
 const evidence = [
@@ -665,7 +704,7 @@ console.log("store");
   const again = ask(next);
   check("what was decided isn't offered again", again.ok && again.groups.length === 1 && again.groups[0].items.length === 1, again);
   const known = new Set(done.subject.detections.map((d) => d.id));
-  const rows = falcon.map((d) => ({ ...d, source: "epp", score: 1 }));
+  const rows = falcon.map((d) => ({ ...d, source: "epp", score: 1, reasons: [] }));
   const left = groupSubjects(rows)[0];
   check("the host stays in the queue with the rest", hasLeftover(left, known, now(), true));
   const onlyDecided = groupSubjects(rows.filter((d) => d.tags), new Map([[aid, { open: 4, undecided: 2 }]]))[0];

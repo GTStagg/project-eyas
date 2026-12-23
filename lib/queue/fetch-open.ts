@@ -2,9 +2,9 @@ import "server-only";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { Detection } from "@/components/DetectionsTable";
 import { fetchIdentityDetections } from "@/lib/identity/fetch-detections";
-import type { IdentityDetection } from "@/lib/identity/detections";
+import { shapeIdentityDetections, type IdentityDetection } from "@/lib/identity/detections";
 import { nativeSearchPayload } from "@/lib/mcp/native-payload";
-import { WINDOW_DAYS, collectOpen, windowStart, type OpenDetections } from "./open";
+import { CONFIRMED_OPEN, WINDOW_DAYS, collectOpen, windowStart, type OpenDetections } from "./open";
 import type { RankInput } from "./rank";
 
 // Open detections for the queue and the inbox.
@@ -49,42 +49,55 @@ export async function fetchOpenIdpDetections(client: Client): Promise<RankInput[
     items = [];
   }
 
-  if (items.length === 0) return [];
+  return items.map(fromIdentity);
+}
 
-  // Normalize to the Detection shape so rankDetections can score uniformly.
-  // The hostname slot on the synthetic device gets source_endpoint_host_name
-  // (with .domain stripped) so the per-host concentration counter still
-  // works across endpoint + identity rows on the same machine.
-  return items.map((it) => {
-    const rawHost = it.source_endpoint_host_name ?? "";
-    const shortHost = rawHost.split(".")[0]?.toUpperCase() || "";
-    return {
-      source: "idp" as const,
-      composite_id: it.composite_id,
-      id: it.id,
-      severity: it.severity,
-      severity_name: it.severity_name,
-      display_name: it.display_name,
-      description: it.description,
-      created_timestamp: it.created_timestamp,
-      status: it.status,
-      tactic: it.tactic,
-      technique: it.technique,
-      user_name: it.user_name ?? it.source_account_name,
-      device: shortHost
-        ? { hostname: shortHost, platform_name: "Identity" }
-        : undefined,
-      falcon_host_link: it.falcon_host_link,
-      // IDP-specific extras for UI rendering — typed as additional fields on
-      // QueueRow downstream.
-      idp_user_name: it.user_name ?? it.source_account_name,
-      idp_source_account: it.source_account_name
-        ? `${it.source_account_domain ?? ""}\\${it.source_account_name}`.replace(
-            /^\\/,
-            "",
-          )
-        : undefined,
-      idp_source_endpoint: it.source_endpoint_host_name,
-    } as RankInput;
-  });
+/** Confirmed threats that are still open, the most severe first. They stay on
+ *  Today past its window, so a real one can't age out before it's dealt with.
+ *  An extra: if it fails, Today still has the ones from its window. */
+export async function fetchConfirmedOpen(client: Client): Promise<RankInput[]> {
+  const p = await nativeSearchPayload(client, "falcon_search_detections", { filter: CONFIRMED_OPEN, limit: 200, sort: "severity.desc" }).catch(() => null);
+  const rows = p?.ok === true && Array.isArray(p.items) ? (p.items as Array<Detection & { product?: string }>) : [];
+  return [
+    ...rows.filter((r) => r.product !== "idp").map((r) => ({ ...r, source: "epp" as const })),
+    ...shapeIdentityDetections(rows.filter((r) => r.product === "idp")).map(fromIdentity),
+  ];
+}
+
+/** Normalize to the Detection shape so rankDetections can score uniformly.
+ *  The hostname slot on the synthetic device gets source_endpoint_host_name
+ *  (with .domain stripped) so the per-host concentration counter still
+ *  works across endpoint + identity rows on the same machine. */
+function fromIdentity(it: IdentityDetection): RankInput {
+  const rawHost = it.source_endpoint_host_name ?? "";
+  const shortHost = rawHost.split(".")[0]?.toUpperCase() || "";
+  return {
+    source: "idp" as const,
+    composite_id: it.composite_id,
+    id: it.id,
+    severity: it.severity,
+    severity_name: it.severity_name,
+    display_name: it.display_name,
+    description: it.description,
+    created_timestamp: it.created_timestamp,
+    status: it.status,
+    tactic: it.tactic,
+    technique: it.technique,
+    user_name: it.user_name ?? it.source_account_name,
+    device: shortHost
+      ? { hostname: shortHost, platform_name: "Identity" }
+      : undefined,
+    falcon_host_link: it.falcon_host_link,
+    tags: it.tags,
+    // IDP-specific extras for UI rendering — typed as additional fields on
+    // QueueRow downstream.
+    idp_user_name: it.user_name ?? it.source_account_name,
+    idp_source_account: it.source_account_name
+      ? `${it.source_account_domain ?? ""}\\${it.source_account_name}`.replace(
+          /^\\/,
+          "",
+        )
+      : undefined,
+    idp_source_endpoint: it.source_endpoint_host_name,
+  } as RankInput;
 }

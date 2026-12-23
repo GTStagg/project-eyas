@@ -14,6 +14,8 @@ export const OPEN_STATUS = "status:['new','reopened','in_progress']";
 export const UNDECIDED = "tags:!['true_positive','false_positive']";
 /** The one definition of an open detection on Today, Detections and the timeline. */
 export const openFilter = (since: string): string => `product:'epp'+created_timestamp:>'${since}'+${OPEN_STATUS}`;
+/** Confirmed threats nobody has closed yet, however old. */
+export const CONFIRMED_OPEN = `product:['epp','idp']+${OPEN_STATUS}+tags:'true_positive'`;
 
 const PAGE = 200;
 const MAX_ROWS = 2000;

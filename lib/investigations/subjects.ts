@@ -1,13 +1,14 @@
 import { reconstructPrimer, type Campaign, type CampaignType } from "@/lib/queue/campaigns";
 import type { Detection } from "@/components/DetectionsTable";
 import type { HostCount } from "@/lib/queue/open";
-import type { QueueRow } from "@/lib/queue/rank";
+import { NEW_BONUS, type QueueRow } from "@/lib/queue/rank";
 import type { RelatedCampaign, Subject, SubjectDetection } from "./types";
 
 // Group ranked open detections into the things an operator actually decides
 // about: one host, or one identity. Pure (scripts/test-investigations.mjs).
 
 export const MAX_DETECTIONS_PER_SUBJECT = 25;
+const MAX_THREATS = 20;
 const AID = /^[0-9a-f]{32}$/i;
 
 const clean = (v: unknown, max = 2000): string | undefined => {
@@ -65,9 +66,9 @@ export function groupSubjects(rows: QueueRow[], hosts?: ReadonlyMap<string, Host
   const byKey = new Map<string, Subject>();
   const seen = new Set<string>();
   // Undecided ones first, so the cap never fills up with settled detections.
-  const undecided = rows.filter((r) => !verdictTag((r as { tags?: unknown }).tags));
-  const settled = rows.filter((r) => verdictTag((r as { tags?: unknown }).tags));
-  for (const row of [...undecided, ...settled]) {
+  const verdictOf = (r: QueueRow) => verdictTag((r as { tags?: unknown }).tags);
+  const having = (v: SubjectDetection["recorded"]) => rows.filter((r) => verdictOf(r) === v);
+  for (const row of [...having(undefined), ...having("true_positive"), ...having("false_positive")]) {
     // Only a composite id can be updated later, so a row without one is
     // useless here. /queue still lists it.
     const id = clean(row.composite_id, 500);
@@ -90,7 +91,20 @@ export function groupSubjects(rows: QueueRow[], hosts?: ReadonlyMap<string, Host
       byKey.set(who.key, s);
     }
     const d = toDetection(row, id);
-    if (d.severity > s.severity || s.severityName === "Unknown") {
+    // Confirming a threat doesn't make it go away: until it's closed it counts
+    // as much as one nobody has looked at. A false positive never does.
+    if (d.recorded === "true_positive") {
+      s.confirmed = (s.confirmed ?? 0) + 1;
+      const threats = (s.threats ??= []);
+      const { name, tactic, user } = d;
+      if (threats.length < MAX_THREATS && !threats.some((t) => t.name === name && t.tactic === tactic && t.user === user)) threats.push({ name, tactic, user });
+      const score = row.score + (d.status === "in_progress" ? NEW_BONUS : 0);
+      if (score >= s.score) {
+        s.score = score;
+        s.reasons = [...row.reasons.filter((r) => r !== "in progress" && !r.startsWith("new (")), "confirmed threat, still open"];
+      }
+    }
+    if ((d.recorded !== "false_positive" && d.severity > s.severity) || s.severityName === "Unknown") {
       s.severity = d.severity;
       s.severityName = d.severityName;
     }

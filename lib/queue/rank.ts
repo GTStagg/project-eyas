@@ -38,6 +38,9 @@ export type QueueRow = Detection & {
 // callers normalize their raw rows to this shape before passing in.
 export type RankInput = Detection & { source: QueueSource };
 
+/** What a detection nobody has looked at yet adds to its score. */
+export const NEW_BONUS = 2;
+
 const STALE_HOURS = 24 * 7;
 const TOP_SCORE_CUTOFF = 15;
 
@@ -85,7 +88,7 @@ export function rankDetections(
       d.source === "epp" && sev >= 80 && !contained ? 5 : 0;
     const statusBonus =
       d.status === "new" || d.status === "reopened"
-        ? 2
+        ? NEW_BONUS
         : d.status === "in_progress"
           ? 0
           : 0;

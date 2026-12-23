@@ -304,6 +304,7 @@ function summarize(r: Row): InvestigationSummary {
     status: r.status,
     phase: r.phase,
     headline: report?.headline ?? null,
+    followUps: report?.followUps ?? [],
     verdict: report?.verdict ?? null,
     confidence: report?.confidence ?? null,
     severity: subject.severity,

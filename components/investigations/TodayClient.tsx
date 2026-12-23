@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronRight, Loader2, RefreshCw, Search, Server, ShieldAlert, UserRound } from "lucide-react";
 import type { InboxItem, QuickVerdict, TrackRecord } from "@/lib/investigations/types";
+import { NEEDS_ATTENTION, canDecide, canWait, didntLand, isApplying, isUndecided, placeOf } from "@/lib/investigations/today";
 import { useToast } from "../ToastProvider";
 import { detectionsContext, hostContext } from "@/lib/ask";
 import { useAskAbout } from "../ChatDock";
@@ -17,6 +18,7 @@ import { Key, useShortcuts } from "../Shortcuts";
 import { keep, recall, useKept, useKeptScroll } from "../kept";
 import { useLetters } from "../useLetters";
 import { hostHref } from "@/lib/hosts/host-ref";
+import { WINDOW_DAYS, windowStart } from "@/lib/queue/open";
 import { notify, notifyOn } from "../notify";
 import type { Asking } from "./QuickDecision";
 import { Notice, SkeletonRows } from "../ui";
@@ -39,48 +41,37 @@ type Payload = {
 };
 
 const KIND_ICON = { host: Server, identity: UserRound, detection: ShieldAlert };
-/** Medium and up. Below this, rows are folded away until asked for. */
-const NEEDS_ATTENTION = 40;
 /** Each full refresh is a few Falcon searches, so keep them apart. */
 const REFRESH_MS = 3 * 60_000;
 const STALE_MS = 60_000;
 const BACKGROUND = { "x-eyas-background": "1" };
 const seenKey = (env: string) => `eyas-today-seen:${env}`;
 
-const isApplying = (i: InboxItem) => i.investigation?.planStatus === "executing";
-/** The decision never reached Falcon, and its detections are still open. */
-const didntLand = (i: InboxItem) => i.open && Boolean(i.investigation?.decision && i.investigation.planProblem);
-const isUndecided = (i: InboxItem) => i.investigation?.status === "ready" && !i.investigation.decision;
-const isSettled = (i: InboxItem) => Boolean(i.investigation?.decision) && i.newSince === 0 && !i.leftover && !didntLand(i);
-
-/** What can be put off. */
-const canWait = (i: InboxItem) => i.open && !isRunning(i.investigation) && !isApplying(i) && !isSettled(i);
-/** A finished investigation is decided on its own page, next to its evidence. */
-export const canDecide = (i: InboxItem) => canWait(i) && !isUndecided(i);
-
 /** Several detections on one host, and nothing else deciding them. */
 const canSplit = (i: InboxItem) =>
   i.open && Boolean(i.subject.aid) && !isRunning(i.investigation) && !isApplying(i) && !isUndecided(i) && (i.subject.undecided ?? i.subject.detections.filter((d) => !d.recorded).length) > 1;
 
-type Section = { id: string; title: string; folded?: boolean; items: InboxItem[] };
+/** `limit`: rows shown until the rest is asked for with `more`. */
+type Section = { id: string; title: string; folded?: boolean; limit?: number; more?: string; recent?: number; items: InboxItem[] };
 
 function toSections(items: InboxItem[]): Section[] {
-  const place = (i: InboxItem) =>
-    isRunning(i.investigation)
-      ? "running"
-      : i.snoozedUntil && canWait(i)
-        ? "later"
-        : isUndecided(i)
-          ? "decide"
-          : isSettled(i) || isApplying(i)
-            ? "done"
-            : i.subject.severity >= NEEDS_ATTENTION
-              ? "open"
-              : "low";
-  const by = (id: string) => items.filter((i) => place(i) === id);
+  const by = (id: string) => items.filter((i) => placeOf(i) === id);
+  // Old ones pile up when nobody closes them, and mustn't bury today's work.
+  const start = Date.parse(windowStart());
+  const cleanup = by("cleanup");
+  const recent = cleanup.filter((i) => Date.parse(i.subject.newestAt ?? "") >= start);
+  const older = cleanup.filter((i) => !recent.includes(i));
   return [
     { id: "decide", title: "Ready for your decision", items: by("decide") },
     { id: "running", title: "Being investigated", items: by("running") },
+    {
+      id: "cleanup",
+      title: "Confirmed, still to clean up",
+      limit: Math.min(5, recent.length),
+      more: recent.length <= 5 ? `older than ${WINDOW_DAYS} days` : "more",
+      recent: recent.length,
+      items: [...recent, ...older],
+    },
     { id: "open", title: "Needs a look", items: by("open") },
     { id: "low", title: "Low priority", folded: true, items: by("low") },
     { id: "later", title: "Reminders", folded: true, items: by("later") },
@@ -93,9 +84,16 @@ function summary(sections: Section[]): string {
   const decide = n("decide").length;
   const open = n("open");
   if (decide) return `${plural(decide, "investigation")} ${decide === 1 ? "is" : "are"} ready for your decision.`;
+  const cleanup = n("cleanup");
+  const recent = sections.find((s) => s.id === "cleanup")?.recent ?? 0;
+  if (recent) {
+    const first = recent === 1 ? `${cleanup[0].subject.title} has a confirmed threat to clean up.` : `${recent} things have a confirmed threat to clean up.`;
+    return open.length ? `${first} ${open.length === 1 ? `${open[0].subject.title} needs` : `${open.length} others need`} a look.` : first;
+  }
   if (open.length === 1) return `${open[0].subject.title} needs a look.`;
   if (open.length) return `${open.length} things need a look. Start with ${open[0].subject.title}.`;
   if (n("running").length) return "Investigations are running. They keep going if you leave this page.";
+  if (cleanup.length) return `Nothing new. ${plural(cleanup.length, "older confirmed threat")} ${cleanup.length === 1 ? "is" : "are"} still open.`;
   if (n("later").length && !n("low").length) return "Nothing needs you until your next reminder.";
   if (n("low").length) return "Nothing urgent. Only low-priority detections are open.";
   return "Nothing needs you right now.";
@@ -231,7 +229,14 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
         track: j.track,
         items: prev.items.map((i) => {
           const next = latest.get(i.subject.key) ?? i.investigation;
-          return { ...i, investigation: next, ...(next?.id === i.investigation?.id ? {} : { newSince: 0, leftover: false }) };
+          // A threat confirmed since the list loaded is still open.
+          const confirming = next?.decision === "true_positive" && next.updatedAt !== i.investigation?.updatedAt && (next.recorded || next.planStatus === "executing");
+          return {
+            ...i,
+            investigation: next,
+            ...(next?.id === i.investigation?.id ? {} : { newSince: 0, leftover: false }),
+            ...(confirming && { subject: { ...i.subject, confirmed: Math.max(1, i.subject.confirmed ?? 0) } }),
+          };
         }),
       };
     });
@@ -294,11 +299,12 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
     const hit = (i: InboxItem) =>
       i.subject.title.toLowerCase().includes(q) ||
       i.subject.detections.some((d) => `${d.name} ${d.user ?? ""} ${d.technique ?? ""}`.toLowerCase().includes(q));
-    return all.map((s) => ({ ...s, folded: false, items: s.items.filter(hit) })).filter((s) => s.items.length > 0);
+    return all.map((s) => ({ ...s, folded: false, limit: undefined, items: s.items.filter(hit) })).filter((s) => s.items.length > 0);
   }, [all, query]);
 
   const isOpen = (s: Section) => !s.folded || unfolded.has(s.id);
-  const visible = sections.filter(isOpen).flatMap((s) => s.items);
+  const shownIn = (s: Section) => (s.limit !== undefined && !unfolded.has(`${s.id}:all`) ? s.items.slice(0, s.limit) : s.items);
+  const visible = sections.filter(isOpen).flatMap(shownIn);
   const current = visible.find((i) => i.subject.key === picked) ?? visible[0] ?? null;
   const top = all.find((s) => s.id === "open")?.items.slice(0, 3) ?? [];
   const track = data?.track;
@@ -565,9 +571,9 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
                     <span className="font-normal text-neutral-500">{s.items.length}</span>
                   </h2>
                 )}
-                {open && (
+                {open && shownIn(s).length > 0 && (
                   <ul className="divide-y divide-neutral-800 overflow-hidden rounded-xl border border-neutral-800">
-                    {s.items.map((i) => (
+                    {shownIn(s).map((i) => (
                       <Row
                         key={i.subject.key}
                         item={i}
@@ -578,6 +584,15 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
                       />
                     ))}
                   </ul>
+                )}
+                {open && shownIn(s).length < s.items.length && (
+                  <button
+                    type="button"
+                    onClick={() => setUnfolded((prev) => new Set(prev).add(`${s.id}:all`))}
+                    className="mt-2 text-sm text-neutral-400 underline underline-offset-4 hover:text-neutral-100"
+                  >
+                    Show {s.items.length - shownIn(s).length} {s.more}
+                  </button>
                 )}
               </section>
             );
@@ -645,7 +660,9 @@ function Row({ item, selected, fresh, busy, onPick }: { item: InboxItem; selecte
         ? inv.headline
         : `${names.slice(0, 2).join(", ")}${names.length > 2 ? ` and ${names.length - 2} more` : ""}`;
   const count = subject.detections.length + subject.omitted;
-  const chip = inv?.decision ? (
+  const chip = placeOf(item) === "cleanup" ? (
+    <VerdictChip verdict="true_positive" />
+  ) : inv?.decision ? (
     <VerdictChip verdict={inv.decision} />
   ) : inv?.status === "ready" && inv.verdict ? (
     <VerdictChip verdict={inv.verdict} prefix={inv.verdict === "inconclusive" ? undefined : "Likely"} />

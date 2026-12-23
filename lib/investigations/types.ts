@@ -54,6 +54,10 @@ export type Subject = {
   repeats?: number;
   /** Open ones on this host with no verdict yet, listed or not. */
   undecided?: number;
+  /** Open ones confirmed as a real threat in Falcon, so not dealt with yet. */
+  confirmed?: number;
+  /** One of each kind of those, because `detections` may not have room. */
+  threats?: Array<Pick<SubjectDetection, "name" | "tactic" | "user">>;
 };
 
 export type HostFacts = {
@@ -173,6 +177,8 @@ export type InvestigationSummary = {
   status: InvestigationStatus;
   phase: string;
   headline: string | null;
+  /** The report's own advice on what a person still has to do. */
+  followUps: string[];
   verdict: Verdict | null;
   confidence: Confidence | null;
   severity: number;
