@@ -20,14 +20,17 @@ const MAX_IDS = 25;
 const INVESTIGATION_ID = /^inv_[0-9a-f]{16}$/;
 
 const NOTE_OPEN = "\n\n[On screen in Eyas: ";
-const NOTE = /\n\n\[On screen in Eyas: [^\]]*\]$/;
 
 /** The question comes first, so it still reads as the question. */
 export const withNote = (question: string, ctx: AskContext | null): string =>
   ctx ? `${question}${NOTE_OPEN}${ctx.note.replace(/[[\]\n]/g, " ")}. Use this only if the question is about it.]` : question;
 
 /** What the person typed, for titles and for showing an old conversation. */
-export const withoutNote = (text: string): string => text.replace(NOTE, "");
+export const withoutNote = (text: string): string => {
+  // A plain search, not a regex: this runs on whatever the person typed.
+  const at = text.lastIndexOf(NOTE_OPEN);
+  return at >= 0 && text.indexOf("]", at) === text.length - 1 ? text.slice(0, at) : text;
+};
 
 export function hostContext(h: { hostname?: string; aid?: string; detectionIds?: string[] }): AskContext | null {
   const name = parseHostRef(h.hostname);
