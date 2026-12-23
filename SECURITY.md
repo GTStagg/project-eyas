@@ -78,6 +78,12 @@ deliberately narrow:
   without an investigation compiles a plan with one detections step, never a
   containment. The preview stores nothing; confirming sends back its hash, which
   covers every detection id, so a changed set is refused. No model is involved.
+- **More of the same.** After a verdict on a host lands, the operator can carry it over
+  to matching open detections (`matching.ts`). The server picks them: same file, account
+  and command, where only long numbers in local file paths may differ, and for a false
+  positive the same detection too. Truncated commands never match, nor does activity
+  decided both ways. The preview is held in memory under its hash for five minutes and
+  that exact list is what runs, through the same plan path, as one detections step.
 - **Record.** Evidence and events are append-only in `data/eyas.db`. Tool results
   are stored in plain text there, like chat history, so treat backups accordingly.
 

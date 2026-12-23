@@ -37,7 +37,8 @@ const check = (label, ok, detail) => {
 
 const { groupSubjects, fingerprints, relatedCampaign, MAX_DETECTIONS_PER_SUBJECT } = await imp("lib/investigations/subjects.ts");
 const { parseReport, groundReport, describeRunError } = await imp("lib/investigations/report.ts");
-const { compilePlan, executePlan, planHash, PLAN_TTL_MS } = await imp("lib/investigations/plan.ts");
+const { findMatches, maskPaths, takeMatches } = await imp("lib/investigations/matching.ts");
+const { compilePlan, compileMatching, executePlan, planHash, PLAN_TTL_MS } = await imp("lib/investigations/plan.ts");
 const { INVESTIGATION_TOOLS, investigationPrompt } = await imp("lib/investigations/prompt.ts");
 const { REQUIRES_APPROVAL } = await imp("lib/mcp/write-tools.ts");
 
@@ -297,6 +298,91 @@ console.log("store");
   rawDb().prepare("UPDATE investigation_plans SET status = 'failed' WHERE id = ?").run(made.planId);
   check("a verdict that never landed isn't precedent", counted() === done - 1, [done, counted()]);
   check("a failed change says why", latest().planProblem === "No access.", latest().planProblem);
+
+  console.log("more of the same");
+  {
+    const saved = (n, over = {}) => ({
+      id: `m${n}`, name: "CredTheft", severity: 90, severityName: "Critical", status: "new", techniqueId: "T1003", sha256: "C".repeat(64),
+      filepath: "\\Device\\reg.exe", user: "SYSTEM", cmdline: `"C:\\Windows\\reg.exe" save HKLM\\SAM C:\\TEMP\\sec${1000000 + n}.hiv /y`, ...over,
+    });
+    const tp = [{ verdict: "true_positive", detections: [saved(1)] }];
+    const fp = [{ verdict: "false_positive", detections: [saved(1)] }];
+    const ids = (v, d, open) => findMatches(v, d, open).ids.join();
+    check("a made-up number in a file name doesn't matter", ids("true_positive", tp, [saved(2)]) === "m2" && ids("false_positive", fp, [saved(2)]) === "m2");
+    for (const [what, over] of [
+      ["another registry key", { cmdline: saved(2).cmdline.replace("SAM", "SYSTEM") }],
+      ["another file", { sha256: "D".repeat(64) }],
+      ["another account", { user: "kim" }],
+      ["another folder", { filepath: "C:\\Users\\reg.exe" }],
+      ["a verdict in Falcon already", { recorded: "true_positive" }],
+      ["no command", { cmdline: undefined }],
+    ]) check(`left alone: ${what}`, ids("true_positive", tp, [saved(2, over)]) === "", over);
+    const cmd = (c) => ({ cmdline: c });
+    for (const [a, b] of [
+      ["curl http://x.test/raw/12345678", "curl http://x.test/raw/87654321"], ["ping 3232235777", "ping 3232235778"],
+      ["type \\\\srv123456\\a", "type \\\\srv654321\\a"], ["nslookup evil123456.test", "nslookup evil654321.test"],
+      ["powershell -enc ABC", "powershell -enc abc"],
+    ]) check(`different: ${a}`, ids("true_positive", [{ verdict: "true_positive", detections: [saved(1, cmd(a))] }], [saved(2, cmd(b))]) === "");
+    const long = "x".repeat(2000);
+    check("a command that was cut short is never compared", ids("true_positive", [{ verdict: "true_positive", detections: [saved(1, cmd(long))] }], [saved(2, cmd(long))]) === "");
+    const renamed = saved(2, { name: "LsassDump", techniqueId: "T1003.001" });
+    check("a real threat is one threat under any name", ids("true_positive", tp, [renamed]) === "m2");
+    check("a false positive is only that detection", ids("false_positive", fp, [renamed]) === "");
+    check("the same thing decided both ways is left to you", ids("true_positive", [...tp, { verdict: "false_positive", detections: [saved(3)] }], [saved(2)]) === "");
+    check("masking only touches local paths", maskPaths("C:\\T\\a1234567.x 1234567 //h1234567/x") === "C:\\T\\a#.x 1234567 //h1234567/x", maskPaths("C:\\T\\a1234567.x"));
+
+    // In the store: beside the investigation's own plan, never instead of it.
+    const subj = { ...subject, key: `host:${"b".repeat(32)}`, detections: [{ label: "D1", ...saved(1) }] };
+    const own = compilePlan({ investigationId: null, subject: subj, host: null, verdict: "true_positive", covers: ["D1"], actions: [{ kind: "resolve_detections", why: "x" }] });
+    const m = store.createDecision("envA", subj, "true_positive", own);
+    const now = () => store.listForSubject("envA", subj.key)[0];
+    check("no offer before the verdict lands", now().recorded === null && store.decidedOn("envA", subj.key).length === 0);
+    store.claimPlan(m.id, m.planId, m.hash, ["resolve"]);
+    store.recordStep(m.id, m.planId, { stepId: "resolve", status: "unknown", detail: "?", at: 1 });
+    check("no offer when it is unclear", now().recorded === null && store.decidedOn("envA", subj.key).length === 0);
+    rawDb().prepare("UPDATE investigation_plans SET results_json = ? WHERE id = ?").run(JSON.stringify([{ stepId: "resolve", status: "confirmed", detail: "ok", at: 1 }]), m.planId);
+    store.finishPlan(m.planId, "done");
+    check("offered once Falcon has it", now().recorded === "true_positive" && store.decidedOn("envA", subj.key)[0].detections[0].id === "m1");
+    check("not in another tenant", store.decidedOn("envB", subj.key).length === 0);
+    const more = compileMatching(m.id, "HOST-1", "true_positive", ["m2"]);
+    check("it can only touch detections", more.length === 1 && more[0].tool === "falcon_update_detections" && more[0].args.status === "in_progress");
+    const p = store.createMatching(m.id, "envA", more);
+    check("it runs once", store.claimPlan(m.id, p.planId, p.hash, ["matching"])?.length === 1 && store.claimPlan(m.id, p.planId, p.hash, ["matching"]) === null);
+    store.recordStep(m.id, p.planId, { stepId: "matching", status: "failed", detail: "Refused.", at: 2 });
+    store.finishPlan(p.planId, "failed");
+    const after = now();
+    check("its failure isn't the verdict's failure", after.planStatus === "done" && after.planProblem === null && after.recorded === "true_positive", after);
+    check("the investigation still shows its own plan", store.getInvestigation("envA", m.id).plan.id === m.planId);
+    check("the follow-up can be read back in its tenant", store.matchingPlan("envA", m.id)?.status === "failed" && store.matchingPlan("envB", m.id) === null);
+    check("it still counts as one precedent", store.findPrecedents("envA", subj)[0]?.total === 1, store.findPrecedents("envA", subj));
+    const many = findMatches("true_positive", tp, Array.from({ length: 30 }, (_, i) => saved(i + 10)));
+    check("a group too big for one approval is split", takeMatches(many.groups, 12)[0].items.length === 12 && takeMatches(many.groups, 100)[0].items.length === 30);
+
+    // A second verdict on the same host, for what the first one didn't cover.
+    const key = `host:${"c".repeat(32)}`;
+    const first = { ...subj, key, detections: [{ label: "D1", ...saved(1, { user: "one" }) }] };
+    const inv = store.createInvestigation("envA", first);
+    store.finishWithReport(inv, "envA", { ...rep(), covers: ["D1"], findings: [], actions: [] }, compilePlan({
+      investigationId: inv, subject: first, host: null, verdict: "true_positive", covers: ["D1"], actions: [{ kind: "resolve_detections", why: "x" }] }));
+    const land = (id, plan, steps) => {
+      store.claimPlan(id, plan.id, plan.hash, steps);
+      store.recordStep(id, plan.id, { stepId: steps[0], status: "confirmed", detail: "ok", at: 3 });
+      store.finishPlan(plan.id, "done");
+    };
+    store.decide(inv, "envA", "true_positive", "", null);
+    land(inv, store.getInvestigation("envA", inv).plan, ["resolve"]);
+    const second = { ...first, detections: [{ label: "D2", ...saved(2, { user: "two" }) }] };
+    const s2 = compilePlan({ investigationId: null, subject: second, host: null, verdict: "true_positive", covers: ["D2"], actions: [{ kind: "resolve_detections", why: "x" }] });
+    const d2 = store.createDecision("envA", second, "true_positive", s2);
+    land(d2.id, { id: d2.planId, hash: d2.hash }, ["resolve"]);
+    const top = store.latestBySubject("envA").find((x) => x.summary.subjectKey === key).summary;
+    check("the earlier investigation stays one click away", top.manual && top.recorded === "true_positive" && top.reportId === inv, top);
+    check("both verdicts are matched against", store.decidedOn("envA", key).flatMap((x) => x.detections.map((d) => d.id)).sort().join() === "m1,m2");
+    const mixed = groupSubjects([...Array.from({ length: 30 }, (_, i) => row(i, { tags: ["true_positive"] })), row(99)])[0];
+    check("undecided detections come before settled ones", mixed.detections[0].id === "cid:99" && mixed.detections[1].recorded === "true_positive");
+    const redo = compilePlan({ investigationId: null, subject: mixed, host: null, verdict: "false_positive", covers: mixed.detections.map((d) => d.label), actions: [{ kind: "resolve_detections", why: "x" }] });
+    check("a verdict skips the ones that have one", redo[0].args.ids.join() === "cid:99", redo[0].args.ids);
+  }
 
   console.log("reminders");
   const { setSnooze, clearSnooze, activeSnoozes, snoozedUntil } = await imp("lib/investigations/snooze.ts");

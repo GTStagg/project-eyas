@@ -1,7 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { rawDb } from "@/lib/db/client";
-import { PLAN_TTL_MS, planHash } from "./plan";
+import type { Decided } from "./matching";
+import { MATCHING_STEP, PLAN_TTL_MS, planHash } from "./plan";
 import { fingerprints } from "./subjects";
 import type {
   EvidenceItem,
@@ -14,6 +15,7 @@ import type {
   PlanStep,
   PlanView,
   Precedent,
+  QuickVerdict,
   Report,
   StepResult,
   Subject,
@@ -217,11 +219,20 @@ export function finishPlan(planId: string, status: "done" | "failed"): void {
   rawDb().prepare("UPDATE investigation_plans SET status = ? WHERE id = ? AND status = 'executing'").run(status, planId);
 }
 
-function planOf(id: string): PlanView | null {
+/** True for a plan that carried a verdict over to matching detections. */
+const IS_MATCHING = `json_extract(steps_json, '$[0].id') = '${MATCHING_STEP}'`;
+
+function planOf(id: string, matching = false): PlanView | null {
   const p = rawDb()
-    .prepare("SELECT * FROM investigation_plans WHERE investigation_id = ? AND status != 'superseded' ORDER BY created_at DESC, rowid DESC LIMIT 1")
+    .prepare(
+      `SELECT * FROM investigation_plans WHERE investigation_id = ? AND status != 'superseded' AND ${matching ? "" : "NOT "}${IS_MATCHING}
+       ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+    )
     .get(id) as PlanRow | undefined;
-  if (!p) return null;
+  return p ? toPlan(p) : null;
+}
+
+function toPlan(p: PlanRow): PlanView {
   return {
     id: p.id,
     hash: p.hash,
@@ -233,6 +244,49 @@ function planOf(id: string): PlanView | null {
     approvedAt: p.approved_at,
     expiresAt: p.created_at + PLAN_TTL_MS,
   };
+}
+
+/** The verdict this plan put on detections in Falcon, and which ones. */
+function landed(plan: PlanView | null): { verdict: QuickVerdict; ids: Set<string> } | null {
+  const step = plan?.steps.find((s) => s.kind === "resolve_detections");
+  const result = plan?.results.find((r) => r.stepId === step?.id)?.status;
+  if (!step || !(result === "confirmed" || result === "already_done" || result === "sent")) return null;
+  const { add_tags: tags, ids } = step.args as { add_tags: QuickVerdict[]; ids: string[] };
+  return { verdict: tags[0], ids: new Set(ids) };
+}
+
+export function matchingPlan(envId: string, id: string): PlanView | null {
+  return rawDb().prepare("SELECT 1 FROM investigations WHERE id = ? AND env_id = ?").get(id, envId) ? planOf(id, true) : null;
+}
+
+/** Store the approved follow-up. The caller starts it straight away. */
+export const createMatching = (id: string, envId: string, steps: PlanStep[]) =>
+  rawDb().transaction(() => insertPlan(id, envId, steps))();
+
+/** Every verdict on this host or identity that reached Falcon. */
+export function decidedOn(envId: string, subjectKey: string): Decided[] {
+  const rows = rawDb()
+    .prepare(
+      `SELECT i.subject_json, p.* FROM investigation_plans p JOIN investigations i ON i.id = p.investigation_id
+       WHERE i.env_id = ? AND i.subject_key = ? AND NOT ${IS_MATCHING} ORDER BY p.created_at DESC LIMIT 200`,
+    )
+    .all(envId, subjectKey) as Array<PlanRow & { subject_json: string }>;
+  return rows.flatMap((r) => {
+    const l = landed(toPlan(r));
+    if (!l) return [];
+    const { detections } = JSON.parse(r.subject_json) as Subject;
+    return [{ verdict: l.verdict, detections: detections.filter((d) => l.ids.has(d.id)) }];
+  });
+}
+
+function lastReport(envId: string, subjectKey: string): string | null {
+  const r = rawDb()
+    .prepare(
+      `SELECT id FROM investigations WHERE env_id = ? AND subject_key = ? AND status = 'ready' AND report_json IS NOT NULL
+       ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+    )
+    .get(envId, subjectKey) as { id: string } | undefined;
+  return r?.id ?? null;
 }
 
 function summarize(r: Row): InvestigationSummary {
@@ -260,7 +314,9 @@ function summarize(r: Row): InvestigationSummary {
         : plan?.status === "failed"
           ? (plan.results.find((x) => x.status === "failed" || x.status === "unknown")?.detail ?? "The change stopped before it finished.")
           : null,
+    recorded: r.decision && landed(plan)?.verdict === r.decision ? (r.decision as QuickVerdict) : null,
     manual: r.status === "ready" && !report,
+    reportId: r.status === "ready" && !report ? lastReport(r.env_id, r.subject_key) : null,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
@@ -384,7 +440,7 @@ export function findPrecedents(envId: string, subject: Subject, excludeId = "", 
          AND i.decision IS NOT NULL AND i.id != ? AND i.decided_at <= ?
          -- A verdict from Today that never reached Falcon is retried, so it would count twice.
          AND NOT (i.report_json IS NULL AND EXISTS (
-           SELECT 1 FROM investigation_plans p WHERE p.investigation_id = i.id AND p.status IN ('failed', 'interrupted')))
+           SELECT 1 FROM investigation_plans p WHERE p.investigation_id = i.id AND p.status IN ('failed', 'interrupted') AND NOT ${IS_MATCHING}))
        ORDER BY i.decided_at DESC`,
     )
     .all(envId, ...values, excludeId, before) as Array<{ id: string; title: string; decision: Verdict; prefix: string }>;

@@ -25,6 +25,8 @@ export type SubjectDetection = {
   user?: string;
   disposition?: string;
   createdAt?: string;
+  /** The verdict already on it in Falcon, so there is nothing left to decide. */
+  recorded?: QuickVerdict;
 };
 
 export type Subject = {
@@ -170,8 +172,12 @@ export type InvestigationSummary = {
   planStatus: PlanStatus | null;
   /** Why the plan didn't land, when it failed. */
   planProblem: string | null;
+  /** The verdict Falcon accepted for this, once it has. */
+  recorded: QuickVerdict | null;
   /** Decided by the operator without a run, so there is no report. */
   manual: boolean;
+  /** For one of those: the last investigation here that has a report. */
+  reportId: string | null;
   createdAt: number;
   updatedAt: number;
 };
@@ -219,10 +225,35 @@ export type InboxItem = {
   investigation: InvestigationSummary | null;
   /** Open detections that arrived after the latest investigation started. */
   newSince: number;
+  /** Older ones are open too that nobody has decided, past what it covered. */
+  leftover: boolean;
   /** False once none of its detections are open in Falcon. */
   open: boolean;
   /** Put off by the operator until this time (ms). */
   snoozedUntil: number | null;
+};
+
+/** Open detections that are the same activity, for showing before confirming. */
+export type MatchGroup = {
+  names: string[];
+  severity: number;
+  items: Array<{ command: string; at?: string }>;
+};
+
+export type MatchPreview = {
+  ok: true;
+  verdict: QuickVerdict;
+  /** Null when nothing matches. */
+  hash: string | null;
+  count: number;
+  title: string;
+  impact: string;
+  undo: string;
+  groups: MatchGroup[];
+  /** Undecided detections on the host that don't match and stay as they are. */
+  others: number;
+  /** Only the newest open detections were looked at, or only some can go at once. */
+  partial: boolean;
 };
 
 /** Exactly what a verdict from Today would change, and the hash that approves it. */

@@ -32,6 +32,8 @@ export async function GET(request: Request) {
     const hit = byKey.get(subject.key);
     byKey.delete(subject.key);
     const known = new Set(hit?.subject.detections.map((d) => d.id));
+    const unseen = hit ? subject.detections.filter((d) => !known.has(d.id) && !d.recorded) : [];
+    const isNew = (d: { createdAt?: string }) => Date.parse(d.createdAt ?? "") > (hit?.summary.createdAt ?? 0);
     const snooze = snoozes.get(subject.key);
     const until = snoozedUntil(snooze, subject.newestAt);
     // Something new brought it back, so the "Needs you" count has it back too.
@@ -40,12 +42,13 @@ export async function GET(request: Request) {
       subject,
       related: relatedCampaign(subject, work.campaigns),
       investigation: hit?.summary ?? null,
-      newSince: hit ? subject.detections.filter((d) => !known.has(d.id)).length : 0,
+      newSince: unseen.filter(isNew).length,
+      leftover: unseen.some((d) => !isNew(d)),
       open: true,
       snoozedUntil: until,
     };
   });
   // Investigations whose detections are no longer open still belong here.
-  for (const s of byKey.values()) items.push({ subject: s.subject, investigation: s.summary, newSince: 0, open: false, snoozedUntil: null });
+  for (const s of byKey.values()) items.push({ subject: s.subject, investigation: s.summary, newSince: 0, leftover: false, open: false, snoozedUntil: null });
   return NextResponse.json({ ok: true, env: envId, items, track: trackRecord(envId), contained: work.contained, sourceError });
 }

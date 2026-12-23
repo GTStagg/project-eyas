@@ -16,6 +16,7 @@ import SnackPanel from "../SnackPanel";
 import { notify, notifyOn } from "../notify";
 import type { Asking } from "./QuickDecision";
 import { Notice, SkeletonRows } from "../ui";
+import Matching from "./Matching";
 import TodayDetail from "./TodayDetail";
 import { VerdictChip, ago, when, isRunning, plural, postJson, primaryButton, quietButton, severityBar } from "./shared";
 
@@ -34,7 +35,7 @@ const isApplying = (i: InboxItem) => i.investigation?.planStatus === "executing"
 /** The decision never reached Falcon, and its detections are still open. */
 const didntLand = (i: InboxItem) => i.open && Boolean(i.investigation?.decision && i.investigation.planProblem);
 const isUndecided = (i: InboxItem) => i.investigation?.status === "ready" && !i.investigation.decision;
-const isSettled = (i: InboxItem) => Boolean(i.investigation?.decision) && i.newSince === 0 && !didntLand(i);
+const isSettled = (i: InboxItem) => Boolean(i.investigation?.decision) && i.newSince === 0 && !i.leftover && !didntLand(i);
 
 /** What can be put off. */
 const canWait = (i: InboxItem) => i.open && !isRunning(i.investigation) && !isApplying(i) && !isSettled(i);
@@ -90,6 +91,7 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
+  const [matching, setMatching] = useState<{ id: string; title: string } | null>(null);
   const [asking, setAsking] = useState<{ key: string; what: Asking } | null>(null);
   /** When this list was last looked at, before now. */
   const [since, setSince] = useState<number | null>(null);
@@ -120,9 +122,11 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
         if (quiet && (next.sourceError || askingRef.current)) return;
         const before = dataRef.current;
         if (quiet && before && before.env === next.env) {
-          const known = new Set(before.items.flatMap((i) => i.subject.detections.map((d) => d.id)));
+          // Detected since the last look, not just unseen: deciding some of a
+          // host's detections brings older ones into the list.
+          const newest = Math.max(0, ...before.items.map((i) => Date.parse(i.subject.newestAt ?? "") || 0));
           const fresh = next.items.filter(
-            (i) => i.open && !i.snoozedUntil && i.subject.severity >= NEEDS_ATTENTION && i.subject.detections.some((d) => !known.has(d.id)),
+            (i) => i.open && !i.snoozedUntil && i.subject.severity >= NEEDS_ATTENTION && Date.parse(i.subject.newestAt ?? "") > newest,
           ).length;
           if (fresh) notify("today", fresh === 1 ? "Something new needs a look." : `${fresh} new things need a look.`, () => router.push("/inbox"));
         }
@@ -196,7 +200,7 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
         track: j.track,
         items: prev.items.map((i) => {
           const next = latest.get(i.subject.key) ?? i.investigation;
-          return { ...i, investigation: next, newSince: next?.id === i.investigation?.id ? i.newSince : 0 };
+          return { ...i, investigation: next, ...(next?.id === i.investigation?.id ? {} : { newSince: 0, leftover: false }) };
         }),
       };
     });
@@ -219,10 +223,19 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
       if (inv.planStatus === "executing") applying.current.add(inv.id);
       else if (applying.current.delete(inv.id)) {
         if (inv.planProblem) toast(`${i.subject.title}: ${inv.planProblem}`, { kind: "error", ttl: 0 });
-        else toast(`Falcon is updated for ${i.subject.title}.`, { kind: "success" });
+        else {
+          const { title, kind } = i.subject;
+          toast(
+            `Falcon is updated for ${title}.`,
+            inv.recorded && kind === "host"
+              ? { kind: "success", ttl: 12_000, action: { label: "Find more of the same", onClick: () => setMatching({ id: inv.id, title }) } }
+              : { kind: "success" },
+          );
+          void load(true);
+        }
       }
     }
-  }, [data, toast]);
+  }, [data, toast, load]);
 
   const start = async (key: string, open: boolean) => {
     setStarting((s) => new Set(s).add(key));
@@ -240,6 +253,8 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
       });
     }
   };
+
+  const onMatched = useCallback(() => void load(true), [load]);
 
   const all = useMemo(() => toSections(data?.items ?? []), [data]);
   const sections = useMemo(() => {
@@ -373,6 +388,10 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
       onVerdict={(v, title) => onVerdict(current.subject.key, v, title)}
       onLater={(until, label) => void onLater(current.subject.key, until, label)}
       onBringBack={() => void snooze(current.subject.key, null)}
+      onMatching={() => {
+        setDrawer(false);
+        setMatching({ id: current.investigation!.id, title: current.subject.title });
+      }}
     />
   );
 
@@ -528,6 +547,9 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
       <SnackPanel open={drawer && Boolean(current)} onClose={() => setDrawer(false)} title="Details">
         {detail}
       </SnackPanel>
+      <SnackPanel open={Boolean(matching)} onClose={() => setMatching(null)} title="More of the same" subtitle={matching?.title}>
+        {matching && <Matching key={matching.id} id={matching.id} onDone={onMatched} />}
+      </SnackPanel>
     </div>
   );
 }
@@ -552,7 +574,7 @@ function Fact({ href, value, label }: { href: string; value: number; label: stri
 }
 
 function Row({ item, selected, fresh, busy, onPick }: { item: InboxItem; selected: boolean; fresh: boolean; busy: boolean; onPick: () => void }) {
-  const { subject, investigation: inv, newSince, related, snoozedUntil } = item;
+  const { subject, investigation: inv, newSince, leftover, related, snoozedUntil } = item;
   const Icon = KIND_ICON[subject.kind];
   const names = [...new Set(subject.detections.map((d) => d.name))];
   const line =
@@ -584,7 +606,7 @@ function Row({ item, selected, fresh, busy, onPick }: { item: InboxItem; selecte
             {newSince > 0 ? (
               <span className="shrink-0 text-xs text-amber-300">{newSince} new</span>
             ) : (
-              fresh && <span className="shrink-0 text-xs text-amber-300">New</span>
+              (fresh || (leftover && inv?.decision)) && <span className="shrink-0 text-xs text-amber-300">{fresh ? "New" : "More to decide"}</span>
             )}
           </span>
           <span className="mt-0.5 block truncate text-sm text-neutral-400">{line}</span>

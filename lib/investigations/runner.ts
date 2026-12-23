@@ -10,17 +10,19 @@ import { getAnthropicClient, getAnthropicModel } from "@/lib/llm/anthropic";
 import { createMessage } from "@/lib/llm/messages";
 import { withFalconMcpClient } from "@/lib/mcp/falcon-client";
 import { buildToolBridge, makeCallNative, makeEyasToolContext } from "@/lib/mcp/tool-bridge";
+import { walkHostAlerts } from "@/lib/eyas-tools/ir/alerts";
 import { requiresApproval } from "@/lib/mcp/write-tools";
 import { clusterCampaigns, type Campaign } from "@/lib/queue/campaigns";
 import { WINDOW_DAYS, fetchOpenEndpointDetections, fetchOpenIdpDetections } from "@/lib/queue/fetch-open";
 import { rankDetections } from "@/lib/queue/rank";
-import { compilePlan, executePlan, planHash } from "./plan";
+import { findMatches, takeMatches } from "./matching";
+import { compileMatching, compilePlan, executePlan, planHash } from "./plan";
 import { FINAL_NUDGE, INVESTIGATION_SYSTEM, INVESTIGATION_TOOLS, investigationPrompt, repairPrompt } from "./prompt";
 import { describeRunError, groundReport, parseReport } from "./report";
 import { clearSnooze, setSnooze } from "./snooze";
 import * as store from "./store";
-import { groupSubjects } from "./subjects";
-import type { EvidenceItem, HostFacts, PlanStep, QuickVerdict, Subject, VerdictPreview } from "./types";
+import { groupSubjects, toDetection } from "./subjects";
+import type { EvidenceItem, HostFacts, MatchPreview, PlanStep, QuickVerdict, Subject, VerdictPreview } from "./types";
 
 // Runs investigations and approved plans in the background, so closing the tab
 // doesn't lose one. The page polls the database for progress. Nothing here
@@ -29,15 +31,20 @@ import type { EvidenceItem, HostFacts, PlanStep, QuickVerdict, Subject, VerdictP
 export const MAX_CONCURRENT = 3;
 const MAX_ITERATIONS = 12;
 const SUBJECT_TTL_MS = 5 * 60 * 1000;
+/** How many open detections are compared, and how many one approval can cover. */
+const MATCH_SCAN = 1000;
+const MATCH_LIMIT = 500;
 
 // globalThis-pinned: Next.js gives each route its own copy of this module.
 const g = globalThis as unknown as {
   __eyasInvestigations?: {
     live: Map<string, AbortController>;
     subjects: { envId: string; at: number; list: Subject[] } | null;
+    /** Match previews on screen, by hash. */
+    matches: Map<string, { envId: string; id: string; at: number; steps: PlanStep[] }>;
   };
 };
-const state = (g.__eyasInvestigations ??= { live: new Map(), subjects: null });
+const state: NonNullable<typeof g.__eyasInvestigations> = (g.__eyasInvestigations ??= { live: new Map(), subjects: null, matches: new Map() });
 
 const isLive = (id: string) => state.live.has(id);
 const liveRuns = () => [...state.live.keys()].filter((k) => k.startsWith("inv_")).length;
@@ -141,7 +148,8 @@ export async function previewVerdict(subjectKey: string, verdict: QuickVerdict):
   const envId = getActiveEnvironmentId();
   const subject = await currentSubject(envId, subjectKey);
   const steps = subject ? verdictSteps(subject, verdict) : [];
-  if (!subject || steps.length === 0) return GONE;
+  if (!subject) return GONE;
+  if (steps.length === 0) return { ok: false, status: 409, error: "These already have a verdict in Falcon." };
   const [step] = steps;
   return { ok: true, hash: planHash("", envId, steps), title: step.title, impact: step.impact, undo: step.undo, omitted: subject.omitted };
 }
@@ -162,12 +170,83 @@ export async function applyVerdict(subjectKey: string, verdict: QuickVerdict, ha
   if (planHash("", envId, steps) !== hash) {
     return { ok: false, status: 409, error: "The detections changed while you were deciding. Check it again." };
   }
-  const made = store.createDecision(envId, subject, verdict, steps);
+  // Keep only what this decides: the settled ones belong to earlier verdicts.
+  const decided = { ...subject, detections: subject.detections.filter((d) => !d.recorded) };
+  const made = store.createDecision(envId, decided, verdict, steps);
   if (!made || !startPlan(envId, made.id, made.planId, made.hash, steps.map((s) => s.id))) {
     return { ok: false, status: 409, error: "The verdict couldn't start. Try again." };
   }
   clearSnooze(envId, subjectKey);
   return { ok: true, id: made.id };
+}
+
+const NO_VERDICT: Refused = { ok: false, status: 409, error: "Record a verdict in Falcon first." };
+
+/** Other open detections on the host that are the same activity as ones the
+ *  operator decided. The list is kept here under its hash: a busy host gets
+ *  new detections all the time, and approving must run what was on screen. */
+export async function previewMatching(id: string): Promise<MatchPreview | Refused> {
+  const envId = getActiveEnvironmentId();
+  const inv = store.getInvestigation(envId, id);
+  const { recorded: verdict, subject } = inv ?? {};
+  if (!inv || !subject) return { ok: false, status: 404, error: "Investigation not found." };
+  const aid = subject.aid;
+  if (!verdict || subject.kind !== "host" || !aid || !/^[0-9a-f]{32}$/.test(aid)) return NO_VERDICT;
+
+  const walk = await withFalconMcpClient((client) =>
+    walkHostAlerts(makeEyasToolContext(client), aid, { openOnly: true, cap: MATCH_SCAN }),
+  );
+  if (getActiveEnvironmentId() !== envId) return SWITCHED;
+  if (!walk.ok) return { ok: false, status: 502, error: String(walk.payload.error ?? "Falcon didn't return this host's detections.") };
+  const seen = new Set<string>();
+  const open = walk.alerts.flatMap((a) => {
+    const cid = str(a.composite_id);
+    if (!cid || seen.has(cid)) return [];
+    seen.add(cid);
+    const d = toDetection(a, cid);
+    return d.recorded ? [] : [d];
+  });
+  const { ids, groups } = findMatches(verdict, store.decidedOn(envId, inv.subjectKey), open);
+  const kept = takeMatches(groups, MATCH_LIMIT);
+  const chosen = kept.flatMap((x) => x.items.map((i) => i.id));
+  const steps = compileMatching(id, subject.title, verdict, chosen);
+  const now = Date.now();
+  for (const [h, m] of state.matches) if (now - m.at > SUBJECT_TTL_MS) state.matches.delete(h);
+  const hash = steps.length ? planHash(id, envId, steps) : null;
+  if (hash) state.matches.set(hash, { envId, id, at: now, steps });
+  return {
+    ok: true,
+    verdict,
+    hash,
+    count: chosen.length,
+    title: steps[0]?.title ?? "",
+    impact: steps[0]?.impact ?? "",
+    undo: steps[0]?.undo ?? "",
+    groups: kept.map((x) => ({ ...x, items: x.items.map(({ command, at }) => ({ command, at })) })),
+    others: open.length - ids.length,
+    partial: walk.truncated || ids.length > chosen.length,
+  };
+}
+
+/** The operator confirmed a match preview. Synchronous, so it runs once. */
+export function applyMatching(id: string, hash: string): StartResult {
+  settleInterrupted();
+  const envId = getActiveEnvironmentId();
+  const shown = state.matches.get(hash);
+  if (!shown || shown.id !== id || shown.envId !== envId || Date.now() - shown.at > SUBJECT_TTL_MS) {
+    return { ok: false, status: 409, error: "This list is out of date. Check again." };
+  }
+  const inv = store.getInvestigation(envId, id);
+  if (!inv?.recorded || !(shown.steps[0].args.add_tags as string[]).includes(inv.recorded)) return NO_VERDICT;
+  if (store.runningFor(envId, inv.subjectKey) || store.isApplying(envId, inv.subjectKey)) {
+    return { ok: false, status: 409, error: "Something is already running for this. Wait for it to finish." };
+  }
+  state.matches.delete(hash);
+  const plan = store.createMatching(id, envId, shown.steps);
+  if (!plan || !startPlan(envId, id, plan.planId, plan.hash, shown.steps.map((s) => s.id))) {
+    return { ok: false, status: 409, error: "It couldn't start. Check again." };
+  }
+  return { ok: true, id };
 }
 
 export async function snoozeSubject(subjectKey: string, until: number | null): Promise<{ ok: true } | Refused> {
@@ -227,7 +306,7 @@ async function run(id: string, envId: string, subject: Subject, signal: AbortSig
     // E1 is always the detections and host facts, stored exactly as the agent
     // sees them. The composite ids stay out: the agent works with labels, and
     // Eyas maps them back.
-    const shown = subject.detections.map((d) => ({ ...d, id: undefined }));
+    const shown = subject.detections.map((d) => ({ ...d, id: undefined, recorded: undefined }));
     const e1 = JSON.stringify({ entity: subject.title, contained: subject.contained, host, detections: shown }, null, 1);
     record({ tool: "open_detections", input: {}, output: e1, isError: false, durationMs: 0 });
 

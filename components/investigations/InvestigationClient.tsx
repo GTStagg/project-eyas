@@ -12,6 +12,7 @@ import SnackPanel from "../SnackPanel";
 import { useToast } from "../ToastProvider";
 import { IrChip, endpointIrEligibility } from "../irEligibility";
 import { buildPrimerHref } from "../primerHandoff";
+import Matching from "./Matching";
 import { VERDICT_LABEL, VerdictChip, ago, plural, postJson, primaryButton, quietButton, severityBar } from "./shared";
 
 type Tab = "findings" | "detections" | "evidence" | "activity";
@@ -133,6 +134,12 @@ export default function InvestigationClient({ id, irEnabled }: { id: string; irE
 
         <aside aria-label="Decision and plan" className="space-y-5 lg:sticky lg:top-20 lg:self-start">
           {inv.status === "ready" && <Decision key={inv.decidedAt ?? 0} inv={inv} onChange={safeLoad} />}
+          {inv.recorded && inv.kind === "host" && (
+            <section className={panel} aria-labelledby="matching-title">
+              <h2 id="matching-title" className="mb-3 text-sm font-medium text-neutral-100">More of the same</h2>
+              <Matching key={inv.recorded} id={inv.id} onDone={safeLoad} />
+            </section>
+          )}
           {inv.plan && <Plan key={inv.plan.id} inv={inv} plan={inv.plan} onChange={safeLoad} />}
           <Next inv={inv} irEnabled={irEnabled} />
         </aside>
