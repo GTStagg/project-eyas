@@ -278,7 +278,7 @@ console.log("store");
   check("not applying until approved", !store.isApplying("envA", subject.key));
   check("the stored plan is the approved one", store.claimPlan(made.id, made.planId, made.hash, steps.map((s) => s.id))?.length === 1);
   check("applying is visible, in this tenant only", store.isApplying("envA", subject.key) && !store.isApplying("envB", subject.key));
-  store.recordStep(made.id, made.planId, { id: steps[0].id, status: "failed", detail: "No access.", at: Date.now() });
+  store.recordStep(made.id, made.planId, { stepId: steps[0].id, status: "failed", detail: "No access.", at: Date.now() });
   store.finishPlan(made.planId, "failed");
   check("a failed change says why", latest().planProblem === "No access.", latest().planProblem);
 
