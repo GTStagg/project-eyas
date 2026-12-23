@@ -56,7 +56,7 @@ export default function IrReportPanel({
             setHasRun(true);
             ref.current?.start();
           }}
-          className="flex h-11 shrink-0 items-center gap-1.5 rounded-md bg-brand-600 px-5 text-[13px] font-medium text-white transition-[background-color,box-shadow] duration-150 hover:bg-brand-500"
+          className="flex h-11 shrink-0 items-center gap-1.5 rounded-md bg-brand-600 px-5 text-[13px] font-medium text-white transition-[background-color,box-shadow] duration-150 hover:bg-brand-700"
         >
           {hasRun ? "Regenerate" : "Generate report"}
         </button>

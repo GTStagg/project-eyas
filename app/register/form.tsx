@@ -130,7 +130,7 @@ export function RegisterForm({
         ) : null}
         <button
           type="submit"
-          className="w-full rounded-md bg-neutral-100 px-3 py-2 text-sm font-medium text-neutral-950 hover:bg-white"
+          className="w-full rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
         >
           Next: integration credentials
         </button>
@@ -313,7 +313,7 @@ export function RegisterForm({
         <button
           type="submit"
           disabled={registerPending || testPending}
-          className="rounded-md bg-neutral-100 px-4 py-2 text-sm font-medium text-neutral-950 hover:bg-white disabled:opacity-50"
+          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
         >
           {registerPending ? "Saving…" : "Create account & save"}
         </button>

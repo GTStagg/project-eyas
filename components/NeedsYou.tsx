@@ -6,9 +6,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Bell, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { PendingApproval } from "@/lib/chat/approvals";
 import ApprovalSummary from "./ApprovalSummary";
+import { AlertsIcon } from "./brandIcons";
 import { useChatDock } from "./ChatDock";
 import SnackPanel from "./SnackPanel";
 import { useToast } from "./ToastProvider";
@@ -203,7 +204,7 @@ export function NeedsYouButton() {
           : "border-neutral-800 text-neutral-400 hover:border-neutral-700 hover:bg-neutral-900 hover:text-neutral-100"
       }`}
     >
-      <Bell className="h-3.5 w-3.5" strokeWidth={2} />
+      <AlertsIcon className="h-3.5 w-3.5" strokeWidth={2} />
       {count > 0 && (
         <span>
           {count}

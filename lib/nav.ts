@@ -1,19 +1,14 @@
 import {
   Activity,
   Ban,
-  Blocks,
   Boxes,
   Briefcase,
   Bug,
-  Compass,
   DollarSign,
-  DraftingCompass,
   FileLock2,
   FileText,
   Fingerprint,
-  Gauge,
   History,
-  Inbox,
   KeyRound,
   Lock,
   MessageSquare,
@@ -22,15 +17,22 @@ import {
   ScrollText,
   Search,
   Server,
-  Settings2,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  Terminal,
   UserSearch,
-  Workflow,
-  type LucideIcon,
 } from "lucide-react";
+import {
+  AgentsIcon,
+  AnalyticsIcon,
+  DetectionsIcon,
+  HomeIcon,
+  HuntsIcon,
+  InvestigationsIcon,
+  LlmIcon,
+  McpIcon,
+  SettingsIcon,
+  TasksIcon,
+  WorkflowsIcon,
+  type Icon,
+} from "@/components/brandIcons";
 
 export type NavItem = {
   href: string;
@@ -38,13 +40,13 @@ export type NavItem = {
   /** Shown as a tooltip and searched by Ctrl+K, so it also carries the names
    *  people may know the page by. */
   description: string;
-  icon: LucideIcon;
+  icon: Icon;
 };
 
 export type NavGroup = {
   label: string;
   /** Shown when the menu is collapsed to icons. */
-  icon: LucideIcon;
+  icon: Icon;
   items: NavItem[];
 };
 
@@ -54,7 +56,7 @@ export const PINNED_ITEMS: NavItem[] = [
     href: "/inbox",
     label: "Today",
     description: "What needs you now: open detections by host or person (inbox, home)",
-    icon: Inbox,
+    icon: HomeIcon,
   },
   {
     href: "/",
@@ -69,13 +71,13 @@ export const PINNED_ITEMS: NavItem[] = [
 export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Respond",
-    icon: ShieldAlert,
+    icon: DetectionsIcon,
     items: [
       {
         href: "/queue",
         label: "Detections",
         description: "Every open detection, by priority or newest first (triage queue)",
-        icon: ShieldAlert,
+        icon: DetectionsIcon,
       },
       {
         href: "/hosts",
@@ -117,7 +119,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: "/ngsiem",
         label: "Log search",
         description: "Search NGSIEM logs in plain English, or run a ready-made hunt (CQL)",
-        icon: Terminal,
+        icon: HuntsIcon,
       },
       {
         href: "/malquery",
@@ -129,7 +131,7 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: "Threats",
-    icon: Radar,
+    icon: InvestigationsIcon,
     items: [
       {
         href: "/vulnerabilities",
@@ -159,13 +161,13 @@ export const NAV_GROUPS: NavGroup[] = [
         href: "/shadow-ai",
         label: "AI use",
         description: "Unapproved AI tools and AI agent activity (shadow AI)",
-        icon: Sparkles,
+        icon: LlmIcon,
       },
     ],
   },
   {
     label: "Protection",
-    icon: ShieldCheck,
+    icon: Lock,
     items: [
       {
         href: "/prevention",
@@ -201,13 +203,13 @@ export const NAV_GROUPS: NavGroup[] = [
         href: "/workflows",
         label: "Workflows",
         description: "Fusion SOAR automations and their failures",
-        icon: Workflow,
+        icon: WorkflowsIcon,
       },
     ],
   },
   {
     label: "Reports",
-    icon: Gauge,
+    icon: AnalyticsIcon,
     items: [
       {
         href: "/briefing",
@@ -219,7 +221,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: "/scorecard",
         label: "Scorecard",
         description: "What's been done from here, and how your posture moved",
-        icon: Gauge,
+        icon: AnalyticsIcon,
       },
       {
         href: "/cost",
@@ -231,19 +233,19 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: "Settings",
-    icon: Settings2,
+    icon: SettingsIcon,
     items: [
       {
         href: "/config",
         label: "Settings",
         description: "Connections, credentials and recent changes (config)",
-        icon: Settings2,
+        icon: SettingsIcon,
       },
       {
         href: "/getting-started",
         label: "Setup checklist",
         description: "What's set up and what's left (getting started)",
-        icon: Compass,
+        icon: TasksIcon,
       },
       {
         href: "/status",
@@ -255,13 +257,13 @@ export const NAV_GROUPS: NavGroup[] = [
         href: "/agent-toolbox",
         label: "Agent toolbox",
         description: "Every Falcon tool the agent can use",
-        icon: Blocks,
+        icon: McpIcon,
       },
       {
         href: "/blueprint",
         label: "Blueprint",
         description: "How to build an agentic SOC on eyas-mcp and Claude",
-        icon: DraftingCompass,
+        icon: AgentsIcon,
       },
     ],
   },

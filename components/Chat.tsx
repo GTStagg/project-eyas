@@ -656,7 +656,7 @@ export default function Chat() {
           <button
             onClick={send}
             disabled={busy || !input.trim() || !sessionId}
-            className="flex items-center gap-1.5 rounded-md bg-brand-600 px-5 py-2.5 text-[13px] font-medium text-white transition-[background-color,box-shadow] duration-150 hover:bg-brand-500 disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600"
+            className="flex items-center gap-1.5 rounded-md bg-brand-600 px-5 py-2.5 text-[13px] font-medium text-white transition-[background-color,box-shadow] duration-150 hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-600"
           >
             {busy ? (
               <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-current" />

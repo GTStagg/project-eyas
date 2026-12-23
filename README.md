@@ -100,7 +100,7 @@ Read paths share one scope check (`lib/mcp/parse.ts::isScopeDenied`, keyed on ey
 ## Tech stack
 
 - **Next.js 15** (App Router, server components, standalone build)
-- **TypeScript**, **Tailwind CSS**, **Inter Tight** (body) + **JetBrains Mono** (display/numbers/code) self-hosted via `next/font/local`, **lucide-react** icons. Visual direction is "SOC operator console at 2am" — brand-red on near-black, dot grid, atmospheric layers, terminal-grade typography
+- **TypeScript**, **Tailwind CSS**, **Inter** (body) + **JetBrains Mono** (display/numbers/code) self-hosted via `next/font/local`, **lucide-react** icons. Visual direction is architectural and quiet: matte carbon surfaces, with crimson kept for the active page and for what needs attention
 - **`@anthropic-ai/sdk`** (manual tool-use loop, prompt caching on the system prompt)
 - **`@modelcontextprotocol/sdk`** (in-process MCP client; HTTP + stdio transports)
 - **`eyas-mcp`** (Python MCP server built on FalconPy, pinned by commit) for the native Falcon tool surface

@@ -111,7 +111,7 @@ Variable-flip under `[data-theme="light"]` in `app/globals.css`, not a component
 
 ### Brand
 
-The falcon and lettering are vector paths in `components/brandShapes.ts`, drawn by `BrandMark` / `Wordmark` / `BrandLogo` and by `npx tsx scripts/generate-branding.mjs`, which writes the icons in `app/` and `docs/assets/` (rerun it after changing the shapes). The mark's silver flips to graphite in light mode through `--mark-*`. The product name is "Eyas — Agentic Console"; no trademark symbol and nothing that suggests CrowdStrike endorses it.
+The falcon is the artist's bitmap, copied byte for byte (`public/eyas-mark.png`, 100×68, so never draw it wider): don't redraw, recolour or stretch it. `BrandMark` puts it on a carbon tile in light mode, because its edges are cut for dark surfaces. The name is live text in title case ("Eyas" + "Agentic Console", Inter) in `BrandLogo` (menu) and `SignInFrame` (login + register, with the artwork beside the form). App icons and favicons (`app/icon.png`, `app/apple-icon.png`, `app/favicon.ico`, `public/app-icon-*.png`, listed in `public/icon.webmanifest`) are the originals too. Menu icons come from `components/brandIcons.tsx`, with lucide where the set has no match. Crimson marks the active page. Theme tokens are in `app/globals.css`. The product name is "Eyas — Agentic Console"; no trademark symbol and nothing that suggests CrowdStrike endorses it.
 
 ### Other quirks
 

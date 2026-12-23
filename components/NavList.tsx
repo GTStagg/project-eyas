@@ -102,11 +102,12 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
         href={item.href}
         title={item.description}
         aria-current={active ? "page" : undefined}
-        className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors ${
+        className={`relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors ${
           active ? "bg-neutral-800/80 font-medium text-neutral-50" : "text-neutral-300 hover:bg-neutral-900 hover:text-neutral-50"
         }`}
       >
-        <Icon className={`h-4 w-4 shrink-0 ${active ? "text-neutral-100" : "text-neutral-500"}`} strokeWidth={1.75} />
+        {active && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-brand-600" />}
+        <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-brand-600" : "text-neutral-500"}`} strokeWidth={1.75} />
         <span className="truncate">{item.label}</span>
       </Link>
     </li>

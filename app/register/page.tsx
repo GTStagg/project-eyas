@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { isRegistered, MIN_PASSWORD_LENGTH } from "@/lib/auth/store";
 import { getConfigStatus } from "@/lib/config/runtime";
 import { getDeploymentPolicy } from "@/lib/config/deployment-policy";
-import SignInBrand from "@/components/SignInBrand";
+import SignInFrame from "@/components/SignInFrame";
 import { RegisterForm } from "./form";
 
 export const dynamic = "force-dynamic";
@@ -14,8 +14,7 @@ export default async function RegisterPage() {
   const status = getConfigStatus();
   const policy = getDeploymentPolicy();
   return (
-    <main className="relative z-10 mx-auto flex min-h-screen w-full max-w-2xl flex-col justify-center px-6 py-16">
-      <SignInBrand />
+    <SignInFrame wide>
       <header className="mb-8">
         <h1 className="text-2xl font-semibold tracking-tight">Set up access</h1>
         <p className="mt-2 text-sm text-neutral-400">
@@ -28,6 +27,6 @@ export default async function RegisterPage() {
         gatewayOnly={policy.gatewayOnly}
         forcedGatewayUrl={policy.forcedGatewayUrl}
       />
-    </main>
+    </SignInFrame>
   );
 }
