@@ -13,7 +13,7 @@ export default function GlobalError({
     <html lang="en">
       <body
         style={{
-          background: "#0a0a0a",
+          background: "#080F14",
           color: "#e5e5e5",
           fontFamily: "system-ui, sans-serif",
           padding: "4rem 1.5rem",
@@ -28,7 +28,7 @@ export default function GlobalError({
             {error.message || "An unexpected error occurred."}
           </p>
           {error.digest ? (
-            <p style={{ marginTop: "0.25rem", fontSize: "0.75rem", color: "#737373" }}>
+            <p style={{ marginTop: "0.25rem", fontSize: "0.75rem", color: "#8891a0" }}>
               digest: {error.digest}
             </p>
           ) : null}
@@ -38,9 +38,9 @@ export default function GlobalError({
             style={{
               marginTop: "1.25rem",
               padding: "0.5rem 1rem",
-              background: "#171717",
+              background: "#111827",
               color: "#e5e5e5",
-              border: "1px solid #404040",
+              border: "1px solid #374151",
               borderRadius: "0.5rem",
               cursor: "pointer",
               fontSize: "0.875rem",

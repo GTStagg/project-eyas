@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { isNavActive, PINNED_ITEMS } from "@/lib/nav";
 import { useNavGating } from "@/lib/hooks/useNavGating";
+import BrandLogo from "./BrandLogo";
 import BrandMark from "./BrandMark";
 import NavList from "./NavList";
 
@@ -31,9 +32,8 @@ export default function NavRail() {
     <aside aria-label="Primary navigation" className="sticky top-0 z-30 hidden h-screen shrink-0 border-r border-neutral-800 bg-neutral-950 md:block">
       <div className="nav-open h-full w-56 flex-col">
         <div className="flex h-14 shrink-0 items-center justify-between pl-4 pr-2.5">
-          <Link href="/inbox" className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-neutral-50">
-            <BrandMark size={22} />
-            Eyas
+          <Link href="/inbox">
+            <BrandLogo />
           </Link>
           <button type="button" onClick={() => setNavCollapsed(true)} aria-label="Collapse menu" title="Collapse menu" className={iconButton}>
             <PanelLeftClose className="h-4 w-4" strokeWidth={1.75} />
@@ -49,6 +49,7 @@ export default function NavRail() {
       </div>
 
       <div className="nav-collapsed h-full w-14 flex-col items-center gap-1 py-2.5">
+        <BrandMark width={34} className="mb-1.5 mt-2" />
         <button type="button" onClick={() => setNavCollapsed(false)} aria-label="Expand menu" title="Expand menu" className={iconButton}>
           <PanelLeftOpen className="h-4 w-4" strokeWidth={1.75} />
         </button>

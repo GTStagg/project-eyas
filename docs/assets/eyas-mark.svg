@@ -1,14 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="512" height="512" role="img" aria-label="Eyas">
-  <title>Eyas</title>
-  <rect width="32" height="32" rx="6" fill="#0a0a0a"/>
-  <defs>
-    <linearGradient id="mark-a" x1="0" y1="32" x2="32" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#7f1d1d"/><stop offset="0.5" stop-color="#dc2626"/><stop offset="1" stop-color="#ef4444"/>
-    </linearGradient>
-    <linearGradient id="mark-wing" x1="0" y1="8" x2="32" y2="2" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#7f1d1d"/><stop offset="0.6" stop-color="#dc2626"/><stop offset="1" stop-color="#ef4444"/>
-    </linearGradient>
-  </defs>
-  <path d="M16 8 L4 3 L7 8 L13 11 Z" fill="url(#mark-wing)"/><path d="M16 8 L29 1 L25 7 L19 11 Z" fill="url(#mark-wing)"/><path d="M5 29 L11 29 L18 11 L14 11 Z" fill="url(#mark-a)"/><path d="M21 29 L27 29 L18 11 L14 11 Z" fill="url(#mark-a)"/><path d="M13 11 L19 11 L16 6 Z" fill="url(#mark-a)"/><path d="M10 19 L22 19 L21 22 L11 22 Z" fill="url(#mark-a)"/><path d="M16 6 L20 7 L17 10 Z" fill="#ef4444"/>
-  <circle cx="17.5" cy="7.5" r="0.7" fill="#ffffff" opacity="0.95"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Eyas">
+  <defs><linearGradient id="crown" x1="640" y1="80" x2="900" y2="230" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfd4de"/></linearGradient><linearGradient id="mid" x1="203" y1="342" x2="560" y2="240" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#E1062C"/><stop offset="1" stop-color="#cfd4de"/></linearGradient><linearGradient id="face" x1="1120" y1="230" x2="420" y2="720" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#7f8799"/></linearGradient><linearGradient id="red" x1="120" y1="720" x2="660" y2="340" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#E1062C"/><stop offset="1" stop-color="#960820"/></linearGradient></defs>
+  <rect x="6" y="6" width="500" height="500" rx="108" fill="#080F14" stroke="#E1062C" stroke-width="12"/>
+  <g transform="translate(13.0 103.0) scale(0.375)">
+    <path d="M80 742C190 585 345 432 520 333H690C650 362 622 388 604 406C420 508 255 608 80 742Z" fill="url(#red)"/><path d="M203 342C390 290 555 232 694 168C740 200 800 250 846 281C790 288 736 304 700 326Z" fill="url(#mid)"/><path d="M694 168C770 184 840 198 880 206C868 226 880 256 912 272C966 290 1040 270 1098 247L1112 228C1180 238 1228 298 1216 352C1212 376 1204 392 1194 406C1190 380 1172 362 1140 354C1040 330 945 338 850 380C680 446 540 570 376 740C440 590 560 440 700 326C740 303 790 288 846 281C800 250 740 200 694 168Z" fill="url(#face)"/><path d="M400 112C480 98 560 90 664 92L634 74C800 64 955 98 1042 152C1086 180 1106 204 1112 228L1098 247C960 208 810 184 694 164C590 146 490 128 400 112Z" fill="url(#crown)"/><path d="M904 219C930 226 960 233 984 238C976 262 960 271 942 269C920 264 908 244 904 219Z" fill="#E1062C"/><circle cx="1117" cy="269" r="8" fill="#7f8799"/>
+  </g>
 </svg>
