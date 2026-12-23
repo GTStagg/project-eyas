@@ -1,16 +1,18 @@
 "use client";
 
-// Reusable right-side modal snack-panel (slide-over drawer). Surfaces detail in
-// place without navigating away — the dashboard's control-center primitive.
+// Reusable right-side panel (slide-over drawer). Surfaces detail in place
+// without navigating away. Modal by default; Ask is not, so the page beside it
+// stays readable and usable.
 // Modeled on ConversationList (right overlay) + Sidebar (slide transition).
 //
 // Always mounted so it can animate in/out; pointer-events are gated when closed.
 // Backdrop z-40, panel z-50 — deliberately below toasts (z-[60]) so a "Copied"
 // toast still shows over an open panel.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useDialog } from "./useDialog";
 
 export default function SnackPanel({
   open,
@@ -21,6 +23,7 @@ export default function SnackPanel({
   footer,
   width = "md",
   keepMounted = false,
+  modal = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -33,67 +36,51 @@ export default function SnackPanel({
   /** Keep children mounted while closed (panel just slides off-screen) so
    *  stateful bodies — e.g. the chat dock's transcript — survive close/reopen. */
   keepMounted?: boolean;
+  /** False: no backdrop, and the page underneath keeps working. */
+  modal?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const restoreRef = useRef<HTMLElement | null>(null);
+  const titleId = useId();
   // Portal to <body> so the fixed overlay is never trapped by a transformed or
   // max-width ancestor (e.g. the dashboard's animate-fade-in-up container),
   // which would otherwise re-anchor `position: fixed` and shrink the backdrop.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  // Esc-to-close.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      // Something inside the panel may have used it already.
-      if (e.key === "Escape" && !e.defaultPrevented) onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  // Move focus into the panel on open; restore to the trigger on close.
-  useEffect(() => {
-    if (open) {
-      restoreRef.current = document.activeElement as HTMLElement | null;
-      // Defer so the element is focusable after the open transition starts.
-      const id = window.setTimeout(() => panelRef.current?.focus(), 0);
-      return () => window.clearTimeout(id);
-    }
-    restoreRef.current?.focus?.();
-  }, [open]);
+  useDialog(panelRef, open, onClose, modal);
 
   if (!mounted) return null;
 
   return createPortal(
     <>
-      {/* Backdrop */}
-      <div
-        aria-hidden="true"
-        onClick={onClose}
-        className={`fixed inset-0 z-40 bg-black/70 backdrop-blur-sm transition-opacity duration-300 ${
-          open ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-      />
+      {modal && (
+        <div
+          aria-hidden="true"
+          onClick={onClose}
+          className={`fixed inset-0 z-40 bg-black/70 backdrop-blur-sm transition-opacity duration-300 ${
+            open ? "opacity-100" : "pointer-events-none opacity-0"
+          }`}
+        />
+      )}
 
       {/* Panel */}
       <aside
         ref={panelRef}
         role="dialog"
-        aria-modal="true"
+        aria-modal={modal || undefined}
+        aria-labelledby={titleId}
         aria-hidden={!open}
         inert={!open}
         tabIndex={-1}
-        className={`fixed inset-y-0 right-0 z-50 flex ${
-          width === "lg" ? "w-[40rem]" : "w-[28rem]"
-        } max-w-[92vw] flex-col border-l border-neutral-800 bg-neutral-950 outline-none! transition-transform duration-300 ease-out ${open ? "shadow-2xl shadow-black/50" : ""} ${
+        className={`fixed inset-y-0 right-0 flex ${
+          modal ? "z-50 max-w-[92vw]" : "z-[35] max-w-full"
+        } ${width === "lg" ? "w-[40rem]" : "w-[28rem]"} flex-col [@media(max-height:30rem)]:overflow-y-auto border-l border-neutral-800 bg-neutral-950 outline-none! transition-transform duration-300 ease-out ${open ? "shadow-2xl shadow-black/50" : ""} ${
           open ? "translate-x-0" : "pointer-events-none translate-x-full"
         }`}
       >
         <div className="relative flex items-start justify-between gap-3 border-b border-neutral-800/80 px-5 py-4">
           <div className="min-w-0">
-            <div className="truncate text-base font-semibold text-neutral-50">{title}</div>
+            <div id={titleId} className="truncate text-base font-semibold text-neutral-50">{title}</div>
             {subtitle ? (
               <div className="mt-0.5 truncate font-mono text-[12px] text-neutral-500">{subtitle}</div>
             ) : null}
@@ -108,7 +95,7 @@ export default function SnackPanel({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">{keepMounted || open ? children : null}</div>
+        <div className="flex-1 overflow-y-auto px-5 py-4 [@media(max-height:30rem)]:flex-none [@media(max-height:30rem)]:overflow-visible">{keepMounted || open ? children : null}</div>
 
         {footer ? (
           <div className="border-t border-neutral-800/80 px-5 py-3">{footer}</div>

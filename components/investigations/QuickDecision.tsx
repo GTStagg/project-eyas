@@ -18,7 +18,7 @@ export function laterOptions(now = new Date()): Array<{ label: string; until: nu
   ];
 }
 
-const box = "rounded-lg border border-neutral-700 bg-neutral-950 p-3.5";
+const box = "rounded-lg border border-neutral-700 bg-neutral-950 p-3.5 outline-none!";
 
 /** The one confirmation between a shortcut and a change. */
 export default function QuickDecision({
@@ -34,8 +34,16 @@ export default function QuickDecision({
   onLater: (until: number, label: string) => void;
   onCancel: () => void;
 }) {
+  // Focus comes along, so Escape cancels at once and Enter can't press
+  // whatever was behind this. "Remind me" puts it on its first choice.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (asking !== "later") ref.current?.focus();
+  }, [asking]);
   return (
     <div
+      ref={ref}
+      tabIndex={-1}
       role="group"
       aria-label="Confirm"
       className={box}

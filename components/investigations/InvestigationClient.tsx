@@ -10,6 +10,7 @@ import { useAskAbout } from "../ChatDock";
 import HostLink from "../HostLink";
 import SnackPanel from "../SnackPanel";
 import { useToast } from "../ToastProvider";
+import { useLetters } from "../useLetters";
 import { IrChip, endpointIrEligibility } from "../irEligibility";
 import { buildPrimerHref } from "../primerHandoff";
 import Matching from "./Matching";
@@ -46,6 +47,12 @@ export default function InvestigationClient({ id, irEnabled }: { id: string; irE
   const [error, setError] = useState<string | null>(null);
   const [chosen, setTab] = useState<Tab | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
+  const router = useRouter();
+  useLetters((key) => {
+    if (key !== "u") return false;
+    router.push("/inbox");
+    return true;
+  });
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/investigations/${encodeURIComponent(id)}`, { cache: "no-store" });
@@ -106,7 +113,7 @@ export default function InvestigationClient({ id, irEnabled }: { id: string; irE
             </div>
           )}
 
-          <div role="tablist" aria-label="Investigation details" className="flex gap-6 border-b border-neutral-800">
+          <div role="tablist" aria-label="Investigation details" className="flex gap-4 overflow-x-auto overflow-y-hidden border-b border-neutral-800 sm:gap-6">
             {tabs.map(([key, label, n]) => (
               <button
                 key={key}
@@ -145,6 +152,8 @@ export default function InvestigationClient({ id, irEnabled }: { id: string; irE
         </aside>
       </div>
 
+      <DecideBar inv={inv} />
+
       <SnackPanel
         open={Boolean(shown)}
         onClose={() => setFocus(null)}
@@ -154,6 +163,24 @@ export default function InvestigationClient({ id, irEnabled }: { id: string; irE
       >
         {shown && <EvidenceBody item={shown} quote={focus?.quote} />}
       </SnackPanel>
+    </div>
+  );
+}
+
+/** On narrow screens the verdict and plan come after everything else, so this
+ *  keeps the way to them in view. */
+function DecideBar({ inv }: { inv: InvestigationDetail }) {
+  const planned = inv.plan?.status === "proposed" && Date.now() <= inv.plan.expiresAt;
+  if (inv.status !== "ready" || (inv.decision && !planned)) return null;
+  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ block: "start" });
+  return (
+    <div className="sticky bottom-0 z-20 -mx-4 mt-6 flex items-center justify-between gap-3 border-t border-neutral-800 bg-neutral-950/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
+      <span className="min-w-0 truncate text-sm text-neutral-300">
+        {inv.decision ? "Your plan is ready" : inv.report ? `Proposed: ${VERDICT_LABEL[inv.report.verdict].toLowerCase()}` : "Waiting for your verdict"}
+      </span>
+      <button type="button" className={primaryButton} onClick={() => go(inv.decision ? "plan" : "decide")}>
+        {inv.decision ? "See the plan" : "Decide"}
+      </button>
     </div>
   );
 }
@@ -500,8 +527,16 @@ function Decision({ inv, onChange }: { inv: InvestigationDetail; onChange: () =>
   const [busy, setBusy] = useState(false);
   const changed = choice !== null && (choice !== inv.decision || note.trim() !== (inv.decisionNote ?? ""));
   const locked = inv.plan?.status === "executing";
+  const save = useRef<HTMLButtonElement>(null);
+  // A letter picks a verdict and moves to Save. It never saves by itself.
+  useLetters((key) => {
+    if (locked || (key !== "t" && key !== "f")) return false;
+    setChoice(key === "t" ? "true_positive" : "false_positive");
+    requestAnimationFrame(() => save.current?.focus());
+    return true;
+  });
   return (
-    <section className={panel} aria-labelledby="decision-title">
+    <section id="decide" className={`${panel} scroll-mt-20`} aria-labelledby="decision-title">
       <h2 id="decision-title" className="text-sm font-medium text-neutral-100">Your verdict</h2>
       <div role="radiogroup" aria-label="Verdict" className="mt-3 space-y-1.5">
         {(["true_positive", "false_positive", "inconclusive"] as const).map((v) => (
@@ -533,6 +568,7 @@ function Decision({ inv, onChange }: { inv: InvestigationDetail; onChange: () =>
       )}
       {changed && (
         <button
+          ref={save}
           type="button"
           className={`${quietButton} mt-3 w-full`}
           disabled={busy || locked}
@@ -575,7 +611,7 @@ function Plan({ inv, plan, onChange }: { inv: InvestigationDetail; plan: PlanVie
       ? "Plan expired"
       : { executing: "Running the plan", done: "Plan finished", failed: "Plan stopped", interrupted: "Plan interrupted", superseded: "", proposed: "" }[plan.status];
   return (
-    <section className={panel} aria-labelledby="plan-title">
+    <section id="plan" className={`${panel} scroll-mt-20`} aria-labelledby="plan-title">
       <h2 id="plan-title" className="flex items-center gap-2 text-sm font-medium text-neutral-100">
         {plan.status === "executing" && <Loader2 className="h-4 w-4 animate-spin text-brand-500" />}
         {title}

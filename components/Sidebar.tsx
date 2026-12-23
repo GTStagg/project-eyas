@@ -1,24 +1,19 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { LogOut } from "lucide-react";
 import BrandLogo from "./BrandLogo";
 import NavList from "./NavList";
 import { BUILT_BY } from "./attribution";
+import { useDialog } from "./useDialog";
 
 /** Phone menu. Desktop uses NavRail. */
 export default function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const ref = useRef<HTMLElement>(null);
+  useDialog(ref, open, onClose);
 
   useEffect(() => {
     onClose();
@@ -35,9 +30,11 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
         }`}
       />
       <aside
+        ref={ref}
+        tabIndex={-1}
         aria-label="Navigation menu"
         inert={!open}
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-neutral-800 bg-neutral-950 transition-transform duration-200 ease-out md:hidden ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-neutral-800 bg-neutral-950 outline-none! transition-transform duration-200 ease-out md:hidden ${
           open ? "translate-x-0 shadow-2xl shadow-black/40" : "-translate-x-full"
         }`}
       >

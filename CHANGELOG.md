@@ -18,7 +18,24 @@
 - **Quarantined files:** Release and Delete no longer tell the agent that somebody has
   confirmed what the file is.
 
+### Added
+- **Ask opens beside the page.** The page stays readable and usable, the cursor is already in
+  the box, and Ask stays open as you move around. On smaller screens it still opens on top.
+- **Search finds hosts as you type.** Press Ctrl+K, type part of a name and pick the host.
+- **More keyboard shortcuts.** On Today, Enter moves to what you can do with a row, O opens
+  it and I goes to Investigate. In an investigation, T and F choose a verdict and U goes
+  back. Press ? anywhere for the full list. No key changes anything without a confirmation.
+- **Decide without scrolling on a phone.** A finished investigation keeps a Decide button in
+  view.
+
 ### Changed
+- **Coming back keeps your place.** Today and Detections show the same row, filter and
+  scroll position when you return, and refresh behind it. Cancelling an action you were
+  about to start in chat takes you back to where you started it.
+- **Better with a keyboard or a screen reader.** Focus stays inside an open panel and returns
+  where it was, Escape cancels a verdict while it is still being checked, chat announces
+  when the agent finishes or needs approval, every page has its own title, and there is a
+  link to skip the menu. You can type your next message while the agent works.
 - **Today names the program behind a shared file** and points out when it comes with
   Windows, because two hosts running PowerShell aren't linked by that alone.
 - **New branding.** The original Eyas falcon with title-case lettering in the menu and on

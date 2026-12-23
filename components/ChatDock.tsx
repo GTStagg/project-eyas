@@ -20,6 +20,9 @@ import { quietButton } from "./ui";
 
 type ChatDockApi = { isOpen: boolean; open: () => void; close: () => void; setContext: (c: AskContext | null) => void };
 
+/** Wide enough for the page and the panel side by side (see globals.css). */
+const BESIDE = "(min-width: 86rem)";
+
 const Ctx = createContext<ChatDockApi | null>(null);
 
 /** Open/close the global chat dock from anywhere under AppShell. No-ops if the
@@ -46,8 +49,25 @@ export default function ChatDockProvider({ children }: { children: ReactNode }) 
   const [open, setOpen] = useState(false);
   const [context, setContext] = useState<AskContext | null>(null);
 
-  // Following a link means wanting to see that page. The conversation stays.
-  useEffect(() => setOpen(false), [pathname]);
+  // Beside the page, Ask stays open from one page to the next. Over it, a link
+  // means wanting to see the page. The conversation stays either way.
+  useEffect(() => {
+    if (pathname === "/" || !window.matchMedia(BESIDE).matches) setOpen(false);
+  }, [pathname]);
+
+  // Make room: the page moves over, and an open menu folds to icons on screens
+  // where it would squeeze the page.
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    root.dataset.ask = "open";
+    const fold = window.matchMedia(BESIDE).matches && window.innerWidth < 1800 && root.dataset.nav !== "collapsed";
+    if (fold) root.dataset.nav = "collapsed";
+    return () => {
+      delete root.dataset.ask;
+      if (fold && root.dataset.nav === "collapsed") root.dataset.nav = "open";
+    };
+  }, [open]);
 
   const api = useMemo<ChatDockApi>(
     () => ({ isOpen: open, open: () => setOpen(true), close: () => setOpen(false), setContext }),
@@ -64,7 +84,7 @@ export default function ChatDockProvider({ children }: { children: ReactNode }) 
         title="Ask the agent"
         subtitle="It asks before changing anything"
         footer={<Link href="/" className={quietButton}>Open full chat</Link>}
-        width="lg"
+        modal={false}
         keepMounted
       >
         <ControlChatPanel context={context ?? pageContext(pathname)} />

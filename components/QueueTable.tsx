@@ -3,12 +3,13 @@
 import HostLink, { OpenHost } from "./HostLink";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { ChevronRight, MessageSquare } from "lucide-react";
 import type { QueueRow } from "@/lib/queue/rank";
 import { buildPrimerHref } from "./primerHandoff";
 import { endpointIrEligibility, identityIrEligibility, IrChip } from "./irEligibility";
 import { useToast } from "./ToastProvider";
+import { useKept } from "./kept";
 import { EmptyRow, Section, SeverityBadge, quietButton, severityName, smallButton } from "./ui";
 
 /** Opens the hand-off in chat and marks its new detections as in progress in
@@ -288,8 +289,8 @@ function Bucket({
   emptyText: string;
   folded?: boolean;
 }) {
-  const [open, setOpen] = useState(!folded);
-  const [all, setAll] = useState(false);
+  const [open, setOpen] = useKept(`queue:open:${title}`, () => !folded);
+  const [all, setAll] = useKept(`queue:all:${title}`, () => false);
   const shown = all ? items : items.slice(0, FIRST);
   return (
     <Section
@@ -335,8 +336,8 @@ function IsolatedBadge({ children = "Isolated" }: { children?: React.ReactNode }
 // Several detections on one host: the host is the heading, its actions work on
 // all of them, and the list opens underneath.
 function HostGroup({ rows, irEnabled }: { rows: QueueRow[]; irEnabled: boolean }) {
-  const [open, setOpen] = useState(false);
   const lead = rows[0];
+  const [open, setOpen] = useKept(`queue:host:${lead.device?.device_id ?? lead.composite_id}`, () => false);
   const total = Math.max(lead.host_open ?? 0, rows.length);
   const host = lead.device?.hostname ?? "Unknown host";
   const newest = Math.min(...rows.map((r) => r.age_hours));

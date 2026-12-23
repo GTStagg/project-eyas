@@ -102,7 +102,7 @@ export default function AuditLogViewer({ initial }: { initial: AuditEntry[] }) {
               >
                 {OP_LABEL[e.op]}
               </span>
-              <div className="min-w-0 flex-1 font-mono text-[12px] text-neutral-300">
+              <div className="min-w-0 basis-full break-words font-mono text-[12px] text-neutral-300 sm:flex-1 sm:basis-0">
                 {e.env_name && (
                   <span className="text-neutral-100">{e.env_name}</span>
                 )}

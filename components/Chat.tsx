@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, PanelLeft, Plus, Send as SendIcon, ShieldAlert, ShieldCheck, Square } from "lucide-react";
+import { useRouter } from "next/navigation";
+import Announce from "./Announce";
 import AppShell from "./AppShell";
 import ApprovalSummary from "./ApprovalSummary";
 import SectionedMarkdown from "./SectionedMarkdown";
@@ -12,6 +14,7 @@ import type { PrimerAction } from "./primer";
 import PendingActionCard from "./PendingActionCard";
 import ConversationList from "./ConversationList";
 import SessionTtlPill from "./SessionTtlPill";
+import { cameFrom } from "./kept";
 import { parseSSE } from "./sse";
 
 type ToolUse = {
@@ -99,6 +102,7 @@ function writeStoredSessionId(id: string): void {
 }
 
 export default function Chat() {
+  const router = useRouter();
   // Deferred to a useEffect so SSR doesn't bake in a random UUID that the
   // client would then disagree with on hydration. Empty string until mount;
   // Send button is disabled while empty.
@@ -118,6 +122,7 @@ export default function Chat() {
   // preserved in the action for transparency + the actual agent turn.
   const [pending, setPending] = useState<PrimerAction | null>(null);
   const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState("");
   const [activity, setActivity] = useState<{
     phase: "starting" | "thinking" | "running-tool";
     toolName?: string;
@@ -274,6 +279,7 @@ export default function Chat() {
 
     setInput("");
     setPending(null);
+    setSaid("");
     setBusy(true);
     setActivity({ phase: "starting" });
     cancelledRef.current = false;
@@ -506,6 +512,7 @@ export default function Chat() {
       }
     } finally {
       abortRef.current = null;
+      setSaid("The agent has finished.");
       setBusy(false);
       setActivity(null);
       // Server emits `session_state` after each turn with the freshly-rolled
@@ -517,6 +524,7 @@ export default function Chat() {
   }, [busy, sessionId]);
 
   const send = useCallback(() => sendText(input), [sendText, input]);
+  const waiting = turns.some((t) => t.role === "assistant" && t.toolUses.some((u) => u.pendingApproval));
 
   const stop = useCallback(() => {
     if (!abortRef.current) return;
@@ -578,7 +586,9 @@ export default function Chat() {
         </button>
       </div>
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 pb-6 pt-3">
+      <Announce text={said} />
+      <Announce urgent text={waiting ? "The agent is waiting for your approval." : ""} />
+      <div ref={scrollRef} data-main="" className="flex-1 overflow-y-auto px-6 pb-6 pt-3">
         <div className="mx-auto max-w-3xl space-y-6">
           <AidrStatusBanner />
           {turns.length === 0 && <EmptyState onPick={(p) => setInput(p)} />}
@@ -626,7 +636,11 @@ export default function Chat() {
             action={pending}
             busy={busy}
             onStart={() => sendText(pending.instruction)}
-            onCancel={() => setPending(null)}
+            onCancel={() => {
+              setPending(null);
+              // Nothing was started, so go back to the row it came from.
+              if (turns.length === 0 && cameFrom()) router.back();
+            }}
             onEdit={() => {
               setInput(pending.instruction);
               setPending(null);
@@ -651,7 +665,7 @@ export default function Chat() {
             placeholder="Eyas…"
             className="max-h-[240px] min-h-[48px] flex-1 resize-none overflow-y-auto rounded-md border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-base text-neutral-100 placeholder:text-neutral-600 focus:border-brand-700 focus:outline-none focus:ring-1 focus:ring-brand-700/40"
             rows={1}
-            disabled={busy}
+            aria-label="Message"
           />
           <button
             onClick={send}
@@ -1266,7 +1280,7 @@ function ApprovalButtons({ toolUseId }: { toolUseId: string }) {
         <button
           onClick={() => decide("allow")}
           disabled={submitting !== null}
-          className="rounded-md bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-amber-500 disabled:opacity-50"
+          className="rounded-md bg-amber-500 px-3.5 py-1.5 text-sm font-semibold text-black hover:bg-amber-400 disabled:opacity-50"
         >
           {submitting === "allow" ? "Approving…" : "Approve"}
         </button>

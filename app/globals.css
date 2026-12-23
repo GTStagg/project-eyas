@@ -701,3 +701,9 @@ a:focus-visible {
 .nav-collapsed { display: none; }
 html[data-nav="collapsed"] .nav-open { display: none; }
 html[data-nav="collapsed"] .nav-collapsed { display: flex; }
+
+/* The Ask panel sits beside the page where there is room, and over it where
+   there isn't. Its width is the SnackPanel's "md"; see components/ChatDock.tsx. */
+@media (min-width: 86rem) {
+  html[data-ask="open"] body { padding-right: 28rem; }
+}

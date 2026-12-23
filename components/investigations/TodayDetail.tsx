@@ -143,7 +143,7 @@ export default function TodayDetail({
       <div className={asking ? "hidden" : "space-y-2"}>
         <div className="flex flex-wrap items-center gap-2">
           {usable && (
-            <Link href={`/investigations/${inv.id}`} className={inv.manual ? quietButton : primaryButton}>
+            <Link data-act="" href={`/investigations/${inv.id}`} className={inv.manual ? quietButton : primaryButton}>
               {inv.manual ? "See the record" : inv.status === "ready" && !inv.decision ? "Review and decide" : "Open investigation"}
             </Link>
           )}
@@ -153,7 +153,7 @@ export default function TodayDetail({
             </Link>
           )}
           {canStart && (
-            <button type="button" className={usable && !inv.manual ? quietButton : primaryButton} disabled={busy} onClick={onStart}>
+            <button type="button" data-act="" data-start="" className={usable && !inv.manual ? quietButton : primaryButton} disabled={busy} onClick={onStart}>
               {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {inv && !inv.manual ? "Investigate again" : "Investigate"}
             </button>
@@ -179,7 +179,7 @@ export default function TodayDetail({
           <div className="flex flex-wrap items-center gap-2">
             {canDecide && (
               <>
-                <button type="button" aria-keyshortcuts="F" className={quietButton} onClick={() => onAsk("false_positive")}>
+                <button type="button" data-act="" aria-keyshortcuts="F" className={quietButton} onClick={() => onAsk("false_positive")}>
                   False positive
                 </button>
                 <button type="button" aria-keyshortcuts="T" className={quietButton} onClick={() => onAsk("true_positive")}>
