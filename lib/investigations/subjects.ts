@@ -133,10 +133,12 @@ const CAMPAIGN_BASIS: Record<CampaignType, RelatedCampaign["basis"]> = {
 };
 
 /** Older ones are still undecided, past what the latest investigation covered.
- *  `known` are the ids it covered. */
-export function hasLeftover(subject: Subject, known: ReadonlySet<string>, since: number): boolean {
+ *  `known` are the ids it covered, `landed` whether Falcon has its verdict. */
+export function hasLeftover(subject: Subject, known: ReadonlySet<string>, since: number, landed = false): boolean {
   const undecided = subject.detections.filter((d) => !d.recorded);
   if (undecided.some((d) => !known.has(d.id) && !(Date.parse(d.createdAt ?? "") > since))) return true;
+  // Everything listed is decided in Falcon, so whatever is still counted isn't.
+  if (landed && undecided.length === 0) return (subject.undecided ?? 0) > 0;
   // All the listed ones are known, but there are more than it could have covered.
   return undecided.every((d) => known.has(d.id)) && (subject.undecided ?? 0) > known.size;
 }

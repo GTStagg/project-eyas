@@ -598,5 +598,78 @@ console.log("store");
   const bursts = toBursts([0, 60_000, 120_000, H * 5, H * 5 + 1, H * 20]);
   check("bursts are split by quiet time, busiest first", bursts.length === 2 && bursts[0].count === 3 && bursts[1].count === 2, bursts);
 }
+{
+  console.log("\ntimeline, end to end against a stand-in Falcon");
+  const aid = "c".repeat(32);
+  let env = "envT";
+  let falcon = [];
+  const writes = [];
+  const reply = (results) => ({ content: [{ type: "text", text: JSON.stringify({ results, pagination: { total: results.length } }) }] });
+  const client = {
+    listTools: async () => ({ tools: ["falcon_search_detections", "falcon_get_detection_details", "falcon_update_detections"].map((name) => ({ name, description: name, inputSchema: { type: "object", properties: {} } })) }),
+    listResources: async () => ({ resources: [] }),
+    callTool: async ({ name, arguments: a }) => {
+      if (name === "falcon_search_detections") return reply(falcon.filter((d) => d.status !== "closed").slice(a.offset ?? 0, (a.offset ?? 0) + a.limit));
+      if (name === "falcon_get_detection_details") return reply(falcon.filter((d) => a.ids.includes(d.composite_id)));
+      if (name !== "falcon_update_detections") throw new Error(`unexpected ${name}`);
+      writes.push(a);
+      for (const d of falcon) if (a.ids.includes(d.composite_id)) Object.assign(d, { status: a.status, tags: [...(d.tags ?? []), ...a.add_tags] });
+      return { content: [{ type: "text", text: JSON.stringify({ success: true, updated: a.ids.length }) }] };
+    },
+  };
+  const load = Module._load;
+  Module._load = function (r, ...rest) {
+    if (/mcp\/falcon-client(\.ts)?$/.test(r)) return { withFalconMcpClient: (fn) => fn(client) };
+    const real = load.call(this, r, ...rest);
+    return /config\/environments(\.ts)?$/.test(r) ? { ...real, getActiveEnvironmentId: () => env } : real;
+  };
+  const run = await imp("lib/investigations/runner.ts");
+  Module._load = load;
+  const store = await imp("lib/investigations/store.ts");
+  const alert = (n, o) => ({ composite_id: `cid:ind:${n}`, display_name: "Kind A", description: "What A is.", severity: 50, status: "new", cmdline: "tool.exe /run one", filename: "tool.exe", sha256: "f".repeat(64), user_name: "u", created_timestamp: `2026-12-20T00:0${n}:00Z`, device: { device_id: aid, hostname: "HOST-T", platform_name: "Windows" }, ...o });
+  falcon = [alert(1), alert(2), alert(3, { cmdline: "tool.exe /run two" }), alert(4, { display_name: "Kind B", cmdline: "other.exe /x" })];
+  const all = (v) => ({ from: v.items.reduce((a, x) => Math.min(a, x.at), Infinity), to: v.items.reduce((a, x) => Math.max(a, x.at), 0) });
+  const view = await run.loadTimeline(aid);
+  check("the list loads with a token and no ids", view.ok && view.items.length === 4 && !JSON.stringify(view).includes("cid:ind"), view);
+  const kindA = view.kinds.findIndex((k) => k.name === "Kind A");
+  const ask = (v, verdict = "true_positive") => run.previewChoice(v.token, verdict, { ...all(v), kinds: [kindA] });
+  check("a made-up token is refused", run.previewChoice("nope", "true_positive", { ...all(view), kinds: [kindA] }).status === 409);
+  const preview = ask(view);
+  check("the preview groups by activity", preview.ok && preview.groups.length === 2 && Boolean(preview.hash), preview);
+  const refused = [["nope", [0], 409], [preview.hash, [7], 400], [preview.hash, [0, 0], 400], [preview.hash, [], 400], [preview.hash, "0", 400], [preview.hash, undefined, 400]];
+  check("a wrong hash or wrong positions are refused", refused.every(([h, p, s]) => run.applyChoice(h, p).status === s));
+  env = "envOther";
+  check("nothing carries over to another tenant", ask(view).status === 409 && run.applyChoice(preview.hash, [0]).status === 409);
+  env = "envT";
+  const now = Date.now;
+  Date.now = () => now() + 31 * 60_000;
+  const late = [ask(view).status, run.applyChoice(preview.hash, [0]).status];
+  Date.now = now;
+  check("an old list is refused", late.join() === "409,409", late);
+  const waiting = store.createInvestigation("envT", { ...subject, key: `host:${aid}` });
+  store.finishWithReport(waiting, "envT", parseReport(JSON.stringify(rep()), subject).report, []);
+  const held = [ask(view), run.applyChoice(preview.hash, [0])];
+  check("a report waiting for a verdict comes first", held.every((r) => r.status === 409 && /waiting for your verdict/.test(r.error)), held);
+  check("nothing was sent by any of that", writes.length === 0 && store.listForSubject("envT", `host:${aid}`, 5).length === 1);
+  store.decide(waiting, "envT", "inconclusive", "", null);
+  const other = await run.loadTimeline(aid);
+  const pickOne = preview.groups.findIndex((g) => g.items.length === 2);
+  const sent = run.applyChoice(preview.hash, [pickOne]);
+  check("the confirmed activity starts", sent.ok === true, sent);
+  check("it can't be confirmed twice, and older lists are dropped", run.applyChoice(preview.hash, [pickOne]).ok === false && ask(other).status === 409);
+  for (let i = 0; i < 60 && store.getInvestigation("envT", sent.id)?.recorded === null; i++) await new Promise((r) => setTimeout(r, 100));
+  const done = store.getInvestigation("envT", sent.id);
+  check("only what was ticked reached Falcon", writes.length === 1 && writes[0].ids.slice().sort().join() === "cid:ind:1,cid:ind:2" && writes[0].status === "in_progress" && writes[0].add_tags.join() === "true_positive", writes);
+  check("it is recorded once Falcon shows it", done.recorded === "true_positive" && done.detectionCount === 2, done);
+  const next = await run.loadTimeline(aid);
+  const again = ask(next);
+  check("what was decided isn't offered again", again.ok && again.groups.length === 1 && again.groups[0].items.length === 1, again);
+  const known = new Set(done.subject.detections.map((d) => d.id));
+  const rows = falcon.map((d) => ({ ...d, source: "epp", score: 1 }));
+  const left = groupSubjects(rows)[0];
+  check("the host stays in the queue with the rest", hasLeftover(left, known, now(), true));
+  const onlyDecided = groupSubjects(rows.filter((d) => d.tags), new Map([[aid, { open: 4, undecided: 2 }]]))[0];
+  check("it stays even when only decided ones are listed", hasLeftover(onlyDecided, known, now(), true) && !hasLeftover({ ...onlyDecided, undecided: 0 }, known, now(), true));
+}
 console.log(`\n::result:: failed=${failed}`);
 process.exit(0);

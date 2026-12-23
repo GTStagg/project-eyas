@@ -309,7 +309,9 @@ export function applyChoice(hash: string, picks: unknown): StartResult {
   if (store.runningFor(envId, key) || store.isApplying(envId, key)) {
     return { ok: false, status: 409, error: "Something is already running for this. Wait for it to finish." };
   }
-  state.choices.delete(hash);
+  // Lists of this host read before the verdict no longer show what is open.
+  for (const [k, v] of state.choices) if (v.timeline.envId === envId && v.timeline.host.aid === host.aid) state.choices.delete(k);
+  for (const [k, v] of state.timelines) if (v.envId === envId && v.host.aid === host.aid) state.timelines.delete(k);
   const all = chosen.flatMap((x) => x.items);
   const worst = all.reduce((a, d) => (d.severity > a.severity ? d : a));
   // One of each activity is kept, not hundreds of copies.

@@ -44,7 +44,7 @@ export async function GET(request: Request) {
       related: relatedCampaign(subject, work.campaigns),
       investigation: hit?.summary ?? null,
       newSince: unseen.filter(isNew).length,
-      leftover: hit !== undefined && hasLeftover(subject, known, hit.summary.createdAt),
+      leftover: hit !== undefined && hasLeftover(subject, known, hit.summary.createdAt, Boolean(hit.summary.recorded)),
       open: true,
       snoozedUntil: until,
     };

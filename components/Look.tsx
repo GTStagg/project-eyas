@@ -188,7 +188,7 @@ function HostLook({ id }: { id: string }) {
     <div className="space-y-6 text-sm">
       <p className="text-neutral-300">{facts}</p>
       <div className="grid grid-cols-2 gap-3">
-        <StatTile label="Open detections" value={d ? d.openTotal.toLocaleString() : found.data || found.error ? "–" : "…"} sub={found.error ?? (found.data && "scope_pending" in found.data ? "Needs Alerts: read" : undefined)} />
+        <StatTile label="Open detections" value={d ? d.openTotal.toLocaleString() : found.data || found.error ? "–" : "…"} sub={found.error ?? (found.data && "scope_pending" in found.data ? "Needs Alerts: read" : d?.recentTotal != null && d.recentTotal !== d.openTotal ? `${d.recentTotal.toLocaleString()} from the last 14 days` : undefined)} />
         <StatTile label="Network" value={h.status === "contained" ? "Isolated" : "Connected"} />
       </div>
       {kinds.length > 0 && (
