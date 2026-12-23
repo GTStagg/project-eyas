@@ -86,4 +86,20 @@ check("stale inherited FALCON_CLIENT_SECRET is stripped", !("FALCON_CLIENT_SECRE
 check("FALCON_DATA_DIR still passes through", env.FALCON_DATA_DIR === process.env.FALCON_DATA_DIR);
 check("PATH still passes through", Boolean(env.PATH ?? env.Path));
 
+// uvx must skip Python packages younger than the limit in versions.json.
+const { uvExcludeNewer } = await imp("lib/mcp/package-age.ts");
+const { readFileSync } = await import("node:fs");
+const minAge = JSON.parse(readFileSync("versions.json", "utf8"))["python-package-min-age-days"];
+check("the Python package age limit is at least 14 days", Number.isInteger(minAge) && minAge >= 14, String(minAge));
+check(
+  "the cutoff is a whole UTC day, across a month end",
+  uvExcludeNewer(14, new Date("2026-03-05T23:59:59Z")) === "2026-02-19T00:00:00Z",
+);
+check(
+  "the server launch applies the cutoff",
+  /env\.UV_EXCLUDE_NEWER \|\|= uvExcludeNewer\(versions\["python-package-min-age-days"\]\)/.test(
+    readFileSync("lib/mcp/falcon-client.ts", "utf8"),
+  ),
+);
+
 console.log(`::result:: failed=${failed}`);

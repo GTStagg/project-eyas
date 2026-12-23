@@ -2,5 +2,6 @@
   "mcp-server": "0.25.0",
   "mcp-server-package": "eyas-mcp",
   "mcp-server-git": "https://github.com/GTStagg/eyas-mcp.git",
-  "mcp-server-ref": "06eed4efdd947da6a1a7ccf908fa977bd330a8bb"
+  "mcp-server-ref": "06eed4efdd947da6a1a7ccf908fa977bd330a8bb",
+  "python-package-min-age-days": 14
 }

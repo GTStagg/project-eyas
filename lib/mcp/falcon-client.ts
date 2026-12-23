@@ -3,6 +3,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { childProcessEnv } from "@/lib/config/spawn-env";
+import { uvExcludeNewer } from "./package-age";
 import versions from "@/versions.json";
 
 type Transport = StreamableHTTPClientTransport | StdioClientTransport;
@@ -43,6 +44,9 @@ function buildTransport(): Transport {
   // process.env. Inert in standalone (explicit FALCON_MCP_COMMAND,
   // offline-installed deps — uv never runs).
   const env = childProcessEnv();
+  // Skip Python packages younger than versions.json allows. An operator's own
+  // UV_EXCLUDE_NEWER wins (e.g. a mirror that doesn't report upload times).
+  env.UV_EXCLUDE_NEWER ||= uvExcludeNewer(versions["python-package-min-age-days"]);
 
   return new StdioClientTransport({
     command,

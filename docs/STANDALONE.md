@@ -343,7 +343,7 @@ First-launch macOS Gatekeeper warning on the unsigned native database binding. `
 **`uvx could not run the MCP server`**
 You're on the online path (a bundle built without wheels, or a source checkout) and `uvx` couldn't build `eyas-mcp` from the commit pinned in `versions.json`. Run `npm run upgrade-mcp` (source checkout) to see the underlying error.
 - `invalid peer certificate: UnknownIssuer` → TLS interception on your network. Add `UV_SYSTEM_CERTS=true` to `.env` (uses the macOS keychain instead of uv's bundled roots).
-- `No solution found ...` for a dependency → a package mirror that lacks it. Set `UV_INDEX_URL` in `.env` to an index that has it (e.g. `https://pypi.org/simple`).
+- `No solution found ...` for a dependency → a package mirror that lacks it. Set `UV_INDEX_URL` in `.env` to an index that has it (e.g. `https://pypi.org/simple`). Eyas also skips packages published in the last 14 days; if the mirror doesn't report upload times, set `UV_EXCLUDE_NEWER=2099-01-01` to turn that off.
 - `client error (Connect)` and you're behind browser isolation / strict egress → switch to the offline bundle (rebuild with `uv` on a non-isolated host so wheels get pre-downloaded; see *Building the bundle* below).
 
 **Offline install fails: `Could not find a version that satisfies the requirement`**
@@ -408,6 +408,12 @@ ANTHROPIC_GATEWAY_BASE_URL=https://gateway.example.com ./make-dist.sh
 ```
 
 The script builds the `eyas-mcp` wheel from the commit pinned in `versions.json` and downloads every runtime dependency into `vendor/falcon-mcp-wheels/`, so the bundle installs **offline** on the target Mac. If any download fails, the build stops rather than ship a bundle that needs network access at first launch.
+
+Python packages must have been published at least 14 days ago (`python-package-min-age-days` in `versions.json`), so a brand-new release never goes straight into a bundle. If your mirror doesn't report upload times, or you need a newer fix now, turn the limit off for one build:
+
+```sh
+PYTHON_PACKAGE_MIN_AGE_DAYS=0 ./make-dist.sh
+```
 
 Override the Python version / platform the wheels are built for:
 

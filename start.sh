@@ -249,8 +249,11 @@ else
   info "Verifying the MCP server is reachable via uvx (first run may download)…"
   # Resolve from the pinned git ref in versions.json, never by bare package name.
   MCP_SPEC=$(node -e "const v=require(process.argv[1]);process.stdout.write('git+'+v['mcp-server-git']+'@'+v['mcp-server-ref']+' '+v['mcp-server-package'])" "$SCRIPT_DIR/versions.json")
+  # Skip Python packages younger than versions.json allows (lib/mcp/package-age.ts
+  # applies the same limit when the app starts the server).
+  MCP_CUTOFF="${UV_EXCLUDE_NEWER:-$(node -e "const d=require(process.argv[1])['python-package-min-age-days'];process.stdout.write(new Date(Date.now()-d*864e5).toISOString().slice(0,10)+'T00:00:00Z')" "$SCRIPT_DIR/versions.json")}"
   # shellcheck disable=SC2086
-  if ! uvx --quiet --from $MCP_SPEC --help >/dev/null 2>&1; then
+  if ! UV_EXCLUDE_NEWER="$MCP_CUTOFF" uvx --quiet --from $MCP_SPEC --help >/dev/null 2>&1; then
     echo ""
     err "uvx could not run the MCP server. Check your network and Python install."
     info "Try manually:  uvx --from $MCP_SPEC --help"
