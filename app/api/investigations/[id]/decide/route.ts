@@ -1,7 +1,7 @@
 import { fail, ok } from "@/lib/api/respond";
 import { getActiveEnvironmentId } from "@/lib/config/environments";
 import { compilePlan } from "@/lib/investigations/plan";
-import { decide, getInvestigation } from "@/lib/investigations/store";
+import { decide, getInvestigation, isApplying } from "@/lib/investigations/store";
 import type { Verdict } from "@/lib/investigations/types";
 
 export const runtime = "nodejs";
@@ -22,7 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const inv = getInvestigation(envId, id);
   if (!inv) return fail("Investigation not found.", 404);
   if (inv.status === "running") return fail("The investigation is still running.", 409);
-  if (inv.plan?.status === "executing") return fail("The approved plan is still running.", 409);
+  if (isApplying(envId, inv.subjectKey)) return fail("The approved plan is still running.", 409);
 
   const current = inv.decision ?? inv.report?.verdict ?? null;
   const steps =

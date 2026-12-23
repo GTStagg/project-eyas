@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ActionKind, HostFacts, PlanStep, StepResult, Subject, Verdict } from "./types";
+import type { ActionKind, HostFacts, PlanStep, QuickVerdict, StepResult, Subject, Verdict } from "./types";
 
 // Plans: what an investigation may change, and how an approved plan runs.
 //
@@ -68,35 +68,68 @@ export function compilePlan(input: {
     });
   }
 
-  const covered = subject.detections.filter((d) => input.covers.includes(d.label));
+  // One that already carries a verdict in Falcon isn't decided twice.
+  const covered = subject.detections.filter((d) => input.covers.includes(d.label) && !d.recorded);
   const resolveWhy = why("resolve_detections");
   if (covered.length > 0 && resolveWhy) {
-    const n = covered.length;
-    const noun = n === 1 ? "detection" : "detections";
-    const fp = verdict === "false_positive";
-    steps.push({
-      id: "resolve",
-      kind: "resolve_detections",
-      tool: PLAN_TOOLS.resolve_detections,
-      // A confirmed threat is tagged and kept open: closing it belongs to the
-      // response workflow, once the host is clean.
-      args: {
+    steps.push(
+      resolveStep({
+        id: "resolve",
+        verdict,
         ids: covered.map((d) => d.id),
-        status: fp ? "closed" : "in_progress",
-        add_tags: [verdict],
-        append_comment: `${fp ? "False positive" : "True positive"}, ${input.investigationId ? `approved by the operator in Eyas investigation ${input.investigationId}` : "decided by the operator in Eyas"}.`,
-      },
-      title: fp ? `Close ${n} ${noun} as false positive` : `Mark ${n} ${noun} true positive`,
-      target: covered.map((d) => d.label).join(", "),
-      why: resolveWhy,
-      impact: fp
-        ? "Leaves the open queue and counts as a false positive in Falcon."
-        : "Stays open as in progress, tagged as a confirmed threat.",
-      undo: fp ? "Reopen in Falcon and remove the tag." : "Remove the tag in Falcon.",
-      check: "Reads each detection's status and tag back from Falcon.",
-    });
+        target: covered.map((d) => d.label).join(", "),
+        why: resolveWhy,
+        by: input.investigationId ? `approved by the operator in Eyas investigation ${input.investigationId}` : "decided by the operator in Eyas",
+      }),
+    );
   }
   return steps;
+}
+
+function resolveStep(s: { id: string; verdict: QuickVerdict; ids: string[]; target: string; why: string; by: string; more?: boolean }): PlanStep {
+  const n = s.ids.length;
+  const noun = `${s.more ? "more " : ""}${n === 1 ? "detection" : "detections"}`;
+  const fp = s.verdict === "false_positive";
+  return {
+    id: s.id,
+    kind: "resolve_detections",
+    tool: PLAN_TOOLS.resolve_detections,
+    // A confirmed threat is tagged and kept open: closing it belongs to the
+    // response workflow, once the host is clean.
+    args: {
+      ids: s.ids,
+      status: fp ? "closed" : "in_progress",
+      add_tags: [s.verdict],
+      append_comment: `${fp ? "False positive" : "True positive"}, ${s.by}.`,
+    },
+    title: fp ? `Close ${n} ${noun} as false positive` : `Mark ${n} ${noun} true positive`,
+    target: s.target,
+    why: s.why,
+    impact: fp
+      ? "Leaves the open queue and counts as a false positive in Falcon."
+      : "Stays open as in progress, tagged as a confirmed threat.",
+    undo: fp ? "Reopen in Falcon and remove the tag." : "Remove the tag in Falcon.",
+    check: "Reads each detection's status and tag back from Falcon.",
+  };
+}
+
+/** The step id of a plan that carries a verdict over to matching detections.
+ *  It sits beside the investigation's own plan and never replaces it. */
+export const MATCHING_STEP = "matching";
+
+export function compileMatching(investigationId: string, host: string, verdict: QuickVerdict, ids: string[]): PlanStep[] {
+  if (ids.length === 0) return [];
+  return [
+    resolveStep({
+      id: MATCHING_STEP,
+      verdict,
+      ids,
+      more: true,
+      target: host,
+      why: "The same activity as detections you already decided.",
+      by: `approved by the operator as matching Eyas investigation ${investigationId}`,
+    }),
+  ];
 }
 
 export function planHash(investigationId: string, envId: string, steps: PlanStep[]): string {

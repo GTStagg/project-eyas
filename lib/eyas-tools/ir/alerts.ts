@@ -99,7 +99,7 @@ type Walk = { ok: true; alerts: Obj[]; truncated: boolean } | { ok: false; paylo
 export async function walkHostAlerts(
   ctx: EyasToolContext,
   deviceId: string,
-  opts: { openOnly?: boolean; extraFql?: string; sort?: string } = {},
+  opts: { openOnly?: boolean; extraFql?: string; sort?: string; cap?: number } = {},
 ): Promise<Walk> {
   const filter = [
     "product:'epp'",
@@ -108,8 +108,9 @@ export async function walkHostAlerts(
     ...(opts.extraFql ? [opts.extraFql] : []),
   ].join("+");
   const alerts: Obj[] = [];
+  const cap = opts.cap ?? HARD_CAP;
   let offset = 0;
-  while (offset < HARD_CAP) {
+  while (offset < cap) {
     const r = await ctx.searchNative("falcon_search_detections", {
       filter,
       limit: PAGE,
@@ -122,7 +123,7 @@ export async function walkHostAlerts(
     if (r.items.length < PAGE) break;
     offset += PAGE;
   }
-  return { ok: true, alerts, truncated: offset >= HARD_CAP };
+  return { ok: true, alerts, truncated: offset >= cap };
 }
 
 /** Alert records for these composite ids (ids the store no longer has are

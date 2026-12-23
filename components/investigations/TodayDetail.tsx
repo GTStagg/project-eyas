@@ -15,6 +15,9 @@ const RELATED = {
   user: "The same account shows up on",
 };
 
+/** Decided in Falcon, with others still open that may be the same thing. */
+export const canMatch = (i: InboxItem) => i.open && i.subject.kind === "host" && Boolean(i.investigation?.recorded) && (i.newSince > 0 || i.leftover);
+
 type Group = { name: string; count: number; severity: number; technique?: string };
 
 function groupByName(detections: SubjectDetection[]): Group[] {
@@ -42,6 +45,7 @@ export default function TodayDetail({
   onVerdict,
   onLater,
   onBringBack,
+  onMatching,
 }: {
   item: InboxItem;
   irEnabled: boolean;
@@ -56,14 +60,16 @@ export default function TodayDetail({
   onVerdict: (verdict: QuickVerdict, title: string) => void;
   onLater: (until: number, label: string) => void;
   onBringBack: () => void;
+  /** Look for more of what was already decided. */
+  onMatching: () => void;
 }) {
-  const { subject, investigation: inv, newSince, related, snoozedUntil, open } = item;
+  const { subject, investigation: inv, newSince, leftover, related, snoozedUntil, open } = item;
   const groups = groupByName(subject.detections);
   const count = subject.detections.length + subject.omitted;
   const users = [...new Set(subject.detections.map((d) => d.user).filter((u): u is string => Boolean(u)))];
   const command = subject.detections.filter((d) => d.cmdline).sort((a, b) => b.severity - a.severity)[0]?.cmdline;
   const usable = inv && (inv.status === "ready" || isRunning(inv));
-  const canStart = open && !applying && (!usable || newSince > 0 || inv.manual);
+  const canStart = open && !applying && (!usable || newSince > 0 || leftover || inv.manual);
   const ir =
     subject.kind === "host"
       ? endpointIrEligibility({ device_id: subject.aid, hostname: subject.hostname, platform_name: subject.platform }, irEnabled)
@@ -113,6 +119,12 @@ export default function TodayDetail({
           )}
           {inv.planProblem && <p className="mt-2 text-sm text-amber-300">Falcon wasn&apos;t updated. {inv.planProblem}</p>}
           {newSince > 0 && <p className="mt-2 text-xs text-amber-300">{plural(newSince, "detection")} arrived after this.</p>}
+          {newSince === 0 && leftover && inv.decision && <p className="mt-2 text-xs text-amber-300">Other detections here still need a verdict.</p>}
+          {canMatch(item) && (
+            <button type="button" className={`${quietButton} mt-3`} onClick={onMatching}>
+              Find more of the same
+            </button>
+          )}
         </div>
       )}
       {inv?.status === "failed" && <p className="text-sm text-amber-300">The last investigation didn&apos;t finish.</p>}

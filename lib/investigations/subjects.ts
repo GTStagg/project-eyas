@@ -1,4 +1,5 @@
 import { reconstructPrimer, type Campaign, type CampaignType } from "@/lib/queue/campaigns";
+import type { Detection } from "@/components/DetectionsTable";
 import type { QueueRow } from "@/lib/queue/rank";
 import type { RelatedCampaign, Subject, SubjectDetection } from "./types";
 
@@ -14,7 +15,10 @@ const clean = (v: unknown, max = 2000): string | undefined => {
   return t ? t.slice(0, max) : undefined;
 };
 
-function toDetection(row: QueueRow, id: string): Omit<SubjectDetection, "label"> {
+const verdictTag = (tags: unknown): SubjectDetection["recorded"] =>
+  Array.isArray(tags) ? (tags.includes("true_positive") ? "true_positive" : tags.includes("false_positive") ? "false_positive" : undefined) : undefined;
+
+export function toDetection(row: Detection & { tags?: unknown }, id: string): Omit<SubjectDetection, "label"> {
   return {
     id,
     name: clean(row.display_name, 200) ?? clean(row.name, 200) ?? "Detection",
@@ -31,6 +35,7 @@ function toDetection(row: QueueRow, id: string): Omit<SubjectDetection, "label">
     user: clean(row.user_name, 200),
     disposition: clean(row.pattern_disposition_description, 300),
     createdAt: clean(row.created_timestamp, 40),
+    recorded: verdictTag(row.tags),
   };
 }
 
@@ -57,7 +62,10 @@ function identify(row: QueueRow, id: string): Pick<Subject, "key" | "kind" | "ti
 export function groupSubjects(rows: QueueRow[]): Subject[] {
   const byKey = new Map<string, Subject>();
   const seen = new Set<string>();
-  for (const row of rows) {
+  // Undecided ones first, so the cap never fills up with settled detections.
+  const undecided = rows.filter((r) => !verdictTag((r as { tags?: unknown }).tags));
+  const settled = rows.filter((r) => verdictTag((r as { tags?: unknown }).tags));
+  for (const row of [...undecided, ...settled]) {
     // Only a composite id can be updated later, so a row without one is
     // useless here. /queue still lists it.
     const id = clean(row.composite_id, 500);
