@@ -204,7 +204,7 @@ export default function HostDetail({ id, irEnabled }: { id: string; irEnabled: b
             (v.fixes.length === 0 ? (
               <EmptyRow>{v.open ? "Nothing critical, high or used in attacks." : "No open vulnerabilities."}</EmptyRow>
             ) : (
-              <Rows items={v.fixes} first={6} note={`From ${v.checked.toLocaleString()} vulnerabilities that are used in attacks or rated critical or high.`}>
+              <Rows items={v.fixes} first={6} note={v.partial ? `Counted from ${v.checked.toLocaleString()} of this host's most serious vulnerabilities. There are more, so each update closes at least this many.` : undefined}>
                 {(x) => (
                   <li key={`${x.fixable}:${x.title}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
                     {x.worst && <SeverityBadge name={x.worst.charAt(0) + x.worst.slice(1).toLowerCase()} />}

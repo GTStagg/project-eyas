@@ -382,6 +382,9 @@ export function findPrecedents(envId: string, subject: Subject, excludeId = "", 
        FROM investigation_fingerprints f JOIN investigations i ON i.id = f.investigation_id
        WHERE f.env_id = ? AND f.value IN (${values.map(() => "?").join(",")})
          AND i.decision IS NOT NULL AND i.id != ? AND i.decided_at <= ?
+         -- A verdict from Today that never reached Falcon is retried, so it would count twice.
+         AND NOT (i.report_json IS NULL AND EXISTS (
+           SELECT 1 FROM investigation_plans p WHERE p.investigation_id = i.id AND p.status IN ('failed', 'interrupted')))
        ORDER BY i.decided_at DESC`,
     )
     .all(envId, ...values, excludeId, before) as Array<{ id: string; title: string; decision: Verdict; prefix: string }>;

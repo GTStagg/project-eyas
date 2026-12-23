@@ -175,7 +175,12 @@ export default function TodayDetail({
             <span>
               {RELATED[related.basis]}{" "}
               <span className="font-medium text-neutral-50">
-                {related.others.slice(0, 3).join(", ")}
+                {related.others.slice(0, 3).map((h, i) => (
+                  <span key={h}>
+                    {i > 0 && ", "}
+                    <HostLink host={h} />
+                  </span>
+                ))}
                 {related.others.length > 3 ? ` and ${related.others.length - 3} more` : ""}
               </span>
               .

@@ -137,8 +137,10 @@ export type VulnerabilitiesResult =
   | {
       ok: true;
       fixes: HostFix[];
-      /** How many vulnerabilities `fixes` was worked out from. */
+      /** How many vulnerabilities `fixes` was worked out from, and whether
+       *  there were more. */
       checked: number;
+      partial: boolean;
       open: number | null;
       serious: number | null;
       exploited: number | null;
@@ -170,6 +172,7 @@ export async function fetchHostVulnerabilities(aid: string): Promise<Vulnerabili
       ok: true,
       fixes: groupFixes([...rows.values()]),
       checked: rows.size,
+      partial: [exploited, serious].some((r) => !("items" in r) || (r.total ?? 0) > r.items.length),
       open: open.total,
       serious: "items" in serious ? serious.total : null,
       exploited: "items" in exploited ? exploited.total : null,

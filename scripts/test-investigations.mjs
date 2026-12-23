@@ -269,6 +269,18 @@ console.log("store");
   check("it only touches detections", steps.length === 1 && steps[0].tool === "falcon_update_detections", steps);
   check("the preview hash follows the change", planHash("", "envA", steps) !== planHash("", "envB", steps) &&
     planHash("", "envA", steps) !== planHash("", "envA", [{ ...steps[0], args: { ...steps[0].args, ids: ["other"] } }]));
+  for (const verdict of ["false_positive", "true_positive"]) {
+    const only = compilePlan({
+      investigationId: null, subject, host: null, verdict,
+      covers: subject.detections.map((d) => d.label), actions: [{ kind: "resolve_detections", why: "x" }],
+    });
+    const d = deps();
+    for (const x of subject.detections) d.det[x.id] = { status: "new", tags: [] };
+    const r = await executePlan(only, d);
+    const want = verdict === "false_positive" ? "closed" : "in_progress";
+    check(`${verdict} runs start to finish`, status(r) === "confirmed" && d.calls.join() === "falcon_update_detections" &&
+      subject.detections.every((x) => d.det[x.id].status === want && d.det[x.id].tags[0] === verdict), r);
+  }
   const made = store.createDecision("envA", subject, "false_positive", steps);
   const latest = () => store.latestBySubject("envA")[0].summary;
   check("it is decided at once, with no report", latest().id === made.id && latest().manual && latest().decision === "false_positive" && latest().status === "ready");
@@ -279,7 +291,11 @@ console.log("store");
   check("the stored plan is the approved one", store.claimPlan(made.id, made.planId, made.hash, steps.map((s) => s.id))?.length === 1);
   check("applying is visible, in this tenant only", store.isApplying("envA", subject.key) && !store.isApplying("envB", subject.key));
   store.recordStep(made.id, made.planId, { stepId: steps[0].id, status: "failed", detail: "No access.", at: Date.now() });
-  store.finishPlan(made.planId, "failed");
+  const counted = () => store.findPrecedents("envA", subject)[0]?.total ?? 0;
+  store.finishPlan(made.planId, "done");
+  const done = counted();
+  rawDb().prepare("UPDATE investigation_plans SET status = 'failed' WHERE id = ?").run(made.planId);
+  check("a verdict that never landed isn't precedent", counted() === done - 1, [done, counted()]);
   check("a failed change says why", latest().planProblem === "No access.", latest().planProblem);
 
   console.log("reminders");

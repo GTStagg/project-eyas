@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ShieldAlert } from "lucide-react";
 import AppShell from "@/components/AppShell";
+import HostLink from "@/components/HostLink";
 import PageHero from "@/components/PageHero";
 import { NeedsAccess, Notice, SkeletonRows, StatTile } from "@/components/ui";
 import AgentReport from "@/components/AgentReport";
@@ -224,7 +225,7 @@ export default function DiscoverPage() {
                                 <td className="px-4 py-2 text-neutral-200">{a.name ?? "—"}</td>
                                 <td className="px-4 py-2 text-xs text-neutral-400">{a.vendor ?? "—"}</td>
                                 <td className="px-4 py-2 font-mono text-xs text-neutral-500">{a.version ?? "—"}</td>
-                                <td className="px-4 py-2 text-xs text-neutral-400">{a.hostHostname ?? "—"}</td>
+                                <td className="px-4 py-2 text-xs text-neutral-400">{a.hostHostname ? <HostLink host={a.hostHostname} /> : "—"}</td>
                               </tr>
                             ))}
                           </tbody>
