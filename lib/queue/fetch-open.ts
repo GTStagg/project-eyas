@@ -4,7 +4,7 @@ import type { Detection } from "@/components/DetectionsTable";
 import { fetchIdentityDetections } from "@/lib/identity/fetch-detections";
 import { shapeIdentityDetections, type IdentityDetection } from "@/lib/identity/detections";
 import { nativeSearchPayload } from "@/lib/mcp/native-payload";
-import { CONFIRMED_OPEN, WINDOW_DAYS, collectOpen, windowStart, type OpenDetections } from "./open";
+import { WINDOW_DAYS, collectConfirmed, collectOpen, windowStart, type OpenDetections, type Search } from "./open";
 import type { RankInput } from "./rank";
 
 // Open detections for the queue and the inbox.
@@ -12,22 +12,22 @@ import type { RankInput } from "./rank";
 export { WINDOW_DAYS } from "./open";
 const IDP_LIMIT = 50;
 
+const searchDetections =
+  (client: Client): Search =>
+  async (filter, limit, sort, offset) => {
+    const p = await nativeSearchPayload(client, "falcon_search_detections", { filter, limit, sort, ...(offset && { offset }) });
+    // No access reads as an empty list here. The page's own access check says so.
+    if (p.scope_pending === true) return { rows: [], total: 0 };
+    if (p.ok !== true) throw new Error(String(p.error ?? "Falcon didn't return the open detections."));
+    return { rows: (p.items ?? []) as Detection[], total: typeof p.total === "number" ? p.total : null };
+  };
+
 /** Open ENDPOINT detections (product:'epp'). The Alerts API returns every
  *  product, and a chatty correlation rule would otherwise drown them out.
  *  Identity detections come from fetchOpenIdpDetections and correlation-rule
  *  results live on /ngsiem. */
 export async function fetchOpenEndpointDetections(client: Client, alsoHosts: string[] = []): Promise<OpenDetections> {
-  return collectOpen(
-    async (filter, limit, sort, offset) => {
-      const p = await nativeSearchPayload(client, "falcon_search_detections", { filter, limit, sort, ...(offset && { offset }) });
-      // No access reads as an empty list here. The page's own access check says so.
-      if (p.scope_pending === true) return { rows: [], total: 0 };
-      if (p.ok !== true) throw new Error(String(p.error ?? "Falcon didn't return the open detections."));
-      return { rows: (p.items ?? []) as Detection[], total: typeof p.total === "number" ? p.total : null };
-    },
-    windowStart(),
-    alsoHosts,
-  );
+  return collectOpen(searchDetections(client), windowStart(), alsoHosts);
 }
 
 export async function fetchOpenIdpDetections(client: Client): Promise<RankInput[]> {
@@ -52,16 +52,15 @@ export async function fetchOpenIdpDetections(client: Client): Promise<RankInput[
   return items.map(fromIdentity);
 }
 
-/** Confirmed threats that are still open, the most severe first. They stay on
- *  Today past its window, so a real one can't age out before it's dealt with.
- *  An extra: if it fails, Today still has the ones from its window. */
-export async function fetchConfirmedOpen(client: Client): Promise<RankInput[]> {
-  const p = await nativeSearchPayload(client, "falcon_search_detections", { filter: CONFIRMED_OPEN, limit: 200, sort: "severity.desc" }).catch(() => null);
-  const rows = p?.ok === true && Array.isArray(p.items) ? (p.items as Array<Detection & { product?: string }>) : [];
-  return [
-    ...rows.filter((r) => r.product !== "idp").map((r) => ({ ...r, source: "epp" as const })),
-    ...shapeIdentityDetections(rows.filter((r) => r.product === "idp")).map(fromIdentity),
-  ];
+/** Confirmed threats that are still open. They stay on Today past its window,
+ *  so a real one can't age out before it's dealt with. */
+export async function fetchConfirmedOpen(client: Client): Promise<{ rows: RankInput[]; missed: number | null }> {
+  const search = searchDetections(client);
+  const [epp, idp] = await Promise.all([collectConfirmed(search, "epp"), collectConfirmed(search, "idp")]);
+  return {
+    rows: [...epp.rows.map((r) => ({ ...r, source: "epp" as const })), ...shapeIdentityDetections(idp.rows).map(fromIdentity)],
+    missed: epp.missed === null || idp.missed === null ? null : epp.missed + idp.missed,
+  };
 }
 
 /** Normalize to the Detection shape so rankDetections can score uniformly.

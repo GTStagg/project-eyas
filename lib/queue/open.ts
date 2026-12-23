@@ -15,7 +15,7 @@ export const UNDECIDED = "tags:!['true_positive','false_positive']";
 /** The one definition of an open detection on Today, Detections and the timeline. */
 export const openFilter = (since: string): string => `product:'epp'+created_timestamp:>'${since}'+${OPEN_STATUS}`;
 /** Confirmed threats nobody has closed yet, however old. */
-export const CONFIRMED_OPEN = `product:['epp','idp']+${OPEN_STATUS}+tags:'true_positive'`;
+const CONFIRMED_OPEN = `${OPEN_STATUS}+tags:'true_positive'`;
 
 const PAGE = 200;
 const MAX_ROWS = 2000;
@@ -32,6 +32,22 @@ const AID = /^[0-9a-f]{32}$/;
 
 export type Found = { rows: Detection[]; total: number | null };
 export type Search = (filter: string, limit: number, sort: string, offset?: number) => Promise<Found>;
+
+/** `missed`: how many there are beyond these, or null when that isn't known. */
+export type Confirmed = { rows: Detection[]; missed: number | null };
+
+export async function collectConfirmed(search: Search, product: "epp" | "idp"): Promise<Confirmed> {
+  const page = (offset: number) => search(`product:'${product}'+${CONFIRMED_OPEN}`, PAGE, "created_timestamp.desc", offset).catch(() => null);
+  const first = await page(0);
+  if (!first) return { rows: [], missed: null };
+  const offsets: number[] = [];
+  for (let at = PAGE; at < Math.min(first.total ?? 0, MAX_ROWS); at += PAGE) offsets.push(at);
+  const rows = new Map(first.rows.map((d) => [d.composite_id, d]));
+  await eachOf(offsets, async (at) => {
+    for (const d of (await page(at))?.rows ?? []) rows.set(d.composite_id, d);
+  });
+  return { rows: [...rows.values()], missed: first.total === null ? null : Math.max(0, first.total - rows.size) };
+}
 
 export type HostCount = { open: number; undecided: number };
 export type OpenDetections = {

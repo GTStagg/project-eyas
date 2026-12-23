@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChartNoAxesColumn, Link2, Loader2 } from "lucide-react";
 import type { InboxItem, QuickVerdict, SubjectDetection } from "@/lib/investigations/types";
 import { stillToCleanUp } from "@/lib/investigations/todo";
+import { needsCleanUp } from "@/lib/investigations/today";
 import { IrChip, endpointIrEligibility, identityIrEligibility } from "../irEligibility";
 import { buildPrimerHref } from "../primerHandoff";
 import HostLink from "../HostLink";
@@ -137,7 +138,7 @@ export default function TodayDetail({
           )}
         </div>
       )}
-      {open && (subject.confirmed ?? 0) > 0 && !applying && <CleanUp item={item} />}
+      {open && ((subject.confirmed ?? 0) > 0 || needsCleanUp(item)) && !applying && <CleanUp item={item} />}
       {inv?.status === "failed" && <p className="text-sm text-amber-300">The last investigation didn&apos;t finish.</p>}
 
       {snoozedUntil && (
@@ -326,7 +327,7 @@ function CleanUp({ item }: { item: InboxItem }) {
   return (
     <section className="rounded-lg border border-red-900/60 bg-red-950/20 p-3.5 text-sm" aria-labelledby="cleanup-title">
       <h3 id="cleanup-title" className="font-medium text-neutral-50">
-        {plural(n, "confirmed detection")} still open
+        {n > 0 ? `${plural(n, "confirmed detection")} still open` : "Confirmed here, but Falcon doesn't have the verdict"}
       </h3>
       {names.length > 0 && <p className="mt-0.5 text-neutral-400">{names.slice(0, 3).join(", ")}{names.length > 3 && ` and ${names.length - 3} more`}</p>}
       <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-neutral-300 marker:text-neutral-600">

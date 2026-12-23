@@ -1,3 +1,4 @@
+import { notRecorded } from "./today";
 import type { InboxItem, InvestigationDetail, Subject, SubjectDetection } from "./types";
 
 // What is left for a person once a verdict is given. Eyas only isolates hosts
@@ -37,9 +38,11 @@ export function stillToDo(inv: Pick<InvestigationDetail, "subject" | "host" | "r
 }
 
 /** The same for Today, from the confirmed threats still open in Falcon. */
-export function stillToCleanUp({ subject, investigation: inv }: Pick<InboxItem, "subject" | "investigation">): Todo[] {
+export function stillToCleanUp(item: InboxItem): Todo[] {
+  const { subject, investigation: inv } = item;
   const advice = inv?.decision === "true_positive" ? inv.followUps : [];
-  return [...respond(subject, subject.threats ?? [], subject.contained ? "done" : "open", advice), close("the confirmed ones")];
+  const unsent: Todo[] = notRecorded(item) ? [{ text: "Record the verdict in Falcon. The plan in your investigation does that. If it expired, investigate again for a new one." }] : [];
+  return [...unsent, ...respond(subject, subject.threats ?? subject.detections, subject.contained ? "done" : "open", advice), close("the confirmed ones")];
 }
 
 const close = (what: string): Todo => ({ text: `Close ${what} when you're finished, in Falcon or by asking in chat. A true positive stays open until then.` });

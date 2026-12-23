@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronRight, Loader2, RefreshCw, Search, Server, ShieldAlert, UserRound } from "lucide-react";
 import type { InboxItem, QuickVerdict, TrackRecord } from "@/lib/investigations/types";
-import { NEEDS_ATTENTION, canDecide, canWait, didntLand, isApplying, isUndecided, placeOf } from "@/lib/investigations/today";
+import { NEEDS_ATTENTION, canDecide, canWait, didntLand, isApplying, isUndecided, placeOf, summary, toSections, type Section } from "@/lib/investigations/today";
 import { useToast } from "../ToastProvider";
 import { detectionsContext, hostContext } from "@/lib/ask";
 import { useAskAbout } from "../ChatDock";
@@ -18,7 +18,6 @@ import { Key, useShortcuts } from "../Shortcuts";
 import { keep, recall, useKept, useKeptScroll } from "../kept";
 import { useLetters } from "../useLetters";
 import { hostHref } from "@/lib/hosts/host-ref";
-import { WINDOW_DAYS, windowStart } from "@/lib/queue/open";
 import { notify, notifyOn } from "../notify";
 import type { Asking } from "./QuickDecision";
 import { Notice, SkeletonRows } from "../ui";
@@ -35,6 +34,7 @@ type Payload = {
   /** Every open detection, and how many are on hosts that aren't listed. */
   openTotal: number;
   elsewhere: number;
+  confirmedMissed?: number | null;
   sourceError: string | null;
   /** What each kind of detection means, by name. */
   meanings?: Record<string, string>;
@@ -50,54 +50,6 @@ const seenKey = (env: string) => `eyas-today-seen:${env}`;
 /** Several detections on one host, and nothing else deciding them. */
 const canSplit = (i: InboxItem) =>
   i.open && Boolean(i.subject.aid) && !isRunning(i.investigation) && !isApplying(i) && !isUndecided(i) && (i.subject.undecided ?? i.subject.detections.filter((d) => !d.recorded).length) > 1;
-
-/** `limit`: rows shown until the rest is asked for with `more`. */
-type Section = { id: string; title: string; folded?: boolean; limit?: number; more?: string; recent?: number; items: InboxItem[] };
-
-function toSections(items: InboxItem[]): Section[] {
-  const by = (id: string) => items.filter((i) => placeOf(i) === id);
-  // Old ones pile up when nobody closes them, and mustn't bury today's work.
-  const start = Date.parse(windowStart());
-  const cleanup = by("cleanup");
-  const recent = cleanup.filter((i) => Date.parse(i.subject.newestAt ?? "") >= start);
-  const older = cleanup.filter((i) => !recent.includes(i));
-  return [
-    { id: "decide", title: "Ready for your decision", items: by("decide") },
-    { id: "running", title: "Being investigated", items: by("running") },
-    {
-      id: "cleanup",
-      title: "Confirmed, still to clean up",
-      limit: Math.min(5, recent.length),
-      more: recent.length <= 5 ? `older than ${WINDOW_DAYS} days` : "more",
-      recent: recent.length,
-      items: [...recent, ...older],
-    },
-    { id: "open", title: "Needs a look", items: by("open") },
-    { id: "low", title: "Low priority", folded: true, items: by("low") },
-    { id: "later", title: "Reminders", folded: true, items: by("later") },
-    { id: "done", title: "Decided", folded: true, items: by("done") },
-  ].filter((s) => s.items.length > 0);
-}
-
-function summary(sections: Section[]): string {
-  const n = (id: string) => sections.find((s) => s.id === id)?.items ?? [];
-  const decide = n("decide").length;
-  const open = n("open");
-  if (decide) return `${plural(decide, "investigation")} ${decide === 1 ? "is" : "are"} ready for your decision.`;
-  const cleanup = n("cleanup");
-  const recent = sections.find((s) => s.id === "cleanup")?.recent ?? 0;
-  if (recent) {
-    const first = recent === 1 ? `${cleanup[0].subject.title} has a confirmed threat to clean up.` : `${recent} things have a confirmed threat to clean up.`;
-    return open.length ? `${first} ${open.length === 1 ? `${open[0].subject.title} needs` : `${open.length} others need`} a look.` : first;
-  }
-  if (open.length === 1) return `${open[0].subject.title} needs a look.`;
-  if (open.length) return `${open.length} things need a look. Start with ${open[0].subject.title}.`;
-  if (n("running").length) return "Investigations are running. They keep going if you leave this page.";
-  if (cleanup.length) return `Nothing new. ${plural(cleanup.length, "older confirmed threat")} ${cleanup.length === 1 ? "is" : "are"} still open.`;
-  if (n("later").length && !n("low").length) return "Nothing needs you until your next reminder.";
-  if (n("low").length) return "Nothing urgent. Only low-priority detections are open.";
-  return "Nothing needs you right now.";
-}
 
 export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
   const router = useRouter();
@@ -258,7 +210,10 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
       if (!inv) continue;
       if (inv.planStatus === "executing") applying.current.add(inv.id);
       else if (applying.current.delete(inv.id)) {
-        if (inv.planProblem) toast(`${i.subject.title}: ${inv.planProblem}`, { kind: "error", ttl: 0 });
+        if (inv.planProblem) {
+          toast(`${i.subject.title}: ${inv.planProblem}`, { kind: "error", ttl: 0 });
+          void load(true);
+        }
         else {
           const { title, kind } = i.subject;
           toast(
@@ -597,6 +552,13 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
               </section>
             );
           })}
+          {data && !data.sourceError && data.confirmedMissed !== undefined && data.confirmedMissed !== 0 && !query && (
+            <p className="mb-4 text-sm text-amber-300">
+              {data.confirmedMissed === null
+                ? "Eyas couldn't check for confirmed threats older than 14 days. Refresh to try again."
+                : `${plural(data.confirmedMissed, "more confirmed detection")} ${data.confirmedMissed === 1 ? "is" : "are"} still open and didn't fit here.`}
+            </p>
+          )}
           {(data?.elsewhere ?? 0) > 0 && !query && (
             <p className="mb-4 text-sm text-amber-300">
               {plural(data!.elsewhere, "more open detection")} {data!.elsewhere === 1 ? "is" : "are"} on hosts that didn&apos;t fit here. They show up as you work through these, or{" "}

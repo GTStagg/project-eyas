@@ -81,6 +81,8 @@ export type OpenWork = {
   open: number;
   /** Open detections on hosts that aren't among the subjects. */
   elsewhere: number;
+  /** Confirmed threats that aren't among the subjects. Null when unknown. */
+  confirmedMissed: number | null;
 };
 
 export async function loadSubjects(): Promise<Subject[]> {
@@ -103,7 +105,7 @@ export async function loadOpenWork(): Promise<OpenWork> {
     ]);
     const rows = [...endpoint.rows.map((d) => ({ ...d, source: "epp" as const })), ...identity];
     const loaded = new Set(rows.map((d) => d.composite_id));
-    const all = [...rows, ...confirmed.filter((d) => !loaded.has(d.composite_id))];
+    const all = [...rows, ...confirmed.rows.filter((d) => !loaded.has(d.composite_id))];
     if (getActiveEnvironmentId() === envId) rememberMeanings(envId, all);
     return {
       subjects: groupSubjects(rankDetections(all, contained, Date.now(), endpoint.hosts), endpoint.hosts),
@@ -111,6 +113,7 @@ export async function loadOpenWork(): Promise<OpenWork> {
       contained: contained.size,
       open: endpoint.total + identity.length,
       elsewhere: endpoint.elsewhere,
+      confirmedMissed: confirmed.missed,
     };
   });
   // The tenant can be switched while this loads. Don't file one tenant's

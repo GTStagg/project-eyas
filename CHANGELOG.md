@@ -33,7 +33,8 @@
 - **Confirmed threats stay in view until they're closed.** A true positive verdict says a
   threat is real, not that it's gone. Hosts and accounts with one now sit under "Confirmed,
   still to clean up" on Today, with what's left to do, until their detections are closed in
-  Falcon. That includes threats older than 14 days and ones confirmed outside Eyas.
+  Falcon. That includes ones confirmed outside Eyas, verdicts Falcon was never told about,
+  and threats older than 14 days, which wait behind a link.
 - **"Still for you to do" beside a plan.** It lists what Eyas won't do for you, such as
   resetting passwords, removing persistence or releasing an isolated host.
 - **Ask opens beside the page.** The page stays readable and usable, the cursor is already in
