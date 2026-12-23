@@ -307,7 +307,7 @@ function summarize(r: Row): InvestigationSummary {
     verdict: report?.verdict ?? null,
     confidence: report?.confidence ?? null,
     severity: subject.severity,
-    detectionCount: subject.detections.length,
+    detectionCount: subject.detections.length + (subject.repeats ?? 0),
     decision: r.decision,
     decidedAt: r.decided_at,
     planStatus: plan?.status ?? null,

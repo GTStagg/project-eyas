@@ -2,7 +2,55 @@
 
 ## Unreleased
 
+### Fixed
+- **No host goes missing from Today or Detections.** Both used to read only the newest 200
+  open detections, so one noisy host could push the others out of sight, and a host you
+  had decided before could sit under "Decided" with new detections open. They now read
+  every open detection, up to 2,000, and look for the remaining hosts past that. If
+  anything still doesn't fit, the page says how many.
+- **Counts agree.** Today, Detections and the host page count open detections the same way,
+  and a busy host shows its real number instead of stopping at six.
+- **A hostname opens that host and no other.** Falcon also returns hosts with similar names,
+  and Eyas used to open whichever was seen last. When no host has exactly the name, it now
+  lists the close ones for you to pick from.
+- **You can see when Detections changes something.** Triage and IR mark new detections as in
+  progress in Falcon. The page now says so, and tells you whether Falcon took it.
+- **Quarantined files:** Release and Delete no longer tell the agent that somebody has
+  confirmed what the file is.
+
+### Added
+- **Decide only some of a host's detections.** From Today or a host's page, open its open
+  detections on a timeline. Drag across a burst, or tick a kind, and give just those a
+  verdict. You see every activity it covers before you confirm. For a false positive you
+  tick each one yourself, because it closes them.
+- **Quick look.** Click a file, account or related host to see where else it shows up: how
+  many detections, on which hosts, and what was decided before. The page you're on stays
+  put, and no agent is involved.
+- **Evidence you can read.** Results open as labelled fields, with the quoted part
+  highlighted. The original is one click away.
+- **What a detection means, in a sentence.** Today, investigations and host pages show
+  Falcon's own description next to the name. Choosing a verdict explains what it means.
+- **"Still for you to do" beside a plan.** It lists what Eyas won't do for you, such as
+  resetting passwords, removing persistence or releasing an isolated host.
+- **Ask opens beside the page.** The page stays readable and usable, the cursor is already in
+  the box, and Ask stays open as you move around. On smaller screens it still opens on top.
+- **Search finds hosts as you type.** Press Ctrl+K, type part of a name and pick the host.
+- **More keyboard shortcuts.** On Today, Enter moves to what you can do with a row, O opens
+  it and I goes to Investigate. In an investigation, T and F choose a verdict and U goes
+  back. Press ? anywhere for the full list. No key changes anything without a confirmation.
+- **Decide without scrolling on a phone.** A finished investigation keeps a Decide button in
+  view.
+
 ### Changed
+- **Coming back keeps your place.** Today and Detections show the same row, filter and
+  scroll position when you return, and refresh behind it. Cancelling an action you were
+  about to start in chat takes you back to where you started it.
+- **Better with a keyboard or a screen reader.** Focus stays inside an open panel and returns
+  where it was, Escape cancels a verdict while it is still being checked, chat announces
+  when the agent finishes or needs approval, every page has its own title, and there is a
+  link to skip the menu. You can type your next message while the agent works.
+- **Today names the program behind a shared file** and points out when it comes with
+  Windows, because two hosts running PowerShell aren't linked by that alone.
 - **New branding.** The original Eyas falcon with title-case lettering in the menu and on
   the sign-in pages, matching app icons and favicons, a new set of menu icons, and new
   README and social preview artwork. Text is set in Inter, the light theme has a warmer

@@ -8,6 +8,12 @@ export const VERDICT_LABEL: Record<Verdict, string> = {
   inconclusive: "Inconclusive",
 };
 
+export const VERDICT_MEANING: Record<Verdict, string> = {
+  true_positive: "Someone or something did what Falcon says, and it was malicious or not allowed. It counts even if Falcon blocked it.",
+  false_positive: "The activity is harmless and expected. You know what it is and why it ran.",
+  inconclusive: "There isn't enough to tell. Nothing changes in Falcon.",
+};
+
 const VERDICT_STYLE: Record<Verdict, string> = {
   true_positive: "border-red-800 bg-red-950/60 text-red-200",
   false_positive: "border-teal-800 bg-teal-950/60 text-teal-200",

@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronRight, Loader2 } from "lucide-react";
+import { ArrowLeft, ChartNoAxesColumn, ChevronRight, Loader2 } from "lucide-react";
 import { hostContext } from "@/lib/ask";
 import type { DetectionsResult, HostDetection, HostRecord, HostResult, VulnerabilitiesResult } from "@/lib/hosts/detail";
 import type { InvestigationSummary } from "@/lib/investigations/types";
@@ -15,6 +15,8 @@ import AgentReport from "./AgentReport";
 import { useAskAbout } from "./ChatDock";
 import { IrChip, endpointIrEligibility } from "./irEligibility";
 import { VerdictChip, ago, plural, postJson } from "./investigations/shared";
+import { Look } from "./Look";
+import { TimelinePanel } from "./investigations/Timeline";
 import { useToast } from "./ToastProvider";
 import { EmptyRow, NeedsAccess, Notice, Section, SeverityBadge, SkeletonRows, StatTile, primaryButton, quietButton, severityName } from "./ui";
 
@@ -65,6 +67,7 @@ export default function HostDetail({ id, irEnabled }: { id: string; irEnabled: b
   const router = useRouter();
   const toast = useToast();
   const [starting, setStarting] = useState(false);
+  const [timeline, setTimeline] = useState(false);
   const found = usePart<Exclude<HostResult, { ok: false }>>("host", id);
   const host = found.data && "host" in found.data ? found.data.host : null;
   const aid = host?.aid ?? null;
@@ -92,6 +95,22 @@ export default function HostDetail({ id, irEnabled }: { id: string; irEnabled: b
           <SkeletonRows rows={3} className="h-24" />
         ) : "scope_pending" in found.data ? (
           <NeedsAccess what="Hosts: read" />
+        ) : "similar" in found.data && found.data.similar.length > 0 ? (
+          <Section title="No host has exactly this name" hint="These come close. Pick the one you mean.">
+            <ul className="divide-y divide-neutral-800 overflow-hidden rounded-xl border border-neutral-800">
+              {found.data.similar.map((h) => (
+                <li key={h.aid}>
+                  <Link href={`/hosts/${h.aid}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-neutral-900/70">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-medium text-neutral-50">{h.hostname ?? h.aid}</span>
+                      <span className="text-xs text-neutral-500">{[h.os ?? h.platform, h.lastUser, h.lastSeen && `seen ${ago(h.lastSeen)}`].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-neutral-600" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Section>
         ) : (
           <EmptyRow>
             No host with this name or id has a Falcon sensor here.{" "}
@@ -168,13 +187,31 @@ export default function HostDetail({ id, irEnabled }: { id: string; irEnabled: b
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Open detections" value={d ? d.openTotal.toLocaleString() : "–"} sub={d?.closedTotal ? `${d.closedTotal.toLocaleString()} closed in 30 days` : undefined} tone={d?.open.some((x) => x.severity >= 60) ? "bad" : undefined} />
+        <StatTile label="Open detections" value={d ? d.openTotal.toLocaleString() : "–"} sub={
+            [
+              // Today and Detections count the last 14 days, so say when this differs.
+              d?.recentTotal != null && d.recentTotal !== d.openTotal && `${d.recentTotal.toLocaleString()} from the last 14 days`,
+              d?.closedTotal && `${d.closedTotal.toLocaleString()} closed in 30 days`,
+            ]
+              .filter(Boolean)
+              .join(", ") || undefined
+          } tone={d?.open.some((x) => x.severity >= 60) ? "bad" : undefined} />
         <StatTile label="Being exploited" value={count(v?.exploited)} sub="vulnerabilities used in attacks" tone={v?.exploited ? "bad" : undefined} />
         <StatTile label="Critical and high" value={count(v?.serious)} sub={v?.open != null ? `of ${v.open.toLocaleString()} open` : undefined} />
         <StatTile label="Network" value={isolation ? (host.status === "contained" ? "Isolated" : isolation) : "Connected"} tone={isolation ? "good" : undefined} />
       </div>
 
-      <Section title="Open detections" count={d?.openTotal}>
+      <Section
+        title="Open detections"
+        count={d?.openTotal}
+        right={
+          d && d.open.length > 1 && !running && !toDecide ? (
+            <button type="button" className={quietButton} onClick={() => setTimeline(true)}>
+              <ChartNoAxesColumn className="h-4 w-4" /> Decide by time or kind
+            </button>
+          ) : undefined
+        }
+      >
         <Part part={detections} access="Alerts: read">
           {d &&
             (d.open.length === 0 ? (
@@ -189,7 +226,12 @@ export default function HostDetail({ id, irEnabled }: { id: string; irEnabled: b
                       {x.count > 1 && <span className="text-sm text-neutral-500">×{x.count}</span>}
                       {x.status === "in_progress" && <span className="text-xs text-neutral-400">In progress</span>}
                     </div>
-                    <p className="mt-1 text-[13px] text-neutral-500">{[x.technique, x.user, ago(x.createdAt)].filter(Boolean).join(" · ")}</p>
+                    {x.meaning && <p className="mt-1 text-sm text-neutral-400">{x.meaning}</p>}
+                    <p className="mt-1 text-[13px] text-neutral-500">
+                      {[x.technique, ago(x.createdAt)].filter(Boolean).join(" · ")}
+                      {x.user && <> · <Look kind="account" value={x.user} /></>}
+                      {x.sha256 && <> · <Look kind="file" value={x.sha256} label={x.filename ?? x.sha256.slice(0, 12)} /></>}
+                    </p>
                     {x.cmdline && <p className="mt-1 truncate font-mono text-xs text-neutral-400" title={x.cmdline}>{x.cmdline}</p>}
                   </li>
                 )}
@@ -255,6 +297,15 @@ export default function HostDetail({ id, irEnabled }: { id: string; irEnabled: b
       )}
 
       <Facts host={host} />
+
+      <TimelinePanel
+        host={timeline ? { aid: host.aid, name } : null}
+        onClose={() => setTimeline(false)}
+        onDone={() => {
+          void detections.load();
+          void history.load();
+        }}
+      />
     </div>
   );
 }

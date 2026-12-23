@@ -1,19 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { Link2, Loader2 } from "lucide-react";
+import { ChartNoAxesColumn, Link2, Loader2 } from "lucide-react";
 import type { InboxItem, QuickVerdict, SubjectDetection } from "@/lib/investigations/types";
 import { IrChip, endpointIrEligibility, identityIrEligibility } from "../irEligibility";
 import { buildPrimerHref } from "../primerHandoff";
 import HostLink from "../HostLink";
+import { Look } from "../Look";
 import QuickDecision, { type Asking } from "./QuickDecision";
 import { VerdictChip, ago, when, isRunning, plural, primaryButton, quietButton, severityBar } from "./shared";
 
-const RELATED = {
-  file: "The same file set off detections on",
-  command: "The same kind of command set off detections on",
-  user: "The same account shows up on",
-};
+/** Says which program it is, because two hosts running PowerShell isn't news. */
+const relatedLead = ({ basis, file }: NonNullable<InboxItem["related"]>) =>
+  basis === "user"
+    ? "The same account shows up on"
+    : basis === "file"
+      ? `The same file${file ? `, ${file},` : ""} set off detections on`
+      : `The same technique${file ? ` with ${file}` : ""} set off detections on`;
 
 /** Decided in Falcon, with others still open that may be the same thing. */
 export const canMatch = (i: InboxItem) => i.open && i.subject.kind === "host" && Boolean(i.investigation?.recorded) && (i.newSince > 0 || i.leftover);
@@ -34,6 +37,7 @@ function groupByName(detections: SubjectDetection[]): Group[] {
 /** What a row on Today is about, and what can be done with it. */
 export default function TodayDetail({
   item,
+  meanings,
   irEnabled,
   busy,
   onStart,
@@ -46,8 +50,10 @@ export default function TodayDetail({
   onLater,
   onBringBack,
   onMatching,
+  onTimeline,
 }: {
   item: InboxItem;
+  meanings?: Record<string, string>;
   irEnabled: boolean;
   busy: boolean;
   onStart: () => void;
@@ -62,12 +68,15 @@ export default function TodayDetail({
   onBringBack: () => void;
   /** Look for more of what was already decided. */
   onMatching: () => void;
+  /** Decide some of them by time or kind. Absent when that isn't possible. */
+  onTimeline?: () => void;
 }) {
   const { subject, investigation: inv, newSince, leftover, related, snoozedUntil, open } = item;
   const groups = groupByName(subject.detections);
   const count = subject.detections.length + subject.omitted;
   const users = [...new Set(subject.detections.map((d) => d.user).filter((u): u is string => Boolean(u)))];
-  const command = subject.detections.filter((d) => d.cmdline).sort((a, b) => b.severity - a.severity)[0]?.cmdline;
+  const worst = subject.detections.filter((d) => d.cmdline).sort((a, b) => b.severity - a.severity)[0];
+  const hosts = subject.kind === "host" ? [] : [...new Set(subject.detections.map((d) => d.host).filter((h): h is string => Boolean(h)))];
   const usable = inv && (inv.status === "ready" || isRunning(inv));
   const canStart = open && !applying && (!usable || newSince > 0 || leftover || inv.manual);
   const ir =
@@ -141,7 +150,7 @@ export default function TodayDetail({
       <div className={asking ? "hidden" : "space-y-2"}>
         <div className="flex flex-wrap items-center gap-2">
           {usable && (
-            <Link href={`/investigations/${inv.id}`} className={inv.manual ? quietButton : primaryButton}>
+            <Link data-act="" href={`/investigations/${inv.id}`} className={inv.manual ? quietButton : primaryButton}>
               {inv.manual ? "See the record" : inv.status === "ready" && !inv.decision ? "Review and decide" : "Open investigation"}
             </Link>
           )}
@@ -151,14 +160,23 @@ export default function TodayDetail({
             </Link>
           )}
           {canStart && (
-            <button type="button" className={usable && !inv.manual ? quietButton : primaryButton} disabled={busy} onClick={onStart}>
+            <button type="button" data-act="" data-start="" className={usable && !inv.manual ? quietButton : primaryButton} disabled={busy} onClick={onStart}>
               {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {inv && !inv.manual ? "Investigate again" : "Investigate"}
             </button>
           )}
           {ir && <IrChip eligibility={ir} label={subject.kind === "identity" ? "Identity IR" : "IR"} />}
         </div>
-        {canStart && <p className="text-xs text-neutral-500">Read-only, a few minutes. Uses Claude credit.</p>}
+        {(canStart || ir?.state === "eligible") && (
+          <p className="text-xs text-neutral-500">
+            {[
+              canStart && "Investigate only reads. It takes a few minutes and uses Claude credit.",
+              ir?.state === "eligible" && "IR opens in chat, and asks you before each change.",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          </p>
+        )}
       </div>
 
       {asking ? (
@@ -168,7 +186,7 @@ export default function TodayDetail({
           <div className="flex flex-wrap items-center gap-2">
             {canDecide && (
               <>
-                <button type="button" aria-keyshortcuts="F" className={quietButton} onClick={() => onAsk("false_positive")}>
+                <button type="button" data-act="" aria-keyshortcuts="F" className={quietButton} onClick={() => onAsk("false_positive")}>
                   False positive
                 </button>
                 <button type="button" aria-keyshortcuts="T" className={quietButton} onClick={() => onAsk("true_positive")}>
@@ -184,23 +202,29 @@ export default function TodayDetail({
           </div>
         )
       )}
+      {onTimeline && !asking && (
+        <button type="button" onClick={onTimeline} className="flex items-center gap-1.5 text-sm text-neutral-300 underline decoration-neutral-600 underline-offset-4 hover:text-white">
+          <ChartNoAxesColumn className="h-4 w-4" /> Decide only some, by time or kind
+        </button>
+      )}
 
       {related && (
         <div className="rounded-lg border border-orange-900/70 bg-orange-950/20 p-3.5 text-sm">
           <p className="flex gap-2 text-neutral-200">
             <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-orange-300" />
             <span>
-              {RELATED[related.basis]}{" "}
+              {relatedLead(related)}{" "}
               <span className="font-medium text-neutral-50">
                 {related.others.slice(0, 3).map((h, i) => (
-                  <span key={h}>
+                  <span key={h.aid ?? h.hostname}>
                     {i > 0 && ", "}
-                    <HostLink host={h} />
+                    <Look kind="host" value={h.aid ?? h.hostname} label={h.hostname} />
                   </span>
                 ))}
                 {related.others.length > 3 ? ` and ${related.others.length - 3} more` : ""}
               </span>
               .
+              {related.builtIn && <span className="text-neutral-400"> It comes with Windows, so that alone doesn&apos;t link them.</span>}
             </span>
           </p>
           <Link href={buildPrimerHref(related.primer)} className="ml-6 mt-1.5 inline-block text-neutral-300 underline underline-offset-4 hover:text-white">
@@ -219,7 +243,11 @@ export default function TodayDetail({
                   {g.name}
                   {g.count > 1 && <span className="ml-1.5 text-neutral-500">×{g.count}</span>}
                 </span>
-                {g.technique && <span className="block text-xs text-neutral-500">{g.technique}</span>}
+                {meanings?.[g.name] ? (
+                  <span className="mt-0.5 block text-[13px] leading-snug text-neutral-400">{meanings[g.name]}</span>
+                ) : (
+                  g.technique && <span className="block text-xs text-neutral-500">{g.technique}</span>
+                )}
               </span>
             </li>
           ))}
@@ -239,15 +267,42 @@ export default function TodayDetail({
 
       {users.length > 0 && subject.kind === "host" && (
         <Block title={users.length === 1 ? "Account involved" : "Accounts involved"}>
-          <p className="break-words text-neutral-200">{users.slice(0, 5).join(", ")}</p>
+          <p className="break-words text-neutral-200">
+            {users.slice(0, 5).map((u, i) => (
+              <span key={u}>
+                {i > 0 && ", "}
+                <Look kind="account" value={u} />
+              </span>
+            ))}
+            {users.length > 5 && ` and ${users.length - 5} more`}
+          </p>
         </Block>
       )}
 
-      {command && (
+      {hosts.length > 0 && (
+        <Block title={hosts.length === 1 ? "Host involved" : "Hosts involved"}>
+          <p className="break-words text-neutral-200">
+            {hosts.slice(0, 5).map((h, i) => (
+              <span key={h}>
+                {i > 0 && ", "}
+                <Look kind="host" value={h} />
+              </span>
+            ))}
+            {hosts.length > 5 && ` and ${hosts.length - 5} more`}
+          </p>
+        </Block>
+      )}
+
+      {worst && (
         <Block title="Command behind the most severe one">
           <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-neutral-950 p-3 font-mono text-xs leading-relaxed text-neutral-300">
-            {command}
+            {worst.cmdline}
           </pre>
+          {worst.sha256 && (
+            <p className="mt-2 text-[13px] text-neutral-500">
+              Run by <Look kind="file" value={worst.sha256} label={worst.filename ?? "this file"} className="text-neutral-200" />
+            </p>
+          )}
         </Block>
       )}
 

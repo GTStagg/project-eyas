@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { keep, recall, useKeptScroll } from "./kept";
 import { RefreshCw } from "lucide-react";
 import QueueTable from "./QueueTable";
 import CampaignsPanel from "./CampaignsPanel";
@@ -17,6 +18,7 @@ type Meta = {
   active: number;
   stale: number;
   contained_overlay: number;
+  elsewhere: number;
   campaigns?: number;
 };
 
@@ -24,13 +26,13 @@ type Payload =
   | { ok: true; rows: QueueRow[]; campaigns?: Campaign[]; meta: Meta }
   | { ok: false; error: string };
 
+type Loaded = Extract<Payload, { ok: true }> & { loadedAt: number };
+
 export default function QueueClient({ irEnabled }: { irEnabled: boolean }) {
-  const [rows, setRows] = useState<QueueRow[] | null>(null);
-  const [campaigns, setCampaigns] = useState<Campaign[] | null>(null);
-  const [meta, setMeta] = useState<Meta | null>(null);
+  // Coming back shows the same rows while they refresh.
+  const [data, setData] = useState<Loaded | null>(() => recall<Loaded>("queue:data") ?? null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
 
   const refresh = async () => {
     setLoading(true);
@@ -39,10 +41,9 @@ export default function QueueClient({ irEnabled }: { irEnabled: boolean }) {
       const r = await fetch("/api/queue", { cache: "no-store" });
       const j = (await r.json()) as Payload;
       if (!j.ok) throw new Error(j.error);
-      setRows(j.rows);
-      setCampaigns(j.campaigns ?? []);
-      setMeta(j.meta);
-      setLoadedAt(new Date());
+      const next = { ...j, loadedAt: Date.now() };
+      setData(next);
+      keep("queue:data", next);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -54,28 +55,38 @@ export default function QueueClient({ irEnabled }: { irEnabled: boolean }) {
     void refresh();
   }, []);
 
-  if (error) return <Notice tone="error">{error}</Notice>;
-  if (!rows) return <SkeletonRows rows={6} />;
+  useKeptScroll("queue", data !== null);
+
+  if (error && !data) return <Notice tone="error">{error}</Notice>;
+  if (!data) return <SkeletonRows rows={6} />;
+  const { rows, campaigns, meta, loadedAt } = data;
 
   return (
     <div className="space-y-6">
+      {error && <Notice>Couldn&apos;t refresh. {error}</Notice>}
       <div className="flex items-center justify-between gap-3 text-sm text-neutral-400">
         <p>
           {meta && (
             <>
-              <strong className="font-semibold text-neutral-50">{meta.total}</strong> open
+              <strong className="font-semibold text-neutral-50">{meta.total.toLocaleString()}</strong> open
               {meta.idp > 0 && <>, {meta.idp} from identity</>}
-              {meta.contained_overlay > 0 && <>, {meta.contained_overlay} on isolated hosts</>}
+              {meta.contained_overlay > 0 && <>. {meta.contained_overlay} {meta.contained_overlay === 1 ? "host is" : "hosts are"} isolated</>}
             </>
           )}
         </p>
         <div className="flex items-center gap-3">
-          {loadedAt && !loading && <span className="hidden text-xs text-neutral-500 sm:inline">Updated {loadedAt.toLocaleTimeString()}</span>}
+          {!loading && <span className="hidden text-xs text-neutral-500 sm:inline">Updated {new Date(loadedAt).toLocaleTimeString()}</span>}
           <button type="button" onClick={refresh} disabled={loading} aria-label="Refresh" className={smallButton}>
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           </button>
         </div>
       </div>
+      {meta && meta.elsewhere > 0 && (
+        <p className="text-sm text-amber-300">
+          {meta.elsewhere.toLocaleString()} more {meta.elsewhere === 1 ? "is" : "are"} on hosts that didn&apos;t fit here. They show up as you work through these.
+        </p>
+      )}
+      <p className="text-sm text-neutral-500">Triage and IR open in chat, and mark new detections as in progress in Falcon.</p>
       <QueueTable rows={rows} irEnabled={irEnabled}>
         {campaigns && campaigns.length > 0 && <CampaignsPanel campaigns={campaigns} />}
       </QueueTable>

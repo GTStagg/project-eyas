@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Square, CornerDownLeft, Wrench, X } from "lucide-react";
 import { withNote, type AskContext } from "@/lib/ask";
+import Announce from "../Announce";
 import ApprovalSummary from "../ApprovalSummary";
 import SectionedMarkdown from "../SectionedMarkdown";
 import { smallButton } from "../ui";
@@ -76,6 +77,7 @@ export function ControlChatPanel({
   const [error, setError] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
+  const [said, setSaid] = useState("");
   const about = context && context.key !== dismissed ? context : null;
   const sessionRef = useRef<string>("");
   const abortRef = useRef<AbortController | null>(null);
@@ -113,6 +115,7 @@ export function ControlChatPanel({
     if (!trimmed || busy) return;
     setError(null);
     setInput("");
+    setSaid("");
     setBusy(true);
     setMessages((prev) => [
       ...prev,
@@ -218,6 +221,7 @@ export function ControlChatPanel({
         setError(err instanceof Error ? err.message : String(err));
       }
     } finally {
+      setSaid("The agent has finished.");
       setBusy(false);
       abortRef.current = null;
     }
@@ -303,7 +307,7 @@ export function ControlChatPanel({
           )
         )}
         {error ? (
-          <div className="rounded-md border border-red-900/70 bg-red-950/30 px-3 py-2 text-sm text-red-200">
+          <div role="alert" className="rounded-md border border-red-900/70 bg-red-950/30 px-3 py-2 text-sm text-red-200">
             {error}
           </div>
         ) : null}
@@ -342,7 +346,11 @@ export function ControlChatPanel({
             )}
           </div>
         )}
+        <Announce text={said} />
+        <Announce urgent text={pending.length > 0 ? "The agent is waiting for your approval." : ""} />
         <textarea
+          data-autofocus={embedded ? undefined : ""}
+          aria-label="Ask the agent"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {

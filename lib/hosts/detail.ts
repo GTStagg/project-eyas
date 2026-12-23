@@ -2,9 +2,11 @@ import "server-only";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { nativeSearchPayload } from "@/lib/mcp/native-payload";
 import { withFalconMcpClient } from "@/lib/mcp/falcon-client";
+import { shortMeaning } from "@/lib/investigations/meaning";
 import { EXPLOITED_FILTER } from "@/lib/vulnerabilities/signals";
 import { groupFixes, type HostFix } from "./fixes";
-import type { HostRef } from "./host-ref";
+import { OPEN_STATUS, windowStart } from "@/lib/queue/open";
+import { pickByName, type HostRef } from "./host-ref";
 
 // Everything the host page shows from Falcon. Three separate reads, so a slow
 // or missing one doesn't hold up the rest. No model involved. The callers
@@ -16,7 +18,7 @@ type NoAccess = { ok: true; scope_pending: true };
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
 const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 
-async function search(client: Client, tool: string, args: Obj): Promise<{ ok: true; items: Obj[]; total: number | null } | NoAccess | Failed> {
+export async function search(client: Client, tool: string, args: Obj): Promise<{ ok: true; items: Obj[]; total: number | null } | NoAccess | Failed> {
   const p = await nativeSearchPayload(client, tool, args);
   if (p.scope_pending === true) return { ok: true, scope_pending: true };
   if (p.ok !== true) return { ok: false, error: String(p.error ?? "Falcon didn't answer.") };
@@ -42,7 +44,13 @@ export type HostRecord = {
 };
 
 export type HostResult =
-  | { ok: true; host: HostRecord | null; others: Array<{ aid: string; lastSeen?: string }> }
+  | {
+      ok: true;
+      host: HostRecord | null;
+      others: Array<{ aid: string; lastSeen?: string }>;
+      /** Hosts with a name like the one asked for, when none has exactly it. */
+      similar: HostRecord[];
+    }
   | NoAccess
   | Failed;
 
@@ -75,7 +83,13 @@ export async function fetchHost(ref: HostRef): Promise<HostResult> {
       .map(toHost)
       .filter((h) => h.aid !== "undefined")
       .sort((a, b) => (b.lastSeen ?? "").localeCompare(a.lastSeen ?? ""));
-    return { ok: true, host: rows[0] ?? null, others: rows.slice(1).map((h) => ({ aid: h.aid, lastSeen: h.lastSeen })) };
+    const { exact, similar } = "aid" in ref ? { exact: rows, similar: [] } : pickByName(rows, ref.hostname);
+    return {
+      ok: true,
+      host: exact[0] ?? null,
+      others: exact.slice(1).map((h) => ({ aid: h.aid, lastSeen: h.lastSeen })),
+      similar: exact.length ? [] : similar,
+    };
   });
 }
 
@@ -87,11 +101,15 @@ export type HostDetection = {
   technique?: string;
   user?: string;
   cmdline?: string;
+  filename?: string;
+  sha256?: string;
+  /** What this kind of detection means. */
+  meaning?: string;
   createdAt?: string;
 };
 
 export type DetectionsResult =
-  | { ok: true; open: HostDetection[]; openTotal: number; closedTotal: number | null }
+  | { ok: true; open: HostDetection[]; openTotal: number; /** Of those, from the days Today covers. */ recentTotal: number | null; closedTotal: number | null }
   | NoAccess
   | Failed;
 
@@ -99,15 +117,17 @@ const CLOSED_DAYS = 30;
 
 export async function fetchHostDetections(aid: string): Promise<DetectionsResult> {
   const cutoff = new Date(Date.now() - CLOSED_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const mine = `product:'epp'+device.device_id:'${aid}'`;
   return withFalconMcpClient(async (client) => {
-    const [open, closed] = await Promise.all([
+    const [open, recent, closed] = await Promise.all([
       search(client, "falcon_search_detections", {
-        filter: `device.device_id:'${aid}'+status:['new','reopened','in_progress']`,
+        filter: `${mine}+${OPEN_STATUS}`,
         limit: 50,
         sort: "created_timestamp.desc",
       }),
+      search(client, "falcon_search_detections", { filter: `${mine}+${OPEN_STATUS}+created_timestamp:>'${windowStart()}'`, limit: 1 }),
       search(client, "falcon_search_detections", {
-        filter: `device.device_id:'${aid}'+status:'closed'+created_timestamp:>'${cutoff}'`,
+        filter: `${mine}+status:'closed'+created_timestamp:>'${cutoff}'`,
         limit: 1,
       }),
     ]);
@@ -124,12 +144,21 @@ export async function fetchHostDetections(aid: string): Promise<DetectionsResult
           technique: str(d.technique) ?? str(d.tactic),
           user: str(d.user_name),
           cmdline: str(d.cmdline)?.slice(0, 2000),
+          filename: str(d.filename),
+          sha256: str(d.sha256),
+          meaning: shortMeaning(d.description),
           createdAt: str(d.created_timestamp),
         },
       ];
     });
     rows.sort((a, b) => b.severity - a.severity || (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
-    return { ok: true, open: rows, openTotal: open.total ?? rows.length, closedTotal: "items" in closed ? closed.total : null };
+    return {
+      ok: true,
+      open: rows,
+      openTotal: open.total ?? rows.length,
+      recentTotal: "items" in recent ? recent.total : null,
+      closedTotal: "items" in closed ? closed.total : null,
+    };
   });
 }
 

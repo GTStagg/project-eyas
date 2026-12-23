@@ -111,6 +111,28 @@ const MATCHERS: Matcher[] = [
     }),
   },
   {
+    test: /^Triage IDP detection \[?\**([^\]*\n]+?)\**(?:\]\([^)]*\))? for user `([^`\n]+)`/,
+    build: (m) => ({
+      kind: "triage",
+      title: `Triage an identity detection for ${m[2]}`,
+      subtitle: m[1],
+      description:
+        "Reviews the detection and what else this account has been doing, and recommends a verdict and next steps.",
+    }),
+  },
+  {
+    test: /^(Release|Permanently delete) the quarantined file `[^`\n]+` on host `([^`\n]+)`/,
+    build: (m) => ({
+      kind: "triage",
+      title: m[1] === "Release" ? `Release a quarantined file on ${m[2]}` : `Delete a quarantined file on ${m[2]}`,
+      subtitle: `Host ${m[2]}`,
+      description:
+        m[1] === "Release"
+          ? "Checks what is known about the file, then asks you before putting it back on the host."
+          : "Checks what is known about the file, then asks you before deleting it. A deleted file can't be brought back.",
+    }),
+  },
+  {
     test: /^Triage detection\b/,
     build: (_m, raw) => {
       const host = raw.match(/ on host `([^`]+)`/);

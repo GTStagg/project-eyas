@@ -143,6 +143,7 @@ export function parseReport(raw: string, subject: Subject): ParseResult {
       wouldChange: list(o.would_change).map((w) => text(w, 300)).filter(Boolean).slice(0, 6),
       covers,
       actions,
+      followUps: list(o.follow_up).map((w) => text(w, 300)).filter(Boolean).slice(0, 6),
     },
   };
 }

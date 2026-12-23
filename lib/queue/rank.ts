@@ -1,4 +1,5 @@
 import type { Detection } from "@/components/DetectionsTable";
+import type { HostCount } from "./open";
 
 export type QueueSource = "epp" | "idp";
 
@@ -19,6 +20,8 @@ export type QueueRow = Detection & {
   bucket: "top" | "active" | "stale";
   reasons: string[];
   age_hours: number;
+  /** Every open detection on this host, including ones that weren't loaded. */
+  host_open?: number;
   // IDP-specific fields populated only when source === "idp". Endpoint rows
   // leave these undefined.
   idp_user_name?: string;
@@ -51,6 +54,7 @@ export function rankDetections(
   detections: RankInput[],
   containedAids: Set<string>,
   now: number = Date.now(),
+  hosts?: ReadonlyMap<string, HostCount>,
 ): QueueRow[] {
   const hostCounts = new Map<string, number>();
   for (const d of detections) {
@@ -74,10 +78,9 @@ export function rankDetections(
 
     const sevWeight = sev / 10;
     const recency = recencyWeight(ageHours);
-    const concentration = Math.min(
-      5,
-      Math.max(0, (hostCounts.get(hostname) ?? 1) - 1),
-    );
+    const hostOpen = d.source === "epp" ? hosts?.get(aid.toLowerCase())?.open : undefined;
+    const onHost = Math.max(hostOpen ?? 0, hostCounts.get(hostname) ?? 1);
+    const concentration = Math.min(5, onHost - 1);
     const uncontainedCritBonus =
       d.source === "epp" && sev >= 80 && !contained ? 5 : 0;
     const statusBonus =
@@ -96,7 +99,7 @@ export function rankDetections(
       reasons.push(contained ? "critical (contained)" : "critical, uncontained");
     else if (sev >= 70) reasons.push("high severity");
     if (concentration > 0)
-      reasons.push(`${concentration + 1} detections on this host`);
+      reasons.push(`${onHost} detections on ${d.source === "epp" ? "this" : "the same"} host`);
     if (recency >= 5) reasons.push("very recent");
     else if (recency >= 4) reasons.push("recent");
     if (d.status === "new") reasons.push("new (not yet triaged)");
@@ -115,6 +118,7 @@ export function rankDetections(
       bucket,
       reasons,
       age_hours: ageHours,
+      host_open: hostOpen,
     };
   });
 

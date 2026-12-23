@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
+import { useDialog } from "./useDialog";
 import { Plus, Trash2, ShieldAlert, X, Search } from "lucide-react";
 import SessionTtlPill from "./SessionTtlPill";
 
@@ -147,34 +148,12 @@ export default function ConversationList({
   const renderRow = (s: ConversationSummary) => {
     const active = s.id === activeSessionId;
     return (
-      <li key={s.id}>
-        <button
-          type="button"
-          onClick={() => handleResume(s.id)}
-          className={`group flex w-full flex-col gap-1 px-3 py-2.5 text-left transition-colors ${
-            active ? "bg-brand-950/30" : "hover:bg-neutral-900/60"
-          }`}
-        >
-          <div className="flex items-start justify-between gap-2">
-            <span
-              className={`flex-1 truncate text-[13px] ${
-                active ? "text-red-300" : "text-neutral-200"
-              }`}
-              title={placeholderTitle(s)}
-            >
-              {placeholderTitle(s)}
-            </span>
-            <span
-              onClick={(e) => deleteOne(s.id, e)}
-              role="button"
-              tabIndex={-1}
-              title="Delete this conversation"
-              className="shrink-0 rounded p-0.5 text-neutral-600 opacity-0 transition-opacity hover:bg-neutral-900 hover:text-neutral-50 group-hover:opacity-100"
-            >
-              <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-neutral-500">
+      <li key={s.id} className={`group relative transition-colors ${active ? "bg-brand-950/30" : "hover:bg-neutral-900/60"}`}>
+        <button type="button" onClick={() => handleResume(s.id)} className="flex w-full flex-col gap-1 px-3 py-2.5 pr-10 text-left focus-visible:-outline-offset-2!">
+          <span className={`w-full truncate text-[13px] ${active ? "text-red-300" : "text-neutral-200"}`} title={placeholderTitle(s)}>
+            {placeholderTitle(s)}
+          </span>
+          <span className="flex items-center gap-1.5 text-xs text-neutral-500">
             <span>
               {s.turnCount} {s.turnCount === 1 ? "turn" : "turns"}
             </span>
@@ -189,7 +168,16 @@ export default function ConversationList({
                 IR
               </span>
             )}
-          </div>
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={(e) => deleteOne(s.id, e)}
+          aria-label={`Delete ${placeholderTitle(s)}`}
+          title="Delete this conversation"
+          className="absolute right-2 top-2 rounded p-1 text-neutral-500 transition-opacity hover:bg-neutral-900 hover:text-neutral-50 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0"
+        >
+          <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
         </button>
       </li>
     );
@@ -215,6 +203,7 @@ export default function ConversationList({
             type="button"
             onClick={onClose}
             title="Close conversations"
+            aria-label="Close conversations"
             className="flex h-7 w-7 items-center justify-center rounded border border-neutral-800 bg-neutral-950/40 text-neutral-400 hover:border-neutral-700 hover:text-neutral-200"
           >
             <X className="h-3.5 w-3.5" strokeWidth={2} />
@@ -230,6 +219,7 @@ export default function ConversationList({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              aria-label="Filter conversations"
               placeholder="Filter conversations…"
               className="h-7 w-full bg-transparent text-[12px] text-neutral-200 placeholder:text-neutral-600 focus:outline-none"
             />
@@ -272,14 +262,23 @@ export default function ConversationList({
   // Pop-out drawer at every breakpoint — overlays the chat rather than
   // occupying a persistent column, so the conversation surface stays bare
   // until the operator asks for history.
+  const ref = useRef<HTMLElement>(null);
+  useDialog(ref, open, onClose);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-40 flex" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-40 flex">
       <div
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
         onClick={onClose}
       />
-      <aside className="relative z-50 flex w-72 max-w-[85vw] flex-col border-r border-neutral-800 bg-neutral-950 shadow-xl">
+      <aside
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Conversations"
+        tabIndex={-1}
+        className="relative z-50 flex w-72 max-w-[85vw] flex-col border-r border-neutral-800 bg-neutral-950 shadow-xl outline-none!"
+      >
         {railBody}
       </aside>
     </div>

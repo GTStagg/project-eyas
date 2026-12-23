@@ -1,5 +1,6 @@
 import { reconstructPrimer, type Campaign, type CampaignType } from "@/lib/queue/campaigns";
 import type { Detection } from "@/components/DetectionsTable";
+import type { HostCount } from "@/lib/queue/open";
 import type { QueueRow } from "@/lib/queue/rank";
 import type { RelatedCampaign, Subject, SubjectDetection } from "./types";
 
@@ -58,8 +59,9 @@ function identify(row: QueueRow, id: string): Pick<Subject, "key" | "kind" | "ti
   };
 }
 
-/** Rows must already be ranked, highest score first. */
-export function groupSubjects(rows: QueueRow[]): Subject[] {
+/** Rows must already be ranked, highest score first. `hosts` has the true
+ *  counts for hosts with more open detections than were loaded. */
+export function groupSubjects(rows: QueueRow[], hosts?: ReadonlyMap<string, HostCount>): Subject[] {
   const byKey = new Map<string, Subject>();
   const seen = new Set<string>();
   // Undecided ones first, so the cap never fills up with settled detections.
@@ -97,7 +99,14 @@ export function groupSubjects(rows: QueueRow[]): Subject[] {
       s.omitted += 1;
       continue;
     }
-    s.detections.push({ label: `D${s.detections.length + 1}`, ...d });
+    const host = who.kind === "host" ? undefined : clean(row.device?.hostname, 255);
+    s.detections.push({ label: `D${s.detections.length + 1}`, ...d, ...(host && { host }) });
+  }
+  for (const s of byKey.values()) {
+    const count = s.aid && hosts?.get(s.aid);
+    if (!count) continue;
+    s.omitted = Math.max(s.omitted, count.open - s.detections.length);
+    s.undecided = count.undecided;
   }
   return [...byKey.values()].sort((a, b) => b.score - a.score);
 }
@@ -123,6 +132,26 @@ const CAMPAIGN_BASIS: Record<CampaignType, RelatedCampaign["basis"]> = {
   lateral_movement: "user",
 };
 
+/** Older ones are still undecided, past what the latest investigation covered.
+ *  `known` are the ids it covered, `landed` whether Falcon has its verdict. */
+export function hasLeftover(subject: Subject, known: ReadonlySet<string>, since: number, landed = false): boolean {
+  const undecided = subject.detections.filter((d) => !d.recorded);
+  if (undecided.some((d) => !known.has(d.id) && !(Date.parse(d.createdAt ?? "") > since))) return true;
+  // Everything listed is decided in Falcon, so whatever is still counted isn't.
+  if (landed && undecided.length === 0) return (subject.undecided ?? 0) > 0;
+  // All the listed ones are known, but there are more than it could have covered.
+  return undecided.every((d) => known.has(d.id)) && (subject.undecided ?? 0) > known.size;
+}
+
+/** Programs that come with Windows. Two hosts running one of these says
+ *  nothing by itself. */
+const BUILT_IN = new Set(
+  ("powershell.exe pwsh.exe cmd.exe rundll32.exe regsvr32.exe mshta.exe wscript.exe cscript.exe reg.exe net.exe net1.exe " +
+    "wmic.exe schtasks.exe certutil.exe bitsadmin.exe svchost.exe explorer.exe services.exe lsass.exe msiexec.exe sc.exe " +
+    "taskkill.exe whoami.exe vssadmin.exe wevtutil.exe wmiprvse.exe conhost.exe dllhost.exe installutil.exe msbuild.exe " +
+    "regasm.exe regsvcs.exe forfiles.exe curl.exe tar.exe ntdsutil.exe").split(" "),
+);
+
 /** The campaign that ties this host to the most detections elsewhere. */
 export function relatedCampaign(subject: Subject, campaigns: Campaign[]): RelatedCampaign | undefined {
   if (!subject.aid) return undefined;
@@ -130,10 +159,17 @@ export function relatedCampaign(subject: Subject, campaigns: Campaign[]): Relate
     .filter((c) => c.hosts.some((h) => h.aid === subject.aid))
     .sort((a, b) => b.severity_max - a.severity_max || b.detection_count - a.detection_count)[0];
   if (!best) return undefined;
+  const file =
+    best.type === "shared_binary"
+      ? subject.detections.find((d) => d.sha256?.toLowerCase() === best.shared_artifact.toLowerCase())?.filename
+      : best.type === "shared_command"
+        ? best.shared_artifact.split("|")[0]
+        : undefined;
   return {
     basis: CAMPAIGN_BASIS[best.type],
     label: best.artifact_label,
-    others: best.hosts.filter((h) => h.aid !== subject.aid).map((h) => h.hostname),
+    ...(file && { file, builtIn: BUILT_IN.has(file.toLowerCase()) }),
+    others: best.hosts.filter((h) => h.aid !== subject.aid).map((h) => ({ hostname: h.hostname, aid: h.aid })),
     detectionCount: best.detection_count,
     primer: reconstructPrimer(best),
   };

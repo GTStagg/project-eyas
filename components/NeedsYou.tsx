@@ -19,6 +19,14 @@ import { primaryButton, quietButton } from "./ui";
 type Decision = { id: string; title: string; headline: string | null };
 type Waiting = { approvals: PendingApproval[]; decisions: Decision[] };
 
+// Next.js writes its own title after a page mounts, so the page's name is kept
+// here and put back by the observer below.
+let pageTitle = "";
+export function setPageTitle(title: string): void {
+  pageTitle = title;
+  document.title = title;
+}
+
 const POLL_MS = 6000;
 const NOTHING: Waiting = { approvals: [], decisions: [] };
 
@@ -72,7 +80,7 @@ export default function NeedsYouProvider({ children }: { children: ReactNode }) 
   // writing it once.
   useEffect(() => {
     const apply = () => {
-      const base = document.title.replace(/^\(\d+\) /, "");
+      const base = pageTitle || document.title.replace(/^\(\d+\) /, "");
       const want = count ? `(${count}) ${base}` : base;
       if (document.title !== want) document.title = want;
     };

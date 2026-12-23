@@ -13,6 +13,7 @@ export interface QuarantineRecord {
   id?: string;
   sha256?: string;
   hostname?: string;
+  aid?: string;
   state?: string;
   dateUpdated?: string;
   paths: string[];
@@ -88,6 +89,7 @@ export function normalizeQuarantineRecords(raw: unknown[]): QuarantineRecord[] {
       sha256: str(firstKey(r, ["sha256", "sha256_hash"]) as unknown),
       hostname: str(firstKey(r, ["hostname", "host_name"]) as unknown),
       state: str(firstKey(r, ["state", "status"]) as unknown),
+      aid: str(firstKey(r, ["aid", "device_id"]) as unknown),
       dateUpdated: str(firstKey(r, ["date_updated", "date_created", "updated"]) as unknown),
       paths: strArray(firstKey(r, ["paths", "path", "filepath", "file_paths"])),
       alertIds: strArray(firstKey(r, ["alert_ids", "alerts", "composite_ids"])),

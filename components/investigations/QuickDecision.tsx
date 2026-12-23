@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import type { QuickVerdict, VerdictPreview } from "@/lib/investigations/types";
-import { plural, postJson, primaryButton, quietButton } from "./shared";
+import { VERDICT_LABEL, VERDICT_MEANING, plural, postJson, primaryButton, quietButton } from "./shared";
 
 export type Asking = QuickVerdict | "later";
 
@@ -18,7 +18,7 @@ export function laterOptions(now = new Date()): Array<{ label: string; until: nu
   ];
 }
 
-const box = "rounded-lg border border-neutral-700 bg-neutral-950 p-3.5";
+const box = "rounded-lg border border-neutral-700 bg-neutral-950 p-3.5 outline-none!";
 
 /** The one confirmation between a shortcut and a change. */
 export default function QuickDecision({
@@ -34,8 +34,16 @@ export default function QuickDecision({
   onLater: (until: number, label: string) => void;
   onCancel: () => void;
 }) {
+  // Focus comes along, so Escape cancels at once and Enter can't press
+  // whatever was behind this. "Remind me" puts it on its first choice.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (asking !== "later") ref.current?.focus();
+  }, [asking]);
   return (
     <div
+      ref={ref}
+      tabIndex={-1}
       role="group"
       aria-label="Confirm"
       className={box}
@@ -145,6 +153,9 @@ function Confirm({
       </p>
       {preview && (
         <div className="mt-1.5 space-y-1 text-sm text-neutral-400">
+          <p className="text-neutral-300">
+            {VERDICT_LABEL[verdict]} means: {VERDICT_MEANING[verdict].charAt(0).toLowerCase() + VERDICT_MEANING[verdict].slice(1)}
+          </p>
           <p>{preview.impact}</p>
           <p>To undo: {preview.undo.charAt(0).toLowerCase() + preview.undo.slice(1)}</p>
           {preview.omitted > 0 && (

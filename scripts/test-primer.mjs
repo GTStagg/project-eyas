@@ -38,6 +38,21 @@ const { describePrimer } = await import(path.join(root, "components/primer.ts"))
 // title + kind we expect. Keep these instructions in sync with the senders.
 const CASES = [
   {
+    instruction: "Triage IDP detection [Unusual sign-in](https://falcon.example/x) for user `CORP\\kim` on endpoint `HOST-1` (Initial Access / Valid Accounts).",
+    titleIncludes: "identity detection for CORP\\kim",
+    kind: "triage",
+  },
+  {
+    instruction: "Release the quarantined file `abc123` on host `HOST-1` (quarantine id `q1`). Nobody has confirmed it is safe yet.",
+    titleIncludes: "Release a quarantined file on HOST-1",
+    kind: "triage",
+  },
+  {
+    instruction: "Permanently delete the quarantined file `abc123` on host `HOST-1` (quarantine id `q1`). Nobody has confirmed it is malicious yet.",
+    titleIncludes: "Delete a quarantined file on HOST-1",
+    kind: "triage",
+  },
+  {
     name: "continue investigation (host)",
     instruction: "Continue the investigation of host `HOST7` (AID `deadbeef`). Verdict so far: true positive. Detections: cid:ind:1, cid:ind:2.",
     kind: "triage",

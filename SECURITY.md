@@ -90,6 +90,16 @@ deliberately narrow:
   The browser sends back the hash and the positions of the chosen groups, never a
   detection id, and those run through the same plan path as one detections step, which
   reads every detection's state again before writing.
+- **Part of a host, by time or kind.** The server reads the host's open detections and holds
+  them in memory under a random token for 30 minutes (`timeline.ts`). The browser sends
+  back a time span and the positions of kinds, never a detection id. The server lists what
+  that covers by activity, and the operator confirms activities by position with a hash of
+  that list. For a false positive nothing starts ticked, and an activity is left out when
+  its command is missing or cut, or when it was marked a real threat on that host before.
+  It is one detections step on the same plan path. While an investigation of the host
+  waits for a verdict, it is refused.
+- **Advice is only shown.** A report can list follow-ups for a person. They never become
+  steps or arguments.
 - **Record.** Evidence and events are append-only in `data/eyas.db`. Tool results
   are stored in plain text there, like chat history, so treat backups accordingly.
 

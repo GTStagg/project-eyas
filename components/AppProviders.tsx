@@ -4,21 +4,29 @@
 // the list of things waiting for the operator.
 
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import ChatDockProvider from "./ChatDock";
 import CommandPaletteProvider from "./CommandPalette";
+import LookProvider from "./Look";
 import NeedsYouProvider from "./NeedsYou";
+import ShortcutsProvider from "./Shortcuts";
 import ToastProvider from "./ToastProvider";
+import { notePage } from "./kept";
 
 export default function AppProviders({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  useEffect(() => notePage(pathname), [pathname]);
   // Signed out: nothing to keep, and nothing from the last session stays.
   if (/^\/(login|register)(\/|$)/.test(pathname)) return children;
   return (
     <ToastProvider>
       <ChatDockProvider>
         <NeedsYouProvider>
-          <CommandPaletteProvider>{children}</CommandPaletteProvider>
+          <ShortcutsProvider>
+            <CommandPaletteProvider>
+              <LookProvider>{children}</LookProvider>
+            </CommandPaletteProvider>
+          </ShortcutsProvider>
         </NeedsYouProvider>
       </ChatDockProvider>
     </ToastProvider>

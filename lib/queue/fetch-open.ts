@@ -3,42 +3,31 @@ import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { Detection } from "@/components/DetectionsTable";
 import { fetchIdentityDetections } from "@/lib/identity/fetch-detections";
 import type { IdentityDetection } from "@/lib/identity/detections";
-import { parseConcatenatedJson } from "@/lib/mcp/parse";
-import { mcpText } from "@/lib/mcp/text";
+import { nativeSearchPayload } from "@/lib/mcp/native-payload";
+import { WINDOW_DAYS, collectOpen, windowStart, type OpenDetections } from "./open";
 import type { RankInput } from "./rank";
 
 // Open detections for the queue and the inbox.
 
-export const WINDOW_DAYS = 14;
-const ENDPOINT_LIMIT = 200;
+export { WINDOW_DAYS } from "./open";
 const IDP_LIMIT = 50;
 
-export async function fetchOpenEndpointDetections(
-  client: Client,
-  cutoffIso: string,
-): Promise<Detection[]> {
-  // Scope to ENDPOINT detections (product:'epp'). The unified Alerts API
-  // backing falcon_search_detections returns every product type — endpoint,
-  // ngsiem (correlation rules), idp, etc. Without this filter, tenants
-  // with NGSIEM test rules or chatty correlation rules drown out the
-  // endpoint queue.
-  //
-  // IDP detections come in via fetchOpenIdpDetections (open only, with the
-  // policy-match noise dropped). NGSIEM correlation results live on /ngsiem.
-  const filter =
-    `product:'epp'+` +
-    `created_timestamp:>'${cutoffIso}'+` +
-    `status:['new','reopened','in_progress']`;
-  const result = await client.callTool({
-    name: "falcon_search_detections",
-    arguments: {
-      filter,
-      limit: ENDPOINT_LIMIT,
-      sort: "created_timestamp.desc",
+/** Open ENDPOINT detections (product:'epp'). The Alerts API returns every
+ *  product, and a chatty correlation rule would otherwise drown them out.
+ *  Identity detections come from fetchOpenIdpDetections and correlation-rule
+ *  results live on /ngsiem. */
+export async function fetchOpenEndpointDetections(client: Client, alsoHosts: string[] = []): Promise<OpenDetections> {
+  return collectOpen(
+    async (filter, limit, sort, offset) => {
+      const p = await nativeSearchPayload(client, "falcon_search_detections", { filter, limit, sort, ...(offset && { offset }) });
+      // No access reads as an empty list here. The page's own access check says so.
+      if (p.scope_pending === true) return { rows: [], total: 0 };
+      if (p.ok !== true) throw new Error(String(p.error ?? "Falcon didn't return the open detections."));
+      return { rows: (p.items ?? []) as Detection[], total: typeof p.total === "number" ? p.total : null };
     },
-  });
-  const text = mcpText(result.content);
-  return parseConcatenatedJson<Detection>(text);
+    windowStart(),
+    alsoHosts,
+  );
 }
 
 export async function fetchOpenIdpDetections(client: Client): Promise<RankInput[]> {

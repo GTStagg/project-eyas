@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { maybeFenceToolResult } from "@/lib/chat/agent-loop";
 import { beginInFlight, endInFlight } from "@/lib/chat/in-flight";
@@ -13,16 +14,18 @@ import { buildToolBridge, makeCallNative, makeEyasToolContext } from "@/lib/mcp/
 import { walkHostAlerts } from "@/lib/eyas-tools/ir/alerts";
 import { requiresApproval } from "@/lib/mcp/write-tools";
 import { clusterCampaigns, type Campaign } from "@/lib/queue/campaigns";
-import { WINDOW_DAYS, fetchOpenEndpointDetections, fetchOpenIdpDetections } from "@/lib/queue/fetch-open";
+import { fetchOpenEndpointDetections, fetchOpenIdpDetections } from "@/lib/queue/fetch-open";
 import { rankDetections } from "@/lib/queue/rank";
-import { findMatches, pickGroups, showGroup, takeMatches, type FoundGroup } from "./matching";
-import { compileMatching, compilePlan, executePlan, planHash } from "./plan";
+import { findMatches, matchKey, pickGroups, showGroup, takeMatches, type FoundGroup } from "./matching";
+import { compileChosen, compileMatching, compilePlan, executePlan, planHash } from "./plan";
 import { FINAL_NUDGE, INVESTIGATION_SYSTEM, INVESTIGATION_TOOLS, investigationPrompt, repairPrompt } from "./prompt";
 import { describeRunError, groundReport, parseReport } from "./report";
 import { clearSnooze, setSnooze } from "./snooze";
+import { meaningsFor, rememberMeanings } from "./meaning";
 import * as store from "./store";
 import { groupSubjects, toDetection } from "./subjects";
-import type { EvidenceItem, HostFacts, MatchPreview, PlanStep, QuickVerdict, Subject, VerdictPreview } from "./types";
+import { choose, parseChoice, toTimeline, type TimelineView } from "./timeline";
+import type { ChoicePreview, EvidenceItem, HostFacts, MatchPreview, PlanStep, QuickVerdict, Subject, SubjectDetection, VerdictPreview } from "./types";
 
 // Runs investigations and approved plans in the background, so closing the tab
 // doesn't lose one. The page polls the database for progress. Nothing here
@@ -37,6 +40,10 @@ const MATCH_TTL_MS = 30 * 60 * 1000;
 /** How many open detections are compared, and how many one approval can cover. */
 const MATCH_SCAN = 1000;
 const MATCH_LIMIT = 500;
+/** How many different activities one timeline verdict can cover. */
+const ACTIVITY_LIMIT = 100;
+
+type Timeline = { envId: string; at: number; host: { aid: string; hostname?: string; platform?: string }; kinds: string[]; list: Array<Omit<SubjectDetection, "label">> };
 
 // globalThis-pinned: Next.js gives each route its own copy of this module.
 const g = globalThis as unknown as {
@@ -45,9 +52,18 @@ const g = globalThis as unknown as {
     subjects: { envId: string; at: number; list: Subject[] } | null;
     /** Match previews on screen, by hash. */
     matches: Map<string, { envId: string; id: string; at: number; verdict: QuickVerdict; groups: FoundGroup[] }>;
+    /** Timelines on screen and the choices made on them. */
+    timelines: Map<string, Timeline>;
+    choices: Map<string, { timeline: Timeline; at: number; verdict: QuickVerdict; groups: FoundGroup[] }>;
   };
 };
-const state: NonNullable<typeof g.__eyasInvestigations> = (g.__eyasInvestigations ??= { live: new Map(), subjects: null, matches: new Map() });
+const state: NonNullable<typeof g.__eyasInvestigations> = (g.__eyasInvestigations ??= {
+  live: new Map(),
+  subjects: null,
+  matches: new Map(),
+  timelines: new Map(),
+  choices: new Map(),
+});
 
 const isLive = (id: string) => state.live.has(id);
 const liveRuns = () => [...state.live.keys()].filter((k) => k.startsWith("inv_")).length;
@@ -57,7 +73,15 @@ export function settleInterrupted(): void {
   store.markInterrupted(isLive);
 }
 
-export type OpenWork = { subjects: Subject[]; campaigns: Campaign[]; contained: number };
+export type OpenWork = {
+  subjects: Subject[];
+  campaigns: Campaign[];
+  contained: number;
+  /** Every open detection, listed or not. */
+  open: number;
+  /** Open detections on hosts that aren't among the subjects. */
+  elsewhere: number;
+};
 
 export async function loadSubjects(): Promise<Subject[]> {
   return (await loadOpenWork()).subjects;
@@ -67,18 +91,23 @@ export async function loadSubjects(): Promise<Subject[]> {
  *  the campaigns that link them, and how many hosts are contained. */
 export async function loadOpenWork(): Promise<OpenWork> {
   const envId = getActiveEnvironmentId();
-  const cutoff = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  // Hosts decided before are asked about by name: a busy host elsewhere could
+  // push their new detections out of the list.
+  const decidedHosts = store.latestBySubject(envId).flatMap((s) => (s.subject.aid ? [s.subject.aid] : []));
   const work = await withFalconMcpClient(async (client) => {
     const [endpoint, identity, contained] = await Promise.all([
-      fetchOpenEndpointDetections(client, cutoff),
+      fetchOpenEndpointDetections(client, decidedHosts),
       fetchOpenIdpDetections(client),
       fetchContainedAids(),
     ]);
-    const rows = [...endpoint.map((d) => ({ ...d, source: "epp" as const })), ...identity];
+    const rows = [...endpoint.rows.map((d) => ({ ...d, source: "epp" as const })), ...identity];
+    if (getActiveEnvironmentId() === envId) rememberMeanings(envId, rows);
     return {
-      subjects: groupSubjects(rankDetections(rows, contained)),
+      subjects: groupSubjects(rankDetections(rows, contained, Date.now(), endpoint.hosts), endpoint.hosts),
       campaigns: clusterCampaigns(rows, contained),
       contained: contained.size,
+      open: endpoint.total + identity.length,
+      elsewhere: endpoint.elsewhere,
     };
   });
   // The tenant can be switched while this loads. Don't file one tenant's
@@ -183,7 +212,137 @@ export async function applyVerdict(subjectKey: string, verdict: QuickVerdict, ha
   return { ok: true, id: made.id };
 }
 
+const REPORT_FIRST: Refused = { ok: false, status: 409, error: "An investigation of this host is waiting for your verdict. Decide that one first." };
 const NO_VERDICT: Refused = { ok: false, status: 409, error: "Record a verdict in Falcon first." };
+
+function toDetections(alerts: Record<string, unknown>[]): Timeline["list"] {
+  const seen = new Set<string>();
+  return alerts.flatMap((a) => {
+    const id = str(a.composite_id);
+    if (!id || seen.has(id)) return [];
+    seen.add(id);
+    return [toDetection(a, id)];
+  });
+}
+
+/** Drop lists that have been on screen too long to act on. */
+function forget(held: Map<string, { at: number }>): void {
+  for (const [k, v] of held) if (Date.now() - v.at > MATCH_TTL_MS) held.delete(k);
+}
+
+const OLD_LIST: Refused = { ok: false, status: 409, error: "This list is out of date. Load it again." };
+
+/** An investigation that ended with a proposal is decided next to its evidence. */
+const waitingReport = (envId: string, subjectKey: string) => {
+  const [latest] = store.listForSubject(envId, subjectKey, 1);
+  return latest?.status === "ready" && !latest.decision;
+};
+
+/** A host's open detections over time. The list stays here under a token, and
+ *  the browser only ever sends back a time span and positions. */
+export async function loadTimeline(aid: string): Promise<TimelineView | Refused> {
+  const envId = getActiveEnvironmentId();
+  const walk = await withFalconMcpClient((client) =>
+    walkHostAlerts(makeEyasToolContext(client), aid, { openOnly: true, cap: MATCH_SCAN }),
+  );
+  if (getActiveEnvironmentId() !== envId) return SWITCHED;
+  if (!walk.ok) return { ok: false, status: 502, error: String(walk.payload.error ?? "Falcon didn't return this host's detections.") };
+  const list = toDetections(walk.alerts);
+  rememberMeanings(envId, walk.alerts);
+  const view = toTimeline(list, meaningsFor(envId, list.map((d) => d.name)));
+  const device = (walk.alerts[0]?.device ?? {}) as Record<string, unknown>;
+  const hostname = str(device.hostname);
+  forget(state.timelines);
+  const token = randomUUID();
+  state.timelines.set(token, { envId, at: Date.now(), host: { aid, hostname, platform: str(device.platform_name) }, kinds: view.kinds.map((k) => k.name), list });
+  return { ok: true, token, title: hostname ?? "This host", ...view, partial: walk.truncated };
+}
+
+/** What a verdict on part of the timeline would change, by activity. */
+export function previewChoice(token: string, verdict: QuickVerdict, raw: { from?: unknown; to?: unknown; kinds?: unknown }): ChoicePreview | Refused {
+  const envId = getActiveEnvironmentId();
+  const t = state.timelines.get(token);
+  if (!t || t.envId !== envId || Date.now() - t.at > MATCH_TTL_MS) return OLD_LIST;
+  const choice = parseChoice(raw, t.kinds.length);
+  if (!choice) return { ok: false, status: 400, error: "Choose a time or a kind first." };
+  if (waitingReport(envId, `host:${t.host.aid}`)) return REPORT_FIRST;
+  const threats = new Set(
+    store
+      .decidedOn(envId, `host:${t.host.aid}`)
+      .filter((d) => d.verdict === "true_positive")
+      .flatMap((d) => d.detections.flatMap((x) => matchKey(x, "true_positive") ?? [])),
+  );
+  const found = choose(t.list, t.kinds, choice, verdict, threats);
+  const groups = takeMatches(found.groups.slice(0, ACTIVITY_LIMIT), MATCH_LIMIT);
+  const count = (list: FoundGroup[]) => list.reduce((n, x) => n + x.items.length, 0);
+  // Every group on the list, only to hash it and describe what it would do.
+  const steps = compileChosen(t.host.hostname ?? t.host.aid, verdict, groups);
+  const hash = steps.length ? planHash(token, envId, steps) : null;
+  forget(state.choices);
+  if (hash) state.choices.set(hash, { timeline: t, at: Date.now(), verdict, groups });
+  return {
+    ok: true,
+    hash,
+    verdict,
+    impact: steps[0]?.impact ?? "",
+    undo: steps[0]?.undo ?? "",
+    groups: groups.map(showGroup),
+    left: found.left,
+    partial: count(found.groups) > count(groups),
+  };
+}
+
+/** The operator confirmed these activities, by position. Synchronous, so it
+ *  runs once. */
+export function applyChoice(hash: string, picks: unknown): StartResult {
+  settleInterrupted();
+  const envId = getActiveEnvironmentId();
+  const shown = state.choices.get(hash);
+  if (!shown || shown.timeline.envId !== envId || Date.now() - shown.at > MATCH_TTL_MS) return OLD_LIST;
+  const { host } = shown.timeline;
+  const key = `host:${host.aid}`;
+  const chosen = pickGroups(shown.groups, picks);
+  const title = host.hostname ?? "Unnamed host";
+  const steps = chosen ? compileChosen(host.hostname ?? host.aid, shown.verdict, chosen) : [];
+  if (!chosen || steps.length === 0) return { ok: false, status: 400, error: "Choose at least one from the list." };
+  if (waitingReport(envId, key)) return REPORT_FIRST;
+  if (store.runningFor(envId, key) || store.isApplying(envId, key)) {
+    return { ok: false, status: 409, error: "Something is already running for this. Wait for it to finish." };
+  }
+  // Lists of this host read before the verdict no longer show what is open.
+  for (const [k, v] of state.choices) if (v.timeline.envId === envId && v.timeline.host.aid === host.aid) state.choices.delete(k);
+  for (const [k, v] of state.timelines) if (v.envId === envId && v.host.aid === host.aid) state.timelines.delete(k);
+  const all = chosen.flatMap((x) => x.items);
+  const worst = all.reduce((a, d) => (d.severity > a.severity ? d : a));
+  // One of each activity is kept, not hundreds of copies.
+  const made = store.createDecision(
+    envId,
+    {
+      key,
+      kind: "host",
+      title,
+      aid: host.aid,
+      hostname: host.hostname,
+      platform: host.platform,
+      contained: false,
+      score: 0,
+      severity: worst.severity,
+      severityName: worst.severityName,
+      reasons: [],
+      newestAt: all.reduce<string | undefined>((a, d) => (d.createdAt && (!a || d.createdAt > a) ? d.createdAt : a), undefined),
+      detections: chosen.map((x, i) => ({ label: `D${i + 1}`, ...x.first })),
+      omitted: 0,
+      repeats: all.length - chosen.length,
+    },
+    shown.verdict,
+    steps,
+  );
+  if (!made || !startPlan(envId, made.id, made.planId, made.hash, steps.map((s) => s.id))) {
+    return { ok: false, status: 409, error: "The verdict couldn't start. Try again." };
+  }
+  clearSnooze(envId, key);
+  return { ok: true, id: made.id };
+}
 
 /** The host's other open detections by activity: the ones that match a
  *  decision, and different ones the operator can add. The list is kept here under its hash: a busy host gets
@@ -201,23 +360,15 @@ export async function previewMatching(id: string): Promise<MatchPreview | Refuse
   );
   if (getActiveEnvironmentId() !== envId) return SWITCHED;
   if (!walk.ok) return { ok: false, status: 502, error: String(walk.payload.error ?? "Falcon didn't return this host's detections.") };
-  const seen = new Set<string>();
-  const open = walk.alerts.flatMap((a) => {
-    const cid = str(a.composite_id);
-    if (!cid || seen.has(cid)) return [];
-    seen.add(cid);
-    const d = toDetection(a, cid);
-    return d.recorded ? [] : [d];
-  });
+  const open = toDetections(walk.alerts).filter((d) => !d.recorded);
   const found = findMatches(verdict, store.decidedOn(envId, inv.subjectKey), open);
   const groups = takeMatches(found.groups, MATCH_LIMIT);
   const total = (list: FoundGroup[]) => list.reduce((n, x) => n + x.items.length, 0);
   // Every group on the list, only to hash it and describe what it would do.
   const steps = compileMatching(id, subject.title, verdict, groups);
-  const now = Date.now();
-  for (const [h, m] of state.matches) if (now - m.at > MATCH_TTL_MS) state.matches.delete(h);
+  forget(state.matches);
   const hash = steps.length ? planHash(id, envId, steps) : null;
-  if (hash) state.matches.set(hash, { envId, id, at: now, verdict, groups });
+  if (hash) state.matches.set(hash, { envId, id, at: Date.now(), verdict, groups });
   return {
     ok: true,
     verdict,

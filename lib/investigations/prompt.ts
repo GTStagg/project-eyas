@@ -47,7 +47,8 @@ const SCHEMA = `{
   ],
   "would_change": ["what you'd need to see to change the verdict"],
   "covers": ["D1", "D2"],
-  "actions": [{ "kind": "contain_host | resolve_detections", "why": "one sentence" }]
+  "actions": [{ "kind": "contain_host | resolve_detections", "why": "one sentence" }],
+  "follow_up": ["one thing a person still has to do that the actions don't"]
 }`;
 
 export const INVESTIGATION_SYSTEM = `You investigate open CrowdStrike Falcon detections on one host or identity and propose a verdict. A human operator decides. You have read-only tools.
@@ -88,6 +89,7 @@ Actions:
 - resolve_detections records your verdict on the covered detections. Include it unless the verdict is inconclusive.
 - contain_host cuts the host off the network. Recommend it only for a true positive where an attacker may still be active or the threat could spread.
 - Don't name hosts, ids or tools as targets. Eyas fills those in.
+- follow_up is only shown to the operator, never carried out. List what a true positive still needs beyond these two actions, such as passwords to reset, persistence to remove or an owner to ask, most urgent first, each a short plain sentence based on your findings. Use an empty list when nothing is left.
 
 Finish with only this JSON object and no other text:
 ${SCHEMA}`;

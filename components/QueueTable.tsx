@@ -3,35 +3,41 @@
 import HostLink, { OpenHost } from "./HostLink";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useMemo } from "react";
 import { ChevronRight, MessageSquare } from "lucide-react";
 import type { QueueRow } from "@/lib/queue/rank";
 import { buildPrimerHref } from "./primerHandoff";
 import { endpointIrEligibility, identityIrEligibility, IrChip } from "./irEligibility";
+import { useToast } from "./ToastProvider";
+import { useKept } from "./kept";
 import { EmptyRow, Section, SeverityBadge, quietButton, severityName, smallButton } from "./ui";
 
-// Fire-and-forget claim: marks detection(s) in_progress server-side so they
-// stop resurfacing in the queue. Failure is non-blocking — navigate to chat
-// regardless. The route accepts a single composite_id or an array; the array
-// form is one Falcon Alerts API call regardless of size, so a 97-detection
-// host hand-off is one request not ninety-seven (which previously blocked
-// navigation behind 97 parallel POSTs through the in-process MCP client).
-async function claim(ids: string | string[] | undefined): Promise<void> {
-  const composite_ids = (Array.isArray(ids) ? ids : ids ? [ids] : []).filter(Boolean);
-  if (composite_ids.length === 0) return;
-  try {
-    const r = await fetch("/api/queue/claim", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ composite_ids }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!j.ok && !j.scope_pending) {
-      console.warn("[queue/claim] failed:", j);
-    }
-  } catch (err) {
-    console.warn("[queue/claim] threw:", err);
-  }
+/** Opens the hand-off in chat and marks its new detections as in progress in
+ *  Falcon, so two people don't pick up the same ones. Chat doesn't wait for
+ *  that, and a message says whether Falcon took it. One call covers them all. */
+function useHandoff(rows: QueueRow[]): (primer: string) => void {
+  const router = useRouter();
+  const toast = useToast();
+  return useCallback(
+    (primer: string) => {
+      const ids = rows.filter((r) => r.status !== "in_progress").flatMap((r) => (r.composite_id ? [r.composite_id] : []));
+      router.push(buildPrimerHref(primer));
+      if (ids.length === 0) return;
+      const what = ids.length === 1 ? "1 detection" : `${ids.length} detections`;
+      fetch("/api/queue/claim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ composite_ids: ids }),
+      })
+        .then((r) => r.json())
+        .then((j: { ok?: boolean }) => {
+          if (!j.ok) throw new Error();
+          toast(`Marked ${what} as in progress in Falcon.`);
+        })
+        .catch(() => toast(`Falcon didn't mark ${what} as in progress. You can carry on.`, { kind: "warn" }));
+    },
+    [rows, router, toast],
+  );
 }
 
 // Cross-module identity-overlap chip. Renders only when the correlation
@@ -283,8 +289,8 @@ function Bucket({
   emptyText: string;
   folded?: boolean;
 }) {
-  const [open, setOpen] = useState(!folded);
-  const [all, setAll] = useState(false);
+  const [open, setOpen] = useKept(`queue:open:${title}`, () => !folded);
+  const [all, setAll] = useKept(`queue:all:${title}`, () => false);
   const shown = all ? items : items.slice(0, FIRST);
   return (
     <Section
@@ -330,21 +336,16 @@ function IsolatedBadge({ children = "Isolated" }: { children?: React.ReactNode }
 // Several detections on one host: the host is the heading, its actions work on
 // all of them, and the list opens underneath.
 function HostGroup({ rows, irEnabled }: { rows: QueueRow[]; irEnabled: boolean }) {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
   const lead = rows[0];
+  const [open, setOpen] = useKept(`queue:host:${lead.device?.device_id ?? lead.composite_id}`, () => false);
+  const total = Math.max(lead.host_open ?? 0, rows.length);
   const host = lead.device?.hostname ?? "Unknown host";
   const newest = Math.min(...rows.map((r) => r.age_hours));
   const isolated = rows.filter((r) => r.contained).length;
   const irEligibility = rowIrEligibility(lead, irEnabled);
   const names = [...new Set(rows.map((r) => r.display_name ?? r.name).filter(Boolean))];
 
-  // One claim call for the whole group, not awaited: if it fails the rows stay
-  // new until the agent's verdict closes them.
-  const handoff = (primer: string) => {
-    void claim(rows.map((r) => r.composite_id).filter((x): x is string => Boolean(x)));
-    router.push(buildPrimerHref(primer));
-  };
+  const handoff = useHandoff(rows);
 
   return (
     <li className="px-4 py-3.5">
@@ -367,7 +368,7 @@ function HostGroup({ rows, irEnabled }: { rows: QueueRow[]; irEnabled: boolean }
             className="mt-1 inline-flex items-center gap-1 text-[13px] text-neutral-500 hover:text-neutral-200"
           >
             <ChevronRight className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-90" : ""}`} strokeWidth={2} />
-            {rows.length} detections, latest {relativeAge(newest)} ago
+            {total.toLocaleString()} detections, latest {relativeAge(newest)} ago
           </button>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
@@ -389,8 +390,14 @@ function HostGroup({ rows, irEnabled }: { rows: QueueRow[]; irEnabled: boolean }
                 {[r.tactic, r.technique, `${relativeAge(r.age_hours)} ago`].filter(Boolean).join(" · ")}
               </span>
               {r.adversary && <AdversaryChip adversary={r.adversary} />}
+              {(r.cmdline ?? r.filename) && (
+                <code className="basis-full truncate font-mono text-xs text-neutral-500" title={r.cmdline ?? r.filename}>{r.cmdline ?? r.filename}</code>
+              )}
             </li>
           ))}
+          {total > rows.length && (
+            <li className="text-[13px] text-neutral-500">These are the {rows.length} most severe and newest of {total.toLocaleString()}. Triage covers only these.</li>
+          )}
         </ul>
       )}
     </li>
@@ -398,17 +405,12 @@ function HostGroup({ rows, irEnabled }: { rows: QueueRow[]; irEnabled: boolean }
 }
 
 function Row({ r, irEnabled }: { r: QueueRow; irEnabled: boolean }) {
-  const router = useRouter();
   const host = r.device?.hostname;
   const who = r.source === "idp" ? [r.idp_source_account ?? r.idp_user_name ?? "Unknown user", host && `on ${host}`].filter(Boolean).join(" ") : (host ?? "Unknown host");
   const irEligibility = rowIrEligibility(r, irEnabled);
 
-  // Claim isn't awaited: if it fails the row stays new until the agent's
-  // verdict closes it.
-  const handoff = (primer: string) => {
-    void claim(r.composite_id);
-    router.push(buildPrimerHref(primer));
-  };
+  const one = useMemo(() => [r], [r]);
+  const handoff = useHandoff(one);
 
   return (
     <li className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 px-4 py-3.5">
@@ -432,6 +434,9 @@ function Row({ r, irEnabled }: { r: QueueRow; irEnabled: boolean }) {
           {" · "}
           {[r.tactic, r.technique, `${relativeAge(r.age_hours)} ago`].filter(Boolean).join(" · ")}
         </p>
+        {(r.cmdline ?? r.filename) && (
+          <p className="mt-0.5 truncate font-mono text-xs text-neutral-500" title={r.cmdline ?? r.filename}>{r.cmdline ?? r.filename}</p>
+        )}
         {r.reasons.length > 0 && <p className="mt-0.5 text-[13px] text-neutral-500">{r.reasons.join(" · ")}</p>}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-1.5">

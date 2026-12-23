@@ -14,6 +14,7 @@ type QRecord = {
   id?: string;
   sha256?: string;
   hostname?: string;
+  aid?: string;
   state?: string;
   dateUpdated?: string;
   paths: string[];
@@ -68,13 +69,13 @@ export default function QuarantinePage() {
     buildPrimerHref(
       `Release the quarantined file \`${r.sha256 ?? "?"}\` on host \`${r.hostname ?? "?"}\`` +
         (r.id ? ` (quarantine id \`${r.id}\`)` : "") +
-        " — it has been confirmed a false positive.",
+        ". Nobody has confirmed it is safe yet.",
     );
   const deleteHref = (r: QRecord) =>
     buildPrimerHref(
       `Permanently delete the quarantined file \`${r.sha256 ?? "?"}\` on host \`${r.hostname ?? "?"}\`` +
         (r.id ? ` (quarantine id \`${r.id}\`)` : "") +
-        " — it has been confirmed malicious.",
+        ". Nobody has confirmed it is malicious yet.",
     );
 
   const summary = data?.summary;
@@ -133,7 +134,7 @@ export default function QuarantinePage() {
                         <tbody>
                           {rows.slice(0, 100).map((r, i) => (
                             <tr key={r.id ?? i} className="border-b border-neutral-800 last:border-0">
-                              <td className="px-4 py-2 text-neutral-200">{r.hostname ? <HostLink host={r.hostname} /> : "—"}</td>
+                              <td className="px-4 py-2 text-neutral-200">{r.hostname ? <HostLink host={r.hostname} aid={r.aid} /> : "—"}</td>
                               <td className="px-4 py-2 font-mono text-xs text-neutral-400" title={r.sha256}>
                                 {shortHash(r.sha256)}
                               </td>

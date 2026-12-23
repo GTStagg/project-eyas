@@ -35,7 +35,9 @@ const check = (label, ok, detail) => {
   if (!ok) failed++;
 };
 
-const { groupSubjects, fingerprints, relatedCampaign, MAX_DETECTIONS_PER_SUBJECT } = await imp("lib/investigations/subjects.ts");
+const { collectOpen, ROWS_PER_HOST, UNDECIDED } = await imp("lib/queue/open.ts");
+const { pickByName } = await imp("lib/hosts/host-ref.ts");
+const { groupSubjects, fingerprints, hasLeftover, relatedCampaign, MAX_DETECTIONS_PER_SUBJECT } = await imp("lib/investigations/subjects.ts");
 const { parseReport, groundReport, describeRunError } = await imp("lib/investigations/report.ts");
 const { findMatches, maskPaths, pickGroups, showGroup, takeMatches } = await imp("lib/investigations/matching.ts");
 const { compilePlan, compileMatching, executePlan, planHash, PLAN_TTL_MS } = await imp("lib/investigations/plan.ts");
@@ -51,6 +53,54 @@ const row = (n, over = {}) => ({
   contained: false, score: 20, bucket: "top", reasons: ["recent"], age_hours: 1, ...over,
 });
 
+console.log("open detections");
+{
+  const host = (n) => String(n).padStart(32, "0");
+  // One noisy host with 400, a quiet one with an old critical, and three more.
+  const all = [
+    ...Array.from({ length: 400 }, (_, i) => ({ composite_id: `n${i}`, severity: 50, created_timestamp: `2026-12-22T${String(1000 + i)}`, device: { device_id: host(1) } })),
+    { composite_id: "old-critical", severity: 95, created_timestamp: "2026-12-10", device: { device_id: host(1) } },
+    { composite_id: "quiet", severity: 90, created_timestamp: "2026-12-11", device: { device_id: host(2) } },
+    { composite_id: "decided", severity: 90, created_timestamp: "2026-12-11", tags: ["true_positive"], device: { device_id: host(2) } },
+    ...[3, 4, 5].map((n) => ({ composite_id: `h${n}`, severity: 40, created_timestamp: "2026-12-11", device: { device_id: host(n) } })),
+  ];
+  const calls = [];
+  const searchIn = (list) => async (filter, limit, sort, offset = 0) => {
+    calls.push(filter);
+    const without = filter.match(/device_id:!\[([^\]]*)\]/)?.[1];
+    const only = filter.match(/device_id:'([0-9a-f]{32})'/)?.[1];
+    const hit = list.filter(
+      (d) => !without?.includes(d.device?.device_id ?? "none") && (!only || d.device?.device_id === only) && !(filter.includes(UNDECIDED) && d.tags),
+    );
+    hit.sort((a, b) => (sort === "severity.desc" ? b.severity - a.severity : 0) || (a.created_timestamp < b.created_timestamp ? 1 : -1));
+    return { rows: hit.slice(offset, offset + limit), total: hit.length };
+  };
+  const r = await collectOpen(searchIn(all), "2026-12-09T00:00:00Z");
+  const ids = new Set(r.rows.map((d) => d.composite_id));
+  check("a noisy host can't hide another one", ids.has("quiet") && ids.has("h5") && r.elsewhere === 0, r.elsewhere);
+  check("an old critical on a noisy host is still loaded", ids.has("old-critical"));
+  check("counts cover what wasn't loaded", r.total === all.length && r.hosts.get(host(1)).open === 401 && r.hosts.get(host(2)).undecided === 1, r.total);
+  check("rows for one host are capped", r.rows.filter((d) => d.device.device_id === host(1)).length === ROWS_PER_HOST);
+
+  calls.length = 0;
+  const small = await collectOpen(searchIn(all.slice(-5)), "2026-12-09T00:00:00Z", [host(9)]);
+  check("a small tenant takes one search", calls.length === 1 && small.total === 5 && small.hosts.get(host(2)).undecided === 1, calls.length);
+
+  const many = Array.from({ length: 2600 }, (_, i) => ({ composite_id: `m${i}`, severity: 50, created_timestamp: `2026-12-22T${9999 - i}`, device: { device_id: host(100 + Math.floor(i / 210)) } }));
+  const cut = await collectOpen(searchIn(many.map((d, i) => (i < 2000 ? { ...d, device: { device_id: host(100) } } : d))), "2026-12-09T00:00:00Z", [host(112), "not-an-id"]);
+  const shown = new Set(cut.rows.map((d) => d.device.device_id));
+  check("a host decided before is asked about by name", shown.has(host(112)));
+  check("past the limit, hosts are found by leaving out the known ones", shown.has(host(109)) && cut.hosts.get(host(100)).open === 2000 && cut.total === 2600);
+  const crowd = Array.from({ length: 2600 }, (_, i) => ({ composite_id: `c${i}`, severity: 50, created_timestamp: `2026-12-22T${9999 - i}`, device: { device_id: host(i < 2000 ? 1 : i) } }));
+  const over = await collectOpen(searchIn(crowd), "2026-12-09T00:00:00Z");
+  const listed = new Set(over.rows.map((d) => d.device.device_id));
+  const unlisted = crowd.filter((d) => !listed.has(d.device.device_id)).length;
+  check("what didn't fit is counted", over.elsewhere === unlisted, [over.elsewhere, unlisted]);
+  check("nothing but a sensor id goes in the filter", !calls.some((f) => f.includes("not-an-id")));
+  const failing = await collectOpen(async (f, l, s, o) => (/device_id:'/.test(f) || o ? Promise.reject(new Error("x")) : searchIn(all)(f, l, s)), "2026-12-09T00:00:00Z");
+  check("a host that can't be counted keeps its rows", failing.rows.length > 0 && failing.hosts.size === 0);
+}
+
 console.log("grouping");
 {
   const s = groupSubjects([
@@ -65,6 +115,18 @@ console.log("grouping");
   check("a bare hash is never a fingerprint", fingerprints(s[0]).every((f) => f.startsWith("cmd:") || f.includes("|")));
 }
 
+{
+  const counted = groupSubjects([row(1), row(2)], new Map([[AID, { open: 174, undecided: 170 }]]))[0];
+  check("the true count of a busy host is kept", counted.omitted === 172 && counted.undecided === 170, counted.omitted);
+  const known = new Set(counted.detections.map((d) => d.id));
+  const later = Date.parse("2026-12-21T00:00:00Z");
+  check("a decided host with more open isn't finished", hasLeftover(counted, known, later));
+  check("one with nothing else open is", !hasLeftover({ ...counted, undecided: 2 }, known, later) && !hasLeftover({ ...counted, undecided: undefined }, known, later));
+  check("an older one that wasn't covered counts", hasLeftover({ ...counted, undecided: 2 }, new Set(), later) && !hasLeftover({ ...counted, undecided: 2 }, new Set(), 0));
+  const names = [{ hostname: "WEB-10" }, { hostname: "web-1" }, { hostname: "WEB-1-OLD" }, {}];
+  const { exact, similar } = pickByName(names, "WEB-1 ");
+  check("only the whole name opens a host", exact.length === 1 && exact[0].hostname === "web-1" && similar.length === 3);
+}
 const subject = groupSubjects([row(1), row(2)])[0];
 const ev = (ref, output, isError = false) => ({ ref, tool: "t", input: {}, output, isError, durationMs: 1, at: 1 });
 const evidence = [
@@ -435,13 +497,179 @@ console.log("store");
     detection_count: 2, host_count: 2, hosts: [host("aid1", "HOST-1"), host("aid2", "HOST-2")], composite_ids: ["x"],
     uncontained_count: 2, techniques: [], reasons: [], ...over,
   });
-  const mine = { key: "host:aid1", kind: "host", aid: "aid1", title: "HOST-1" };
+  const mine = { key: "host:aid1", kind: "host", aid: "aid1", title: "HOST-1", detections: [{ sha256: "A".repeat(64), filename: "PowerShell.exe" }] };
   const all = [campaign({ artifact_label: "minor" }), campaign({ artifact_label: "major", severity_max: 90 })];
   const r = relatedCampaign(mine, all);
   check("a host is linked to its most severe shared activity", r?.label === "major", r);
-  check("the link names the other hosts only", r?.others.join() === "HOST-2", r?.others);
+  check("the link names the other hosts only", r?.others.length === 1 && r.others[0].hostname === "HOST-2" && r.others[0].aid === "aid2", r?.others);
+  check("it says when the shared file comes with Windows", r?.file === "PowerShell.exe" && r.builtIn === true, r);
   check("a host outside every campaign has no link", relatedCampaign({ ...mine, aid: "aid9" }, all) === undefined);
   check("a person has no host link", relatedCampaign({ key: "user:x", kind: "user", title: "x" }, all) === undefined);
+}
+{
+  console.log("\nreadable evidence");
+  const { readEvidence, locate, holds, fieldName } = await imp("lib/investigations/evidence-view.ts");
+  const whole = readEvidence('{"gaps":[],"host":{"hostname":"H1"}}');
+  check("one object is read", whole?.values.length === 1 && whole.cut === false && whole.values[0].host.hostname === "H1", whole);
+  const rows = readEvidence('[Search totals: 158 matching record(s) in total (pagination.total), 2 on this page.]\n{\n "a": 1\n}\n{\n "a": 2\n}\n\n[Note: 2 item(s) returned in full.]');
+  check("several records with a totals line and a note", rows?.values.length === 2 && rows.total === 158 && !rows.cut, rows);
+  const cut = readEvidence('{"name":"A, B {","list":[{"x":"1"},{"x":"2","y":"unfin\n\n[Truncated: result was 90000 chars, capped at 12000. Refine the query.]');
+  check("a cut result keeps every complete part", cut?.cut === true && cut.values[0].name === "A, B {" && cut.values[0].list[1].x === "2" && cut.values[0].list[1].y === undefined, cut);
+  check("a cut inside an escape is safe", readEvidence('{"a":"1","p":"C:\\\\Win\\').values[0].a === "1");
+  check("plain text isn't forced into fields", readEvidence("Nothing found") === null && readEvidence("") === null && readEvidence('{"a"') === null);
+  check("a quote is found inside a field", holds({ a: [{ path: "C:\\Windows\\x.exe" }] }, "windows\\x.exe") && !holds({ a: "b", c: "d" }, '"a":"b"'));
+  check("a quote is found in escaped text", locate('{"p":"C:\\\\Win\\\\x.exe"}', "C:\\Win\\x.exe") !== null);
+  check("field names are words", fieldName("product_type_desc") === "Product type desc" && fieldName("sha256") === "SHA-256" && fieldName("RemotePort") === "Remote port", fieldName("sha256"));
+}
+{
+  console.log("\nwhat is left to do, and meanings");
+  const { stillToDo } = await imp("lib/investigations/todo.ts");
+  const { shortMeaning, rememberMeanings, meaningsFor } = await imp("lib/investigations/meaning.ts");
+  const subj = { key: "host:a", kind: "host", contained: false, omitted: 3, detections: [{ label: "D1", tactic: "Credential Access", user: "alice" }, { label: "D2", tactic: "Persistence", user: "HOST$" }] };
+  const inv = (o) => ({ subject: subj, host: null, report: null, plan: null, decision: "true_positive", recorded: null, manual: true, ...o });
+  const said = (o) => stillToDo(inv(o)).map((t) => t.text).join("\n");
+  check("a real threat lists isolation, passwords and persistence", /isolate the host/.test(said()) && /starting with alice\./.test(said()) && /start again/.test(said()) && /3 open ones weren't/.test(said()), said());
+  check("machine accounts aren't named", !said().includes("HOST$"));
+  const step = { id: "contain", kind: "contain_host" };
+  check("isolation in the open plan isn't repeated", !/isolate the host/.test(said({ plan: { status: "proposed", steps: [step], results: [], approvedStepIds: null } })));
+  check("isolation left out of the approved plan comes back", /isolate the host/.test(said({ plan: { status: "done", steps: [step], results: [], approvedStepIds: ["resolve"] } })));
+  check("an isolated host needs releasing", /Release the host/.test(said({ plan: { status: "done", steps: [step], results: [{ stepId: "contain", status: "confirmed" }], approvedStepIds: ["contain"] } })));
+  check("no advice without a verdict", stillToDo(inv({ decision: "inconclusive" })).length === 0 && stillToDo(inv({ decision: null })).length === 0);
+  const withAdvice = { verdict: "true_positive", covers: ["D1"], followUps: ["Ask the owner"], openLeads: [], findings: [] };
+  const advised = stillToDo(inv({ report: withAdvice, manual: false }));
+  check("the agent's advice is marked as its own", advised.some((t) => t.suggested && t.text === "Ask the owner") && !advised.some((t) => /Reset passwords/.test(t.text)), advised);
+  check("advice in a report is only text", JSON.stringify(parseReport(JSON.stringify(rep({ follow_up: ["Reset it", 5, { a: 1 }] })), subject).report.followUps) === '["Reset it"]');
+  check("a report without advice still reads", parseReport(JSON.stringify(rep()), subject).report.followUps.length === 0);
+  check("a long description ends at a sentence", shortMeaning(`${"a".repeat(100)}. ${"b".repeat(100)}. ${"c".repeat(200)}.`).endsWith("b."));
+  rememberMeanings("envA", [{ display_name: "X", description: "Says what X is." }]);
+  check("meanings belong to one tenant", meaningsFor("envA", ["X", "Y"]).X === "Says what X is." && Object.keys(meaningsFor("envB", ["X"])).length === 0);
+}
+{
+  console.log("\nquick look");
+  const { parseLook, summarizeLook } = await imp("lib/look.ts");
+  check("only a whole SHA-256 is looked up", parseLook("file", "A".repeat(64)) === "a".repeat(64) && parseLook("file", "abc") === null);
+  check("the domain is dropped from an account", parseLook("account", "CORP\\jdoe") === "jdoe" && parseLook("account", "HOST-1$") === "HOST-1$");
+  check("quotes, wildcards and control characters are refused", ["a'b", "a*", 'a"', "a\nb", "~x", "", "a[b", null].every((v) => parseLook("account", v) === null));
+  const row = (id, o) => ({ device: { device_id: id, hostname: `H-${id}` }, display_name: "K", severity: 50, status: "new", created_timestamp: "2026-01-01T00:00:00Z", user_name: "u", ...o });
+  const l = summarizeLook("file", [row("1"), row("1", { status: "closed", tags: ["false_positive"] }), row("2", { tags: ["true_positive"], severity: 90 })], 9);
+  check("a look counts hosts, kinds and verdicts", l.hosts.length === 2 && l.hosts[0].count === 2 && l.open === 2 && l.truePositive === 1 && l.falsePositive === 1 && l.total === 9 && l.kinds[0].severity === 90 && l.others.join() === "u", l);
+}
+{
+  console.log("\ntimeline");
+  const { choose, parseChoice, toBuckets, toBursts, toTimeline } = await imp("lib/investigations/timeline.ts");
+  const { compileChosen, PLAN_TOOLS } = await imp("lib/investigations/plan.ts");
+  const store = await imp("lib/investigations/store.ts");
+  const at = (min) => new Date(Date.UTC(2026, 0, 1, 0, min)).toISOString();
+  const d = (n, min, o) => ({ id: `id${n}`, name: "Kind A", severity: 50, severityName: "Medium", status: "new", cmdline: `tool.exe /run ${n}`, filename: "tool.exe", filepath: "C:\\t\\tool.exe", sha256: "f".repeat(64), user: "u", createdAt: at(min), ...o });
+  const list = [d(1, 0), d(2, 5, { cmdline: "tool.exe /run 1" }), d(3, 10, { name: "Kind B", severity: 90 }), d(4, 100), d(5, 5, { recorded: "true_positive" }), d(6, 6, { cmdline: undefined })];
+  const view = toTimeline(list, { "Kind B": "What B is." });
+  check("kinds are listed worst first, counting undecided ones", view.kinds[0].name === "Kind B" && view.kinds[0].meaning === "What B is." && view.kinds[1].count === 4 && view.items.length === 6, view.kinds);
+  check("the browser gets no detection ids", !JSON.stringify(view).includes("id1"));
+  const names = view.kinds.map((k) => k.name);
+  const ms = (min) => Date.parse(at(min));
+  const pick = (from, to, kinds, verdict = "true_positive", threats = new Set()) => choose(list, names, { from: ms(from), to: ms(to), kinds }, verdict, threats);
+  const ids = (r) => r.groups.flatMap((g) => g.items.map((x) => x.id)).sort().join();
+  check("a span picks what happened in it, ends included", ids(pick(0, 10, [0, 1])) === "id1,id2,id3,id6", ids(pick(0, 10, [0, 1])));
+  check("a kind narrows it", ids(pick(0, 10, [0])) === "id3");
+  check("one already decided is never included", !ids(pick(0, 200, [0, 1])).includes("id5"));
+  check("the same command is one activity", pick(0, 5, [1]).groups.length === 1 && pick(0, 5, [1]).groups[0].items.length === 2);
+  const fp = pick(0, 10, [0, 1], "false_positive");
+  check("one without a command can't be closed", ids(fp) === "id1,id2,id3" && fp.left === 1, fp.left);
+  const { matchKey } = await imp("lib/investigations/matching.ts");
+  const blocked = pick(0, 10, [0, 1], "false_positive", new Set([matchKey(list[0], "true_positive")]));
+  check("activity marked a real threat before can't be closed", ids(blocked) === "id3" && blocked.left === 3, blocked);
+  check("a choice must be a real span and real positions", [{ from: 1, to: 2, kinds: [] }, { from: 2, to: 1, kinds: [0] }, { from: "1", to: 2, kinds: [0] }, { from: 1, to: Infinity, kinds: [0] }, { from: 1, to: 2, kinds: [9] }, { from: 1, to: 2, kinds: [0, 0] }, { from: 1, to: 2, kinds: ["Kind A"] }, {}].every((c) => parseChoice(c, 2) === null) && parseChoice({ from: 1, to: 1, kinds: [1] }, 2) !== null);
+  const steps = compileChosen("HOST-1", "false_positive", fp.groups);
+  check("it is one gated detections step", steps.length === 1 && steps[0].tool === PLAN_TOOLS.resolve_detections && steps[0].args.ids.length === 3 && steps[0].args.status === "closed" && steps[0].target === "HOST-1" && steps[0].decided.length === fp.groups.length, steps);
+  check("nothing chosen is no step", compileChosen("HOST-1", "true_positive", []).length === 0);
+  const s2 = { key: "host:timeline", kind: "host", title: "HOST-1", contained: false, score: 0, severity: 50, severityName: "Medium", reasons: [], detections: fp.groups.map((g, i) => ({ label: `D${i + 1}`, ...g.first })), omitted: 0, repeats: 1 };
+  const made = store.createDecision("envA", s2, "false_positive", steps);
+  store.claimPlan(made.id, made.planId, made.hash, ["resolve"]);
+  store.recordStep(made.id, made.planId, { stepId: "resolve", status: "confirmed", detail: "", at: 1 });
+  store.finishPlan(made.planId, "done");
+  const saved2 = store.getInvestigation("envA", made.id);
+  check("it is stored as a verdict that landed, counting repeats", saved2.recorded === "false_positive" && saved2.detectionCount === 3 && saved2.planStatus === "done", saved2);
+  check("its repeats are recognised later", store.decidedOn("envA", "host:timeline")[0].detections.length === fp.groups.length);
+  const H = 3_600_000;
+  const b = toBuckets([H * 1.5, H * 30], 48);
+  check("slices are even, round and cover everything", b.length <= 48 && b[0].from % H === 0 && b[0].from <= H * 1.5 && b.at(-1).to >= H * 30 && b.every((x, i) => i === 0 || x.from === b[i - 1].to + 1), b.length);
+  check("one moment is one slice", toBuckets([5], 48).length === 1 && toBuckets([], 48).length === 0);
+  check("a very long span still fits", toBuckets([0, 1e12], 24).length <= 25);
+  const bursts = toBursts([0, 60_000, 120_000, H * 5, H * 5 + 1, H * 20]);
+  check("bursts are split by quiet time, busiest first", bursts.length === 2 && bursts[0].count === 3 && bursts[1].count === 2, bursts);
+}
+{
+  console.log("\ntimeline, end to end against a stand-in Falcon");
+  const aid = "c".repeat(32);
+  let env = "envT";
+  let falcon = [];
+  const writes = [];
+  const reply = (results) => ({ content: [{ type: "text", text: JSON.stringify({ results, pagination: { total: results.length } }) }] });
+  const client = {
+    listTools: async () => ({ tools: ["falcon_search_detections", "falcon_get_detection_details", "falcon_update_detections"].map((name) => ({ name, description: name, inputSchema: { type: "object", properties: {} } })) }),
+    listResources: async () => ({ resources: [] }),
+    callTool: async ({ name, arguments: a }) => {
+      if (name === "falcon_search_detections") return reply(falcon.filter((d) => d.status !== "closed").slice(a.offset ?? 0, (a.offset ?? 0) + a.limit));
+      if (name === "falcon_get_detection_details") return reply(falcon.filter((d) => a.ids.includes(d.composite_id)));
+      if (name !== "falcon_update_detections") throw new Error(`unexpected ${name}`);
+      writes.push(a);
+      for (const d of falcon) if (a.ids.includes(d.composite_id)) Object.assign(d, { status: a.status, tags: [...(d.tags ?? []), ...a.add_tags] });
+      return { content: [{ type: "text", text: JSON.stringify({ success: true, updated: a.ids.length }) }] };
+    },
+  };
+  const load = Module._load;
+  Module._load = function (r, ...rest) {
+    if (/mcp\/falcon-client(\.ts)?$/.test(r)) return { withFalconMcpClient: (fn) => fn(client) };
+    const real = load.call(this, r, ...rest);
+    return /config\/environments(\.ts)?$/.test(r) ? { ...real, getActiveEnvironmentId: () => env } : real;
+  };
+  const run = await imp("lib/investigations/runner.ts");
+  Module._load = load;
+  const store = await imp("lib/investigations/store.ts");
+  const alert = (n, o) => ({ composite_id: `cid:ind:${n}`, display_name: "Kind A", description: "What A is.", severity: 50, status: "new", cmdline: "tool.exe /run one", filename: "tool.exe", sha256: "f".repeat(64), user_name: "u", created_timestamp: `2026-12-20T00:0${n}:00Z`, device: { device_id: aid, hostname: "HOST-T", platform_name: "Windows" }, ...o });
+  falcon = [alert(1), alert(2), alert(3, { cmdline: "tool.exe /run two" }), alert(4, { display_name: "Kind B", cmdline: "other.exe /x" })];
+  const all = (v) => ({ from: v.items.reduce((a, x) => Math.min(a, x.at), Infinity), to: v.items.reduce((a, x) => Math.max(a, x.at), 0) });
+  const view = await run.loadTimeline(aid);
+  check("the list loads with a token and no ids", view.ok && view.items.length === 4 && !JSON.stringify(view).includes("cid:ind"), view);
+  const kindA = view.kinds.findIndex((k) => k.name === "Kind A");
+  const ask = (v, verdict = "true_positive") => run.previewChoice(v.token, verdict, { ...all(v), kinds: [kindA] });
+  check("a made-up token is refused", run.previewChoice("nope", "true_positive", { ...all(view), kinds: [kindA] }).status === 409);
+  const preview = ask(view);
+  check("the preview groups by activity", preview.ok && preview.groups.length === 2 && Boolean(preview.hash), preview);
+  const refused = [["nope", [0], 409], [preview.hash, [7], 400], [preview.hash, [0, 0], 400], [preview.hash, [], 400], [preview.hash, "0", 400], [preview.hash, undefined, 400]];
+  check("a wrong hash or wrong positions are refused", refused.every(([h, p, s]) => run.applyChoice(h, p).status === s));
+  env = "envOther";
+  check("nothing carries over to another tenant", ask(view).status === 409 && run.applyChoice(preview.hash, [0]).status === 409);
+  env = "envT";
+  const now = Date.now;
+  Date.now = () => now() + 31 * 60_000;
+  const late = [ask(view).status, run.applyChoice(preview.hash, [0]).status];
+  Date.now = now;
+  check("an old list is refused", late.join() === "409,409", late);
+  const waiting = store.createInvestigation("envT", { ...subject, key: `host:${aid}` });
+  store.finishWithReport(waiting, "envT", parseReport(JSON.stringify(rep()), subject).report, []);
+  const held = [ask(view), run.applyChoice(preview.hash, [0])];
+  check("a report waiting for a verdict comes first", held.every((r) => r.status === 409 && /waiting for your verdict/.test(r.error)), held);
+  check("nothing was sent by any of that", writes.length === 0 && store.listForSubject("envT", `host:${aid}`, 5).length === 1);
+  store.decide(waiting, "envT", "inconclusive", "", null);
+  const other = await run.loadTimeline(aid);
+  const pickOne = preview.groups.findIndex((g) => g.items.length === 2);
+  const sent = run.applyChoice(preview.hash, [pickOne]);
+  check("the confirmed activity starts", sent.ok === true, sent);
+  check("it can't be confirmed twice, and older lists are dropped", run.applyChoice(preview.hash, [pickOne]).ok === false && ask(other).status === 409);
+  for (let i = 0; i < 60 && store.getInvestigation("envT", sent.id)?.recorded === null; i++) await new Promise((r) => setTimeout(r, 100));
+  const done = store.getInvestigation("envT", sent.id);
+  check("only what was ticked reached Falcon", writes.length === 1 && writes[0].ids.slice().sort().join() === "cid:ind:1,cid:ind:2" && writes[0].status === "in_progress" && writes[0].add_tags.join() === "true_positive", writes);
+  check("it is recorded once Falcon shows it", done.recorded === "true_positive" && done.detectionCount === 2, done);
+  const next = await run.loadTimeline(aid);
+  const again = ask(next);
+  check("what was decided isn't offered again", again.ok && again.groups.length === 1 && again.groups[0].items.length === 1, again);
+  const known = new Set(done.subject.detections.map((d) => d.id));
+  const rows = falcon.map((d) => ({ ...d, source: "epp", score: 1 }));
+  const left = groupSubjects(rows)[0];
+  check("the host stays in the queue with the rest", hasLeftover(left, known, now(), true));
+  const onlyDecided = groupSubjects(rows.filter((d) => d.tags), new Map([[aid, { open: 4, undecided: 2 }]]))[0];
+  check("it stays even when only decided ones are listed", hasLeftover(onlyDecided, known, now(), true) && !hasLeftover({ ...onlyDecided, undecided: 0 }, known, now(), true));
 }
 console.log(`\n::result:: failed=${failed}`);
 process.exit(0);

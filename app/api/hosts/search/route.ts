@@ -42,6 +42,13 @@ export async function GET(request: Request) {
       if (upstreamErr) throw new Error(upstreamErr);
       return parsed;
     });
+    // As-you-type search needs a name and an id, not whole records.
+    if (searchParams.has("brief")) {
+      return NextResponse.json({
+        ok: true,
+        items: items.slice(0, 8).map((h) => ({ aid: h.device_id, hostname: h.hostname, os: h.os_version ?? h.platform_name, lastSeen: h.last_seen })),
+      });
+    }
     return NextResponse.json({ ok: true, items });
   } catch (err) {
     return NextResponse.json(

@@ -13,6 +13,13 @@ export function parseHostRef(raw: string | null | undefined): HostRef | null {
   return HOSTNAME.test(v) ? { hostname: v } : null;
 }
 
+/** Falcon matches part of a name, so its first answer can be another machine.
+ *  Only the whole name opens a host. Anything else is offered as a choice. */
+export function pickByName<T extends { hostname?: string }>(rows: T[], name: string): { exact: T[]; similar: T[] } {
+  const same = (r: T) => r.hostname?.toLowerCase() === name.trim().toLowerCase();
+  return { exact: rows.filter(same), similar: rows.filter((r) => !same(r)) };
+}
+
 /** Null when neither value can name a host. */
 export function hostHref(hostname?: string | null, aid?: string | null): string | null {
   const ref = (aid && AID.test(aid) ? parseHostRef(aid) : null) ?? parseHostRef(hostname);

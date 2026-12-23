@@ -377,7 +377,7 @@ function ViewRow({ label, value, mono = false }: { label: string; value: string;
   return (
     <div className="flex items-center justify-between gap-4 border-b border-neutral-800/80 px-4 py-2.5 last:border-0">
       <span className="text-sm text-neutral-300">{label}</span>
-      <span className={`text-sm ${mono ? "font-mono" : ""} text-neutral-100`}>{value}</span>
+      <span className={`min-w-0 text-sm ${mono ? "break-all font-mono" : ""} text-neutral-100`}>{value}</span>
     </div>
   );
 }

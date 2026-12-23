@@ -13,14 +13,30 @@ import { useToast } from "../ToastProvider";
 import { detectionsContext, hostContext } from "@/lib/ask";
 import { useAskAbout } from "../ChatDock";
 import SnackPanel from "../SnackPanel";
+import { Key, useShortcuts } from "../Shortcuts";
+import { keep, recall, useKept, useKeptScroll } from "../kept";
+import { useLetters } from "../useLetters";
+import { hostHref } from "@/lib/hosts/host-ref";
 import { notify, notifyOn } from "../notify";
 import type { Asking } from "./QuickDecision";
 import { Notice, SkeletonRows } from "../ui";
 import Matching from "./Matching";
+import { TimelinePanel } from "./Timeline";
 import TodayDetail from "./TodayDetail";
 import { VerdictChip, ago, when, isRunning, plural, postJson, primaryButton, quietButton, severityBar } from "./shared";
 
-type Payload = { env: string; items: InboxItem[]; track: TrackRecord; contained: number; sourceError: string | null };
+type Payload = {
+  env: string;
+  items: InboxItem[];
+  track: TrackRecord;
+  contained: number;
+  /** Every open detection, and how many are on hosts that aren't listed. */
+  openTotal: number;
+  elsewhere: number;
+  sourceError: string | null;
+  /** What each kind of detection means, by name. */
+  meanings?: Record<string, string>;
+};
 
 const KIND_ICON = { host: Server, identity: UserRound, detection: ShieldAlert };
 /** Medium and up. Below this, rows are folded away until asked for. */
@@ -41,6 +57,10 @@ const isSettled = (i: InboxItem) => Boolean(i.investigation?.decision) && i.newS
 const canWait = (i: InboxItem) => i.open && !isRunning(i.investigation) && !isApplying(i) && !isSettled(i);
 /** A finished investigation is decided on its own page, next to its evidence. */
 export const canDecide = (i: InboxItem) => canWait(i) && !isUndecided(i);
+
+/** Several detections on one host, and nothing else deciding them. */
+const canSplit = (i: InboxItem) =>
+  i.open && Boolean(i.subject.aid) && !isRunning(i.investigation) && !isApplying(i) && !isUndecided(i) && (i.subject.undecided ?? i.subject.detections.filter((d) => !d.recorded).length) > 1;
 
 type Section = { id: string; title: string; folded?: boolean; items: InboxItem[] };
 
@@ -84,19 +104,22 @@ function summary(sections: Section[]): string {
 export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
   const router = useRouter();
   const toast = useToast();
-  const [data, setData] = useState<Payload | null>(null);
+  const [data, setData] = useState<Payload | null>(() => recall<Payload>("today:data") ?? null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState<Set<string>>(() => new Set());
-  const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState<string | null>(null);
+  const [query, setQuery] = useKept("today:query", () => "");
+  const [picked, setPicked] = useKept<string | null>("today:picked", () => null);
   const [drawer, setDrawer] = useState(false);
   const [matching, setMatching] = useState<{ id: string; title: string } | null>(null);
+  const [timeline, setTimeline] = useState<{ aid: string; name: string } | null>(null);
   const [asking, setAsking] = useState<{ key: string; what: Asking } | null>(null);
   /** When this list was last looked at, before now. */
   const [since, setSince] = useState<number | null>(null);
-  const [unfolded, setUnfolded] = useState<Set<string>>(() => new Set());
+  const [unfolded, setUnfolded] = useKept<Set<string>>("today:unfolded", () => new Set());
   const listRef = useRef<HTMLDivElement>(null);
+  const paneRef = useRef<HTMLElement>(null);
+  const showShortcuts = useShortcuts();
 
   const loadedAt = useRef(0);
   const dataRef = useRef<Payload | null>(null);
@@ -119,7 +142,7 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
         if (!r.ok) throw new Error("Open detections couldn't load. Try again.");
         const next = (await r.json()) as Payload;
         // Nothing moves under someone who is about to confirm.
-        if (quiet && (next.sourceError || askingRef.current)) return;
+        if (askingRef.current || (quiet && next.sourceError)) return;
         const before = dataRef.current;
         if (quiet && before && before.env === next.env) {
           // Detected since the last look, not just unseen: deciding some of a
@@ -143,8 +166,16 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
     [router],
   );
 
+  // Coming back: what was here is on screen already, so catch up behind it.
+  useKeptScroll("today", data !== null);
   useEffect(() => {
+    if (data) keep("today:data", data);
+  }, [data]);
+  const [returned] = useState(data !== null);
+  useEffect(() => {
+    if (returned) void refreshLocal().catch(() => {});
     void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
   // Keep the list current while it's on screen, and in the background only for
@@ -270,7 +301,6 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
   const visible = sections.filter(isOpen).flatMap((s) => s.items);
   const current = visible.find((i) => i.subject.key === picked) ?? visible[0] ?? null;
   const top = all.find((s) => s.id === "open")?.items.slice(0, 3) ?? [];
-  const openCount = (data?.items ?? []).reduce((n, i) => n + i.subject.detections.length + i.subject.omitted, 0);
   const track = data?.track;
 
   const isNew = (i: InboxItem) => since !== null && i.open && Date.parse(i.subject.newestAt ?? "") > since;
@@ -291,8 +321,22 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
     if (currentKey && picked !== currentKey) setPicked(currentKey);
   }, [currentKey, picked]);
 
-  const focusRow = (key: string) =>
-    requestAnimationFrame(() => listRef.current?.querySelector<HTMLButtonElement>(`button[data-row="${CSS.escape(key)}"]`)?.focus());
+  const focusRow = (key: string, preventScroll = false) =>
+    requestAnimationFrame(() => listRef.current?.querySelector<HTMLButtonElement>(`button[data-row="${CSS.escape(key)}"]`)?.focus({ preventScroll }));
+
+  // Back on the row that was left, ready for the next key.
+  useEffect(() => {
+    if (returned && currentKey && document.activeElement === document.body) focusRow(currentKey, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Beside the list there may be no room for the details. */
+  const paneShown = () => Boolean(paneRef.current?.offsetParent);
+  /** Moves to a button in the details: the one asked for, or the main one. */
+  const focusAction = (selector: string) => {
+    const root = drawer ? document.querySelector('[role="dialog"][aria-modal="true"]:not([aria-hidden="true"])') : paneRef.current;
+    root?.querySelector<HTMLElement>(selector)?.focus();
+  };
 
   /** Move on from a row that is about to leave the list. */
   const advance = (key: string) => {
@@ -331,7 +375,7 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
   const choose = (key: string) => {
     setAsking(null);
     setPicked(key);
-    if (!window.matchMedia("(min-width: 80rem)").matches) setDrawer(true);
+    if (!paneShown()) setDrawer(true);
   };
 
   const move = (by: 1 | -1) => {
@@ -345,18 +389,17 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
   // Arrow keys inside the list, letters anywhere on the page. A letter only
   // opens the confirmation; it never changes anything by itself.
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !(e.target as HTMLElement).dataset.row) return;
+    const row = (e.target as HTMLElement).dataset.row;
+    if (e.key === "Enter" && row && row === currentKey && paneShown()) {
+      e.preventDefault();
+      return focusAction("[data-act]");
+    }
+    if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !row) return;
     e.preventDefault();
     move(e.key === "ArrowDown" ? 1 : -1);
   };
-  const onLetter = useRef<(e: KeyboardEvent) => void>(() => {});
-  onLetter.current = (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || !current) return;
-    const el = e.target as HTMLElement;
-    if (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
-    // Another panel is open on top of the list.
-    if (document.querySelector('[role="dialog"]:not([aria-hidden="true"])') && !drawer) return;
-    const key = e.key.toLowerCase();
+  useLetters((key) => {
+    if (!current) return false;
     if (key === "j" || key === "k") move(key === "j" ? 1 : -1);
     else if (key === "f" && canDecide(current)) setAsking({ key: current.subject.key, what: "false_positive" });
     else if (key === "t" && canDecide(current)) setAsking({ key: current.subject.key, what: "true_positive" });
@@ -364,19 +407,20 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
     else if ((key === "f" || key === "t") && isUndecided(current)) {
       const { id } = current.investigation!;
       toast("Decide this one next to its evidence.", { action: { label: "Open it", onClick: () => router.push(`/investigations/${id}`) } });
-    } else return;
-    e.preventDefault();
-  };
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => onLetter.current(e);
-    document.addEventListener("keydown", h);
-    return () => document.removeEventListener("keydown", h);
-  }, []);
+    } else if (key === "i") focusAction("[data-start]");
+    else if (key === "o") {
+      const inv = current.investigation;
+      const to = inv && inv.status !== "failed" && inv.status !== "stopped" ? `/investigations/${inv.id}` : hostHref(current.subject.hostname, current.subject.aid);
+      if (to) router.push(to);
+    } else return false;
+    return true;
+  }, drawer);
 
   const detail = current && (
     <TodayDetail
       key={current.subject.key}
       item={current}
+      meanings={data?.meanings}
       irEnabled={irEnabled}
       busy={starting.has(current.subject.key)}
       onStart={() => void start(current.subject.key, true)}
@@ -384,7 +428,10 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
       canWait={canWait(current)}
       applying={isApplying(current)}
       asking={asking?.key === current.subject.key ? asking.what : null}
-      onAsk={(what) => setAsking(what && { key: current.subject.key, what })}
+      onAsk={(what) => {
+        setAsking(what && { key: current.subject.key, what });
+        if (!what && !drawer) focusRow(current.subject.key);
+      }}
       onVerdict={(v, title) => onVerdict(current.subject.key, v, title)}
       onLater={(until, label) => void onLater(current.subject.key, until, label)}
       onBringBack={() => void snooze(current.subject.key, null)}
@@ -392,11 +439,19 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
         setDrawer(false);
         setMatching({ id: current.investigation!.id, title: current.subject.title });
       }}
+      onTimeline={
+        canSplit(current)
+          ? () => {
+              setDrawer(false);
+              setTimeline({ aid: current.subject.aid!, name: current.subject.title });
+            }
+          : undefined
+      }
     />
   );
 
   return (
-    <div className="mx-auto w-full max-w-[84rem]">
+    <div className="@container mx-auto w-full max-w-[84rem]">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-3xl font-semibold tracking-tight text-white">Today</h1>
@@ -424,7 +479,7 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
 
       {data && !data.sourceError && (
         <ul className="mt-4 flex flex-wrap gap-2 text-[13px]">
-          <Fact href="/queue" value={openCount} label={openCount === 1 ? "open detection" : "open detections"} />
+          <Fact href="/queue" value={data.openTotal} label={data.openTotal === 1 ? "open detection" : "open detections"} />
           <Fact href="/hosts#contained" value={data.contained} label={data.contained === 1 ? "host isolated" : "hosts isolated"} />
           {fresh.length > 0 && (
             <li>
@@ -459,7 +514,7 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
         </div>
       )}
 
-      <div className="mt-6 gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_27rem]">
+      <div className="mt-6 gap-6 @min-[52rem]:grid @min-[52rem]:grid-cols-[minmax(0,1fr)_27rem]">
         <div ref={listRef} onKeyDown={onKeyDown}>
           {(data?.items.length ?? 0) > 6 && (
             <label className="mb-5 flex items-center gap-2.5 rounded-lg border border-neutral-800 px-3 focus-within:border-neutral-600">
@@ -527,15 +582,22 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
               </section>
             );
           })}
+          {(data?.elsewhere ?? 0) > 0 && !query && (
+            <p className="mb-4 text-sm text-amber-300">
+              {plural(data!.elsewhere, "more open detection")} {data!.elsewhere === 1 ? "is" : "are"} on hosts that didn&apos;t fit here. They show up as you work through these, or{" "}
+              <Link href="/hosts" className="underline underline-offset-4 hover:text-amber-100">look up a host</Link>.
+            </p>
+          )}
           {visible.length > 1 && (
-            <p className="hidden text-xs text-neutral-500 xl:block">
-              <Key>J</Key> and <Key>K</Key> move, <Key>F</Key> false positive, <Key>T</Key> true positive, <Key>R</Key> remind me. You always confirm first.
+            <p className="hidden items-center gap-x-1.5 text-xs text-neutral-500 [@media(hover:hover)]:flex">
+              <Key>J</Key> <Key>K</Key> move, <Key>Enter</Key> act on a row,
+              <button type="button" onClick={showShortcuts} className="underline underline-offset-4 hover:text-neutral-200">all shortcuts</button>
             </p>
           )}
         </div>
 
         {/* Beside the list on wide screens, a drawer everywhere else. */}
-        <aside aria-label="Details" className="hidden xl:block">
+        <aside ref={paneRef} aria-label="Details" className="hidden @min-[52rem]:block">
           {current ? (
             <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-xl border border-neutral-800 bg-neutral-900/40 p-5">{detail}</div>
           ) : !data && loading ? (
@@ -550,13 +612,10 @@ export default function TodayClient({ irEnabled }: { irEnabled: boolean }) {
       <SnackPanel open={Boolean(matching)} onClose={() => setMatching(null)} title="More of the same" subtitle={matching?.title}>
         {matching && <Matching key={matching.id} id={matching.id} expanded onDone={onMatched} />}
       </SnackPanel>
+      <TimelinePanel host={timeline} onClose={() => setTimeline(null)} onDone={onMatched} />
     </div>
   );
 }
-
-const Key = ({ children }: { children: string }) => (
-  <kbd className="rounded border border-neutral-700 px-1 font-sans text-neutral-400">{children}</kbd>
-);
 
 function Fact({ href, value, label }: { href: string; value: number; label: string }) {
   return (
@@ -586,6 +645,11 @@ function Row({ item, selected, fresh, busy, onPick }: { item: InboxItem; selecte
         ? inv.headline
         : `${names.slice(0, 2).join(", ")}${names.length > 2 ? ` and ${names.length - 2} more` : ""}`;
   const count = subject.detections.length + subject.omitted;
+  const chip = inv?.decision ? (
+    <VerdictChip verdict={inv.decision} />
+  ) : inv?.status === "ready" && inv.verdict ? (
+    <VerdictChip verdict={inv.verdict} prefix={inv.verdict === "inconclusive" ? undefined : "Likely"} />
+  ) : null;
   return (
     <li>
       <button
@@ -593,8 +657,8 @@ function Row({ item, selected, fresh, busy, onPick }: { item: InboxItem; selecte
         data-row={subject.key}
         aria-current={selected || undefined}
         onClick={onPick}
-        className={`flex w-full min-w-0 items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-neutral-900/70 focus-visible:-outline-offset-2 ${
-          selected ? "xl:bg-neutral-900" : ""
+        className={`flex w-full min-w-0 items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-neutral-900/70 focus-visible:-outline-offset-2! ${
+          selected ? "@min-[52rem]:bg-neutral-900" : ""
         }`}
       >
         <span className={`h-10 w-1 shrink-0 rounded-full ${severityBar(subject.severity)}`} />
@@ -609,22 +673,19 @@ function Row({ item, selected, fresh, busy, onPick }: { item: InboxItem; selecte
               (fresh || (leftover && inv?.decision)) && <span className="shrink-0 text-xs text-amber-300">{fresh ? "New" : "More to decide"}</span>
             )}
           </span>
+          {chip && <span className="my-1 block sm:hidden">{chip}</span>}
           <span className="mt-0.5 block truncate text-sm text-neutral-400">{line}</span>
           <span className="mt-0.5 block truncate text-xs text-neutral-500">
             {subject.severityName} · {plural(count, "detection")}
             {subject.newestAt ? ` · ${ago(subject.newestAt)}` : ""}
             {snoozedUntil ? ` · back ${when(snoozedUntil)}` : ""}
-            {related ? ` · linked to ${related.others.length === 1 ? related.others[0] : `${related.others.length} other hosts`}` : ""}
+            {related && !related.builtIn ? ` · linked to ${related.others.length === 1 ? related.others[0].hostname : `${related.others.length} other hosts`}` : ""}
           </span>
         </span>
         {(busy || isRunning(inv) || isApplying(item)) && (
           <Loader2 className="h-4 w-4 shrink-0 animate-spin text-neutral-400" aria-label={isApplying(item) ? "Updating Falcon" : "Investigating"} />
         )}
-        {inv?.decision ? (
-          <VerdictChip verdict={inv.decision} />
-        ) : inv?.status === "ready" && inv.verdict ? (
-          <VerdictChip verdict={inv.verdict} prefix={inv.verdict === "inconclusive" ? undefined : "Likely"} />
-        ) : null}
+        {chip && <span className="hidden shrink-0 sm:block">{chip}</span>}
         <ChevronRight className="h-4 w-4 shrink-0 text-neutral-600" />
       </button>
     </li>
