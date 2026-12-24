@@ -5,9 +5,12 @@ import { postureSnapshots } from "@/lib/db/schema";
 import type { Recorded } from "./series";
 import { POSTURE_SCHEMA_VERSION, emptyPostureMetrics, type PostureMetrics, type PostureSnapshot } from "./types";
 
-// Reads the daily record (posture_snapshots). No Falcon calls.
+// Reads the daily record (posture_snapshots). No Falcon calls. Rows from an
+// older version counted differently, so nothing here reads them.
 
 const DEFAULT_LIMIT = 60;
+
+const current = (envId: string) => and(eq(postureSnapshots.envId, envId), eq(postureSnapshots.schemaVersion, POSTURE_SCHEMA_VERSION));
 
 function decodeRow(row: {
   id: number;
@@ -40,7 +43,7 @@ export function getRecentSnapshots(envId: string, limit = DEFAULT_LIMIT): Postur
   const rows = db()
     .select()
     .from(postureSnapshots)
-    .where(eq(postureSnapshots.envId, envId))
+    .where(current(envId))
     .orderBy(desc(postureSnapshots.capturedAt))
     .limit(limit)
     .all();
@@ -52,7 +55,7 @@ export function countSnapshots(envId: string): number {
   const row = db()
     .select({ c: sql<number>`count(*)` })
     .from(postureSnapshots)
-    .where(eq(postureSnapshots.envId, envId))
+    .where(current(envId))
     .get() as { c: number } | undefined;
   return row?.c ?? 0;
 }
@@ -62,13 +65,7 @@ export function getRecords(envId: string, since: number): Recorded[] {
   return db()
     .select()
     .from(postureSnapshots)
-    .where(
-      and(
-        eq(postureSnapshots.envId, envId),
-        eq(postureSnapshots.schemaVersion, POSTURE_SCHEMA_VERSION),
-        gte(postureSnapshots.capturedAt, new Date(since).toISOString()),
-      ),
-    )
+    .where(and(current(envId), gte(postureSnapshots.capturedAt, new Date(since).toISOString())))
     .orderBy(asc(postureSnapshots.capturedAt))
     .all()
     .map(decodeRow)

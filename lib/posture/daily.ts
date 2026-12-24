@@ -1,4 +1,5 @@
 import "server-only";
+import { isBusy } from "@/lib/chat/in-flight";
 import { getActiveEnvironment, getActiveEnvironmentId } from "@/lib/config/environments";
 import { getDailyRecord } from "@/lib/config/store";
 import { due } from "./due";
@@ -34,9 +35,10 @@ export function recordNow(): Promise<CaptureResult> {
     }));
 }
 
-/** What the timer does each time it goes off. */
+/** What the timer does each time it goes off. It waits while an agent is
+ *  working, and covers the active environment only. */
 export async function recordIfDue(now = Date.now()): Promise<CaptureResult | null> {
-  if (!getDailyRecord() || !configured() || state.running) return null;
+  if (!getDailyRecord() || !configured() || state.running || isBusy()) return null;
   const envId = getActiveEnvironmentId();
   const day = new Date(now).setHours(0, 0, 0, 0);
   const t = state.tries.get(envId);

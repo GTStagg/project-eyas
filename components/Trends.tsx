@@ -196,7 +196,7 @@ function Bars({ list }: { list: Day[] }) {
                   const next = step(e, i, list.length);
                   if (next !== null) (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
                 }}
-                className={`flex h-full min-w-0 flex-1 cursor-default flex-col-reverse items-center gap-0.5 px-px focus-visible:-outline-offset-2! ${tip === i ? "bg-neutral-900" : ""}`}
+                className={`flex h-full min-w-0 flex-1 cursor-default flex-col-reverse items-center gap-0.5 ${list.length > 31 ? "px-[0.5px] sm:px-px" : "px-px"} focus-visible:-outline-offset-2! ${tip === i ? "bg-neutral-900" : ""}`}
               >
                 {BANDS.map(
                   (b) =>

@@ -93,11 +93,15 @@ console.log("stored");
 {
   const { bootstrapDb } = await imp("lib/db/bootstrap.ts");
   check("database ready", (await bootstrapDb()).ok);
+  const { recordIfDue, recordStatus } = await imp("lib/posture/daily.ts");
+  const { getActiveEnvironmentId } = await imp("lib/config/environments.ts");
+  check("a fresh install records nothing and doesn't fail", (await recordIfDue()) === null && recordStatus(getActiveEnvironmentId()).ready === false);
   const { rawDb } = await imp("lib/db/client.ts");
-  const { getRecords } = await imp("lib/posture/trend.ts");
+  const { getRecords, getRecentSnapshots } = await imp("lib/posture/trend.ts");
   const add = rawDb().prepare("INSERT INTO posture_snapshots (captured_at, env_id, schema_version, metrics_json, partial) VALUES (?, ?, ?, ?, 0)");
   const today = new Date().toISOString();
   add.run(today, "a", POSTURE_SCHEMA_VERSION - 1, "{}");
+  check("one from an older version doesn't count as today's", getRecentSnapshots("a", 1).length === 0);
   add.run(today, "a", POSTURE_SCHEMA_VERSION, JSON.stringify(emptyPostureMetrics()));
   add.run(today, "b", POSTURE_SCHEMA_VERSION, JSON.stringify(emptyPostureMetrics()));
   check("numbers counted the old way are never charted beside new ones", getRecords("a", 0).length === 1);

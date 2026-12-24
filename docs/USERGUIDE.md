@@ -207,7 +207,7 @@ What the AI proposed, what you decided, and what happened in Falcon: verdicts fr
 
 ### Daily record
 
-Falcon only shows today's totals, so Eyas writes them down once a day while it's running. It reads counts only, uses no Claude credit, and keeps them in Eyas's own database. Turn it on or off with **Record every day** on `/scorecard`, or press **Record today now**. If Eyas wasn't running on a day, that day is a gap. The **Daily record** card on `/status` shows the latest capture and whether it was complete.
+Falcon only shows today's totals, so Eyas writes them down once a day while it's running. It reads counts only, uses no Claude credit, and keeps them in Eyas's own database. Turn it on or off with **Record every day** on `/scorecard`, or press **Record today now**. It covers the environment you're working in, so a day when Eyas wasn't running, or was on another environment, is a gap. The **Daily record** card on `/status` shows the latest capture and whether it was complete.
 
 ### Operations scorecard (`/scorecard`)
 

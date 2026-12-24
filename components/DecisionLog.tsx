@@ -99,7 +99,7 @@ export default function DecisionLog() {
         right={
           <button type="button" className={quietButton} onClick={save} disabled={shown.length === 0}>
             <Download className="h-4 w-4" strokeWidth={1.75} />
-            Export {shown.length > 0 ? plural(shown.length, "decision") : "to a spreadsheet"}
+            Export {shown.length > 0 ? plural(shown.length, "row") : "to a spreadsheet"}
           </button>
         }
       />

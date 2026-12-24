@@ -20,7 +20,8 @@
 ### Changed
 - **Eyas now records the day's totals once a day while it's running.** This used to be off
   unless you had set up the scheduler, and the page didn't say so. It reads counts from
-  Falcon, uses no Claude credit, and keeps them in Eyas's own database. The switch is on
+  Falcon for the environment you're working in, uses no Claude credit, and keeps them in
+  Eyas's own database. The switch is on
   Scorecard, and changing it is noted in the settings history.
 - The daily totals are now Falcon's own counts instead of what fitted in one page of results.
   Older records counted differently, so the lines start fresh.
