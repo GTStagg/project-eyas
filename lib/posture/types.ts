@@ -1,13 +1,13 @@
-import "server-only";
-
 // Shape of a single posture capture. Every metric is `number | null`; null means
 // the category could not be captured for this tenant (missing scope, upstream
 // error, or a parse miss) — the snapshot's `partial` flag is set when any metric
 // is null. Add fields freely: the storage column is JSON (posture_snapshots.
 // metrics_json), so new metrics need no migration. Bump POSTURE_SCHEMA_VERSION
-// only when the shape changes in a way a reader must branch on.
+// when a number starts to mean something else: readers only use the current one,
+// so a changed count never looks like a change in the tenant. Version 2 counts
+// everything through Falcon's totals; version 1 counted one capped page.
 
-export const POSTURE_SCHEMA_VERSION = 1;
+export const POSTURE_SCHEMA_VERSION = 2;
 
 export type Metric = number | null;
 
@@ -18,25 +18,20 @@ export type PostureMetrics = {
     high: Metric;
     contained_hosts: Metric;
     at_risk_hosts: Metric;
-    campaigns: Metric;
   };
   vulns: {
     open_critical: Metric;
     open_high: Metric;
-    kev: Metric;
-    actively_exploited: Metric;
-    affected_hosts: Metric;
+    /** On CISA's list or used in attacks (lib/vulnerabilities/signals.ts). */
+    exploited: Metric;
   };
   coverage: {
     managed: Metric;
     unmanaged: Metric;
+    /** Not seen for 30 days. */
     stale_hosts: Metric;
-    privileged_accounts: Metric;
-    local_admins: Metric;
-    suspicious_apps: Metric;
   };
   identity: {
-    risky_entities: Metric;
     idp_detections_7d: Metric;
     policy_rules_enabled: Metric;
   };
@@ -77,25 +72,18 @@ export function emptyPostureMetrics(): PostureMetrics {
       high: null,
       contained_hosts: null,
       at_risk_hosts: null,
-      campaigns: null,
     },
     vulns: {
       open_critical: null,
       open_high: null,
-      kev: null,
-      actively_exploited: null,
-      affected_hosts: null,
+      exploited: null,
     },
     coverage: {
       managed: null,
       unmanaged: null,
       stale_hosts: null,
-      privileged_accounts: null,
-      local_admins: null,
-      suspicious_apps: null,
     },
     identity: {
-      risky_entities: null,
       idp_detections_7d: null,
       policy_rules_enabled: null,
     },

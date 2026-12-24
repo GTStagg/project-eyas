@@ -10,6 +10,7 @@ import {
   Fingerprint,
   History,
   KeyRound,
+  ListChecks,
   Lock,
   MessageSquare,
   Network,
@@ -216,6 +217,12 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Daily briefing",
         description: "One-page security report to print or send",
         icon: FileText,
+      },
+      {
+        href: "/decisions",
+        label: "Decision log",
+        description: "What the AI proposed, what you approved and what Falcon confirmed, to export (audit)",
+        icon: ListChecks,
       },
       {
         href: "/scorecard",

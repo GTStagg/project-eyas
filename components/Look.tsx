@@ -6,12 +6,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Copy } from "lucide-react";
+import { ArrowRight, Copy, Waypoints } from "lucide-react";
 import { hostHref, parseHostRef } from "@/lib/hosts/host-ref";
 import type { DetectionsResult, HostResult } from "@/lib/hosts/detail";
 import type { LookResult } from "@/lib/hosts/look";
 import { parseLook, type LookHost, type LookKind } from "@/lib/look";
 import SnackPanel from "./SnackPanel";
+import { useSpread } from "./spreadContext";
 import { useToast } from "./ToastProvider";
 import { ago, plural, severityBar } from "./investigations/shared";
 import { NeedsAccess, SkeletonRows, StatTile, quietButton, smallButton } from "./ui";
@@ -37,11 +38,11 @@ export default function LookProvider({ children }: { children: ReactNode }) {
       <SnackPanel
         open={open}
         onClose={close}
-        onTop
+        level={2}
         title={target ? (target.label ?? target.value) : ""}
         subtitle={target ? (target.label && target.kind === "file" ? `${KIND.file} · ${target.value.slice(0, 16)}…` : KIND[target.kind]) : ""}
       >
-        {target && <Body key={`${target.kind}:${target.value}`} target={target} show={show} />}
+        {target && <Body key={`${target.kind}:${target.value}`} target={target} show={show} close={close} />}
       </SnackPanel>
     </Ctx.Provider>
   );
@@ -91,8 +92,8 @@ function useGet<T>(url: string | null) {
   return { ...state, retry: () => setAttempt((n) => n + 1) };
 }
 
-function Body({ target, show }: { target: Target; show: (t: Target) => void }) {
-  return target.kind === "host" ? <HostLook id={target.value} /> : <Elsewhere kind={target.kind} value={target.value} show={show} />;
+function Body({ target, show, close }: { target: Target; show: (t: Target) => void; close: () => void }) {
+  return target.kind === "host" ? <HostLook id={target.value} /> : <Elsewhere kind={target.kind} value={target.value} label={target.label} show={show} close={close} />;
 }
 
 function Waiting({ error, retry }: { error: string | null; retry: () => void }) {
@@ -112,7 +113,8 @@ function Waiting({ error, retry }: { error: string | null; retry: () => void }) 
   );
 }
 
-function Elsewhere({ kind, value, show }: { kind: "file" | "account"; value: string; show: (t: Target) => void }) {
+function Elsewhere({ kind, value, label, show, close }: { kind: "file" | "account"; value: string; label?: string; show: (t: Target) => void; close: () => void }) {
+  const spread = useSpread();
   const { data, error, retry } = useGet<Extract<LookResult, { ok: true }>>(`/api/look?${new URLSearchParams({ kind, value })}`);
   if (!data) return <Waiting error={error} retry={retry} />;
   const { activity: a, seen, seenMore } = data;
@@ -137,6 +139,20 @@ function Elsewhere({ kind, value, show }: { kind: "file" | "account"; value: str
         </p>
       )}
       {a && a.hosts.length > 0 && <Hosts title={`Where it set off detections${some ? `, from the newest ${a.read}` : ""}`} hosts={a.hosts} counted />}
+      {a && a.hosts.length > 1 && (
+        <button
+          type="button"
+          className={quietButton}
+          onClick={() => {
+            const v = parseLook(kind, value);
+            if (!v) return;
+            close();
+            spread.show({ anchor: { kind, values: [v] }, label: label ?? v });
+          }}
+        >
+          <Waypoints className="h-3.5 w-3.5" /> See how far it spread
+        </button>
+      )}
       {seen && seen.length > 0 && <Hosts title={kind === "file" ? "Where it ran" : "Where it last signed in"} hosts={seen} />}
       {a && a.kinds.length > 0 && (
         <Part title="What it set off">

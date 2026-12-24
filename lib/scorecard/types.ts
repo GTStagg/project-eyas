@@ -1,18 +1,8 @@
 import "server-only";
 
-// Shape of the agentic-SOC scorecard — a deterministic readout of what THIS
-// console has accomplished (incident-response engagements run, gated actions
-// reviewed, detections resolved), how much agentic work it did across every
-// surface, and how the tenant's posture moved while it operated. Pure local-DB
-// aggregation: no LLM, no upstream Falcon calls. Each section is empty-safe so
-// a fresh install renders zeros/empty states rather than throwing.
-//
-// All three sections are scoped to the active environment: operations read
-// ir_runs filtered by env_id, activity reads cost_log filtered by env_id, and
-// posture reads the per-env posture_snapshots trend. Pre-attribution rows
-// (env_id NULL) are excluded rather than blended across separate tenants.
-
-export type MetricDirection = "up" | "down" | "flat";
+// Shape of the scorecard: what was done from this console. Read from Eyas's own
+// database, for the active environment only. Rows from before environments were
+// recorded (env_id NULL) are left out rather than mixed in.
 
 // Incident-response engagements run from this console, aggregated over the
 // trailing window. Durations are in ms. "Prev" fields cover the immediately
@@ -45,31 +35,11 @@ export type ActivityMetrics = {
   bySurface: ActivitySurface[];
 };
 
-// A single posture headline lifted from the Feature 1 trend. `delta` is
-// current − previous (null when either side is null); `direction` mirrors it.
-export type PostureHeadline = {
-  key: string;
-  label: string;
-  current: number | null;
-  previous: number | null;
-  delta: number | null;
-  direction: MetricDirection;
-  // For coloring: true when a *decrease* is the good outcome (detections,
-  // vulns, unmanaged hosts). false for metrics where up is good.
-  lowerIsBetter: boolean;
-};
-export type PostureDigest = {
-  available: boolean; // false until there are >=2 snapshots with a usable previous
-  windowDays: number; // actual gap the trend used
-  headlines: PostureHeadline[];
-};
-
 export type Scorecard = {
   windowDays: number;
   generatedAt: string;
   operations: OperationsMetrics;
   activity: ActivityMetrics;
-  posture: PostureDigest;
 };
 
 export function emptyOperations(): OperationsMetrics {
@@ -89,8 +59,4 @@ export function emptyOperations(): OperationsMetrics {
 
 export function emptyActivity(): ActivityMetrics {
   return { totalRuns: 0, totalRunsPrev: 0, iterations: 0, bySurface: [] };
-}
-
-export function emptyPosture(): PostureDigest {
-  return { available: false, windowDays: 0, headlines: [] };
 }

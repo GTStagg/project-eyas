@@ -212,17 +212,16 @@ function PostureHistoryCard({
             Daily record
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-neutral-400">
-            A daily record of detections, vulnerabilities, coverage, and policy
-            posture, so you can see how this tenant moves week over week.
+            The day's totals, kept so{" "}
+            <a href="/scorecard" className="text-neutral-200 underline underline-offset-4">Scorecard</a>{" "}
+            can show how they move. Turn it on or off there.
           </p>
         </div>
       </div>
 
       {count === 0 ? (
         <div className="mt-6 rounded-lg border border-neutral-800 bg-neutral-950/60 p-4 text-sm text-neutral-400">
-          No snapshots captured yet. Once the daily capture is turned on, the
-          first record appears automatically; trends compare each capture with
-          the one from about a week earlier.
+          No snapshots captured yet.
         </div>
       ) : (
         <Group title="Latest capture">

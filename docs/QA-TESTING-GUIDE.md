@@ -292,7 +292,7 @@ Run dev with `npm run dev` (port 3000). Standalone notes live in a dedicated sec
 - `/api/health` cached 30s with in-flight de-dup; `?force=1` skips the cache but still requires auth.
 - Anthropic gateway (when configured) returns "ok with note" instead of failing on `/v1/models` 404.
 - The **Daily record** card shows the latest capture time, the **snapshots stored** count, and coverage ("All areas captured" or "Partial — some areas unavailable"). Before the first run it reads "No snapshots captured yet".
-- `GET /api/posture/snapshots` (session-authed) returns `ok: true` with the stored snapshots and a `trend` object; leaf-metric `delta` values are null until a second snapshot exists, then fill in week-over-week. Spec: `tests/posture-status.spec.ts`.
+- `GET /api/posture/record` (session-authed) returns the recorded days and whether recording is on. Spec: `tests/posture-status.spec.ts`.
 
 **Broken signals**
 
@@ -308,19 +308,25 @@ Run dev with `npm run dev` (port 3000). Standalone notes live in a dedicated sec
 
 **Expected**
 
-- Three sections render: **Agentic operations** (engagements run, median time to close, detections resolved, actions reviewed = allowed / declined / expired), **Agentic activity** (workflows run, total iterations, per-area breakdown), **Posture movement** (per-metric headlines, emerald when the move favors the tenant, amber when it doesn't).
-- Trailing-30-day window, compared with the prior 30 days. Everything is **computed locally** — no AI, no Falcon calls.
+- **New detections each day** (30 / 90 days, by severity, counted by Falcon) and **Where things stand** (a line per daily total, a gap for a day that wasn't recorded) come first, each with a table. **Record every day** is on by default; switching it adds a "daily record" entry to the settings history. One record a day, at most three tries after a failure.
+- Then **Incident response** (engagements run, median time to close, detections resolved, actions reviewed = allowed / declined / expired) and **Work done with Claude** (workflows run, total iterations, per-area breakdown).
+- Trailing-30-day window, compared with the prior 30 days. These two are **computed locally** — no AI, no Falcon calls.
 - **Tenant-scoped:** counts cover the active environment only; pre-attribution rows (`env_id` NULL, from before the ledger was env-stamped) are excluded, not blended in.
-- Fresh install / quiet tenant reads as zeros per section (explicit empty states); posture movement stays blank until at least two snapshots exist.
+- Fresh install / quiet tenant reads as zeros per section (explicit empty states); the lines start with the second record.
 - Spec: `tests/scorecard.spec.ts`.
 
 **Broken signals**
 
 - Counts blend tenants or don't change when you switch environments → env-scoping regressed (`lib/scorecard/compute.ts` env filter).
-- Posture movement shows numbers with only one snapshot stored → trend gate regressed (needs ≥2).
+- A missing day is drawn as zero or joined by a line → gaps regressed (`lib/posture/series.ts`, `test:trends`).
+- Records from an older version appear on the chart → `POSTURE_SCHEMA_VERSION` filter regressed.
 - A surface shows a raw key (e.g. `investigate:fingerprint`) instead of a friendly label → `SURFACE_LABEL` / `humanizeSurface` missing an entry.
 
 ---
+
+**Decision log (`/decisions`)** — deny a request in chat and allow one: both appear, with the proposal, the answer and the result. A dry run is not a decision. The export holds exactly the rows shown, and a cell starting with `=`, `+`, `-` or `@` opens as text. Rows can't be edited or deleted in the database. `test:decisions`.
+
+**Spread map** — "Show spread" on Detections, "See how far it spread" on Today and in quick look. Hosts are in order of first detection in 30 days, picking an account dims the other hosts, and Windows programs carry a caveat. It never says one host caused the next. `test:spread`.
 
 ## 13. Scheduler (`/scheduler`-relevant endpoints)
 
@@ -329,7 +335,7 @@ Run dev with `npm run dev` (port 3000). Standalone notes live in a dedicated sec
 **Expected**
 
 - Registered jobs run on their cadence; output lands in the relevant data file / log; cost log records `scheduled:<job>` attribution.
-- `posture-snapshot` **arms without a webhook** (`requiresWebhook: false`) — it writes a posture row to `data/eyas.db` locally, so it runs even when `OUTBOUND_WEBHOOK_URL` is unset. Delivery jobs (briefing, release-watcher) skip with a soft bootError when no webhook is configured.
+- `posture-snapshot` is optional: Eyas records once a day by itself. The job only sets the hour. It **arms without a webhook** (`requiresWebhook: false`) — it writes a posture row to `data/eyas.db` locally, so it runs even when `OUTBOUND_WEBHOOK_URL` is unset. Delivery jobs (briefing, release-watcher) skip with a soft bootError when no webhook is configured.
 - Disabling a job by removing it from `SCHEDULES` removes it from the manifest on next boot.
 
 **Broken signals**

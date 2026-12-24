@@ -2,10 +2,11 @@
 
 import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MessageSquare } from "lucide-react";
+import { MessageSquare, Waypoints } from "lucide-react";
 import { reconstructPrimer, type Campaign, type CampaignType } from "@/lib/queue/campaigns";
 import { buildPrimerHref } from "@/components/primerHandoff";
 import HostLink from "./HostLink";
+import { useSpread } from "./spreadContext";
 import { Section, SeverityBadge, quietButton, smallButton } from "./ui";
 
 const TYPE_LABEL: Record<CampaignType, string> = {
@@ -29,6 +30,7 @@ function relativeAge(iso?: string): string {
 export default function CampaignsPanel({ campaigns }: { campaigns: Campaign[] }) {
   const router = useRouter();
   const [all, setAll] = useState(false);
+  const spread = useSpread();
   return (
     <Section title="Linked across hosts" count={campaigns.length} hint="The same activity on more than one host, so work them together.">
       <ul className="divide-y divide-neutral-800 overflow-hidden rounded-xl border border-neutral-800">
@@ -59,15 +61,23 @@ export default function CampaignsPanel({ campaigns }: { campaigns: Campaign[] })
                 {c.detection_count} detections, latest {relativeAge(c.latest_ts)} ago
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => router.push(buildPrimerHref(reconstructPrimer(c)))}
-              title="Claude builds the timeline and lists every affected host"
-              className={smallButton}
-            >
-              <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.75} />
-              Reconstruct
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {c.spread && (
+                <button type="button" onClick={() => spread.show({ anchor: c.spread!, label: c.artifact_label, primer: reconstructPrimer(c) })} title="Every host and account, in order" className={smallButton}>
+                  <Waypoints className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  Show spread
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => router.push(buildPrimerHref(reconstructPrimer(c)))}
+                title="Claude builds the timeline and lists every affected host"
+                className={smallButton}
+              >
+                <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Reconstruct
+              </button>
+            </div>
           </li>
         ))}
       </ul>

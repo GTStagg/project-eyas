@@ -1,6 +1,8 @@
 // Shared shapes for investigations. Types only, so client components can import
 // them without pulling in server code.
 
+import type { SpreadAnchor } from "@/lib/spread";
+
 export type Verdict = "true_positive" | "false_positive" | "inconclusive";
 /** What can be decided on Today without an investigation. */
 export type QuickVerdict = Exclude<Verdict, "inconclusive">;
@@ -235,6 +237,8 @@ export type RelatedCampaign = {
   detectionCount: number;
   /** Chat instruction that traces it across every host. */
   primer: string;
+  /** Opens the spread map. */
+  spread?: SpreadAnchor;
 };
 
 export type InboxItem = {

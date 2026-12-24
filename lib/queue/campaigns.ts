@@ -1,3 +1,4 @@
+import { parseSpread, type SpreadAnchor } from "@/lib/spread";
 import type { QueueRow, RankInput } from "./rank";
 
 // Cross-host campaign clustering. Pure function: detection set → campaigns
@@ -40,6 +41,8 @@ export type Campaign = {
   uncontained_count: number;
   techniques: string[];
   reasons: string[];
+  /** What to ask Falcon for to see every host. Absent when it can't be asked. */
+  spread?: SpreadAnchor;
 };
 
 const SEV_NAME = (sev: number): string => {
@@ -78,6 +81,7 @@ function buildCampaign(
   artifactLabel: string,
   members: RankInput[],
   containedAids: Set<string>,
+  spread: SpreadAnchor | null,
 ): Campaign | null {
   const hostMap = new Map<string, CampaignHost>();
   const techniqueSet = new Set<string>();
@@ -138,8 +142,13 @@ function buildCampaign(
     uncontained_count: uncontained,
     techniques: [...techniqueSet],
     reasons,
+    ...(spread && { spread }),
   };
 }
+
+/** The value as Falcon spells it: these groups ignore capitals, its filters don't. */
+const spellings = (members: RankInput[], of: (d: RankInput) => string | undefined): string[] =>
+  [...new Set(members.map(of).filter((v): v is string => Boolean(v)))].slice(0, 5);
 
 export function clusterCampaigns(
   detections: RankInput[],
@@ -167,6 +176,7 @@ export function clusterCampaigns(
       `${sha.slice(0, 12)}…${sha.slice(-4)}`,
       members,
       containedAids,
+      parseSpread("file", [sha]),
     );
     if (!c) continue;
     sharedBinary.push(c);
@@ -194,6 +204,7 @@ export function clusterCampaigns(
       `${fn} · ${tech}`,
       members,
       containedAids,
+      parseSpread("command", spellings(members, (d) => d.filename), tech),
     );
     if (!c) continue;
     sharedCommand.push(c);
@@ -219,6 +230,7 @@ export function clusterCampaigns(
       user,
       members,
       containedAids,
+      parseSpread("account", spellings(members, (d) => d.user_name)),
     );
     if (c) lateral.push(c);
   }

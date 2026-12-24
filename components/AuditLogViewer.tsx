@@ -11,7 +11,8 @@ type AuditEntry = {
     | "env_create"
     | "env_update"
     | "env_delete"
-    | "env_set_active";
+    | "env_set_active"
+    | "daily_record";
   env_id?: string;
   env_name?: string;
   fields_changed?: string[];
@@ -26,6 +27,7 @@ const OP_LABEL: Record<AuditEntry["op"], string> = {
   env_update: "env updated",
   env_delete: "env deleted",
   env_set_active: "env activated",
+  daily_record: "daily record",
 };
 
 const OP_COLOR: Record<AuditEntry["op"], string> = {
@@ -35,6 +37,7 @@ const OP_COLOR: Record<AuditEntry["op"], string> = {
   env_update: "border-neutral-700 bg-neutral-900 text-neutral-200",
   env_delete: "border-rose-800/60 bg-rose-950/30 text-rose-200",
   env_set_active: "border-emerald-800/60 bg-emerald-950/30 text-emerald-200",
+  daily_record: "border-neutral-700 bg-neutral-900 text-neutral-200",
 };
 
 export default function AuditLogViewer({ initial }: { initial: AuditEntry[] }) {

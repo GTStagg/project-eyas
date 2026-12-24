@@ -1,5 +1,34 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Decision log** (Reports). What the AI proposed, what you decided, and whether Falcon
+  confirmed the change, in one list you can search and export to a spreadsheet. It covers
+  verdicts, plans you approved, and every request you allowed or denied in a conversation or
+  an incident response. Conversations are included from this version on. Eyas has one shared
+  sign-in, so the log can't say which person decided.
+- **Real trends on Scorecard.** New detections per day by severity, counted by Falcon for 30
+  or 90 days, and lines for open detections, hosts involved, vulnerabilities being exploited,
+  critical vulnerabilities, devices without a sensor, and open cases. A day that wasn't
+  recorded is a gap, never a guess, and every chart opens as a table.
+- **How far it spread.** From Today, "Linked across hosts", or a quick look at a file or
+  account: every host it was detected on in the last 30 days, in order, with the accounts
+  seen on each and which hosts aren't isolated. It shows the order Falcon detected it in,
+  not how it got from one host to the next.
+
+### Changed
+- **Eyas now records the day's totals once a day while it's running.** This used to be off
+  unless you had set up the scheduler, and the page didn't say so. It reads counts from
+  Falcon, uses no Claude credit, and keeps them in Eyas's own database. The switch is on
+  Scorecard, and changing it is noted in the settings history.
+- The daily totals are now Falcon's own counts instead of what fitted in one page of results.
+  Older records counted differently, so the lines start fresh.
+- `GET /api/posture/snapshots` is replaced by `GET /api/posture/record`.
+
+### Security
+- Updated `hono` to 4.13.26, which fixes a low-severity advisory.
+
 ## 0.13.0 — Easier decisions, complete counts, and confirmed threats that stay in view
 
 ### Fixed

@@ -1,15 +1,16 @@
 import "server-only";
-import { captureSnapshot } from "@/lib/posture/snapshot";
+import { recordNow } from "@/lib/posture/daily";
 import type { JobDefinition } from "./types";
 import type { JobResult } from "@/lib/scheduler/recurring";
 
 // Daily deterministic capture of the active tenant's posture into
 // posture_snapshots. Unlike the delivery jobs this writes locally rather than
 // to a webhook (requiresWebhook: false), so it arms even without a webhook
-// configured. captureSnapshot never throws — it returns a result we map to a
+// configured. Eyas also records once a day by itself (lib/posture/daily.ts);
+// this job sets the hour. recordNow never throws — it returns a result we map to a
 // JobResult; kind "error" is the only value the runtime treats specially.
 async function runPostureSnapshot(): Promise<JobResult> {
-  const result = await captureSnapshot();
+  const result = await recordNow();
   if (!result.ok) {
     return { kind: "error", message: result.error ?? "capture failed" };
   }

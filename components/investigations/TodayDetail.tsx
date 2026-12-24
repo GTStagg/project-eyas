@@ -9,6 +9,7 @@ import { IrChip, endpointIrEligibility, identityIrEligibility } from "../irEligi
 import { buildPrimerHref } from "../primerHandoff";
 import HostLink from "../HostLink";
 import { Look } from "../Look";
+import { useSpread } from "../spreadContext";
 import QuickDecision, { type Asking } from "./QuickDecision";
 import { VerdictChip, ago, when, isRunning, plural, primaryButton, quietButton, severityBar } from "./shared";
 
@@ -73,6 +74,7 @@ export default function TodayDetail({
   /** Decide some of them by time or kind. Absent when that isn't possible. */
   onTimeline?: () => void;
 }) {
+  const spread = useSpread();
   const { subject, investigation: inv, newSince, leftover, related, snoozedUntil, open } = item;
   const groups = groupByName(subject.detections);
   const count = subject.detections.length + subject.omitted;
@@ -230,9 +232,16 @@ export default function TodayDetail({
               {related.builtIn && <span className="text-neutral-400"> It comes with Windows, so that alone doesn&apos;t link them.</span>}
             </span>
           </p>
-          <Link href={buildPrimerHref(related.primer)} className="ml-6 mt-1.5 inline-block text-neutral-300 underline underline-offset-4 hover:text-white">
-            Trace it across hosts
-          </Link>
+          <p className="ml-6 mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-neutral-300">
+            {related.spread && (
+              <button type="button" onClick={() => spread.show({ anchor: related.spread!, label: related.file ?? related.label, primer: related.primer })} className="underline underline-offset-4 hover:text-white">
+                See how far it spread
+              </button>
+            )}
+            <Link href={buildPrimerHref(related.primer)} className="underline underline-offset-4 hover:text-white">
+              Trace it with Claude
+            </Link>
+          </p>
         </div>
       )}
 

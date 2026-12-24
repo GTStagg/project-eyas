@@ -1,15 +1,16 @@
 import { EmptyRow, Section, StatTile } from "@/components/ui";
-import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import PageHero from "@/components/PageHero";
+import Trends from "@/components/Trends";
 import { getActiveEnvironmentId } from "@/lib/config/environments";
 import { humanizeSurface } from "@/lib/cost/labels";
 import { computeScorecard } from "@/lib/scorecard/compute";
-import type { ActivityMetrics, OperationsMetrics, PostureDigest, PostureHeadline } from "@/lib/scorecard/types";
+import type { ActivityMetrics, OperationsMetrics } from "@/lib/scorecard/types";
 
 export const dynamic = "force-dynamic";
 
 const WINDOW_DAYS = 30;
+const PERIOD = `The last ${WINDOW_DAYS} days.`;
 
 function fmtInt(n: number): string {
   return n.toLocaleString("en-US");
@@ -35,17 +36,17 @@ function signed(n: number): string {
 export default async function ScorecardPage() {
   const envId = getActiveEnvironmentId();
   const scorecard = await computeScorecard(envId, { windowDays: WINDOW_DAYS });
-  const { operations, activity, posture } = scorecard;
+  const { operations, activity } = scorecard;
 
   return (
     <AppShell title="Scorecard">
       <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mx-auto max-w-6xl space-y-8">
-          <PageHero eyebrow="Scorecard" title={`What was done from here in the last ${scorecard.windowDays} days, and how your posture moved.`} />
+          <PageHero eyebrow="Scorecard" title="How your numbers move over time, and what was done from here." />
 
+          <Trends />
           <OperationsSection ops={operations} />
           <ActivitySection activity={activity} />
-          <PostureSection posture={posture} />
         </div>
       </main>
     </AppShell>
@@ -67,14 +68,14 @@ function PriorDelta({ current, prev, unit }: { current: number; prev: number; un
 function OperationsSection({ ops }: { ops: OperationsMetrics }) {
   if (ops.engagements === 0) {
     return (
-      <Section title="Incident response">
+      <Section title="Incident response" hint={PERIOD}>
         <EmptyRow>No incident responses yet. Start one from any host with the IR button.</EmptyRow>
       </Section>
     );
   }
 
   return (
-    <Section title="Incident response">
+    <Section title="Incident response" hint={PERIOD}>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile
           label="Hosts responded to"
@@ -129,14 +130,14 @@ function ActivitySection({ activity }: { activity: ActivityMetrics }) {
 
   if (activity.totalRuns === 0) {
     return (
-      <Section title="Work done with Claude">
+      <Section title="Work done with Claude" hint={PERIOD}>
         <EmptyRow>No chats or reports yet.</EmptyRow>
       </Section>
     );
   }
 
   return (
-    <Section title="Work done with Claude">
+    <Section title="Work done with Claude" hint={PERIOD}>
       <div className="grid gap-3 lg:grid-cols-3">
         <StatTile
           label="Chats and reports"
@@ -166,65 +167,5 @@ function ActivitySection({ activity }: { activity: ActivityMetrics }) {
         </div>
       </div>
     </Section>
-  );
-}
-
-function PostureSection({ posture }: { posture: PostureDigest }) {
-  if (!posture.available || posture.headlines.length === 0) {
-    return (
-      <Section title="Posture changes">
-        <EmptyRow>Posture is recorded once a day. Changes show here after the second day.</EmptyRow>
-      </Section>
-    );
-  }
-
-  return (
-    <Section title="Posture changes">
-      <div className="rounded-xl border border-neutral-800 p-2">
-        <div className="grid gap-px sm:grid-cols-2">
-          {posture.headlines.map((h) => (
-            <PostureRow key={h.key} headline={h} />
-          ))}
-        </div>
-      </div>
-      <div className="mt-2 text-[13px] text-neutral-500">
-        Movement over {posture.windowDays} {posture.windowDays === 1 ? "day" : "days"}
-      </div>
-    </Section>
-  );
-}
-
-function PostureRow({ headline }: { headline: PostureHeadline }) {
-  const { current, delta, direction, lowerIsBetter } = headline;
-  // "good" when the metric moved in the operator's favor.
-  const good =
-    delta === null || delta === 0
-      ? null
-      : lowerIsBetter
-        ? delta < 0
-        : delta > 0;
-
-  const tone =
-    good === null
-      ? { text: "text-neutral-400", icon: "text-neutral-500" }
-      : good
-        ? { text: "text-emerald-300", icon: "text-emerald-400" }
-        : { text: "text-amber-300", icon: "text-amber-400" };
-
-  const Arrow = direction === "up" ? ArrowUp : direction === "down" ? ArrowDown : Minus;
-
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-md px-4 py-3">
-      <div className="min-w-0">
-        <div className="truncate text-sm text-neutral-200">{headline.label}</div>
-        <div className="text-[13px] text-neutral-500">
-          now {current === null ? "—" : fmtInt(current)}
-        </div>
-      </div>
-      <div className={`flex shrink-0 items-center gap-1.5 text-sm tabular-nums ${tone.text}`}>
-        <Arrow className={`h-4 w-4 ${tone.icon}`} strokeWidth={2} />
-        {delta === null ? "—" : signed(delta)}
-      </div>
-    </div>
   );
 }

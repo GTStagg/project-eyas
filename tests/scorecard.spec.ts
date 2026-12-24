@@ -1,13 +1,10 @@
 import { test, expect } from "@playwright/test";
 
-// /scorecard renders three deterministic sections from pure local-DB reads (no
-// upstream Falcon calls), all scoped to the active environment. This spec
-// asserts user-VISIBLE output, not derived metadata: the activity surface bars
-// with non-zero run counts, a posture-movement headline row, and the operations
-// section (empty state here — the local DB has cost_log + posture rows for the
-// active env but no IR engagements). Assumes >=1 cost_log row and >=2 posture
-// snapshots already exist for the active env in data/eyas.db.
-test("scorecard renders all three sections with visible env-scoped output", async ({ page }) => {
+// /scorecard charts new detections per day (counted by Falcon) and the daily
+// record, then what was done from here (local database only), for the active
+// environment. Asserts what a person sees. Assumes at least one cost_log row
+// for the active environment. Never switches recording on or off.
+test("scorecard renders every section with visible env-scoped output", async ({ page }) => {
   const consoleErrors: string[] = [];
   page.on("console", (msg) => {
     if (msg.type() === "error") consoleErrors.push(msg.text());
@@ -16,12 +13,13 @@ test("scorecard renders all three sections with visible env-scoped output", asyn
 
   await page.goto("/scorecard", { waitUntil: "domcontentloaded", timeout: 60_000 });
 
-  // The three section headings all render.
+  // The section headings all render.
   await expect(page.getByRole("heading", { name: "Incident response" })).toBeVisible({
     timeout: 30_000,
   });
   await expect(page.getByRole("heading", { name: "Work done with Claude" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Posture changes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New detections each day" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Record every day" })).toBeVisible();
 
   // Incident response: the totals, or a plain sentence when there are none yet.
   await expect(
@@ -46,13 +44,18 @@ test("scorecard renders all three sections with visible env-scoped output", asyn
   expect(chatMatch).not.toBeNull();
   expect(Number(chatMatch![1])).toBeGreaterThan(0);
 
-  // Posture: the headline rows, or a plain sentence until there are two daily records.
-  const posture = page
-    .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Posture changes" }) });
-  await expect(
-    posture.getByText("Open detections", { exact: true }).or(posture.getByText(/Changes show here after the second day/)),
-  ).toBeVisible();
+  // The chart (or a plain sentence), and its table with one row a day.
+  const chart = page.locator("section").filter({ has: page.getByRole("heading", { name: "New detections each day" }) });
+  const table = chart.getByText("Show as a table");
+  await expect(table.or(chart.getByText(/No new detections in the last/))).toBeVisible({ timeout: 45_000 });
+  if (await table.isVisible()) {
+    await table.click();
+    await expect(chart.locator("tbody tr")).toHaveCount(30);
+  }
+
+  // The day's totals, or a plain sentence until the first record.
+  const stand = page.locator("section").filter({ has: page.getByRole("heading", { name: "Where things stand" }) });
+  await expect(stand.getByRole("link", { name: "Open detections" }).or(stand.getByText("Nothing is recorded yet."))).toBeVisible();
 
   expect(consoleErrors).toEqual([]);
 });
