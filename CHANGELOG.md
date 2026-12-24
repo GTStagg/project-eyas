@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 — Easier decisions, complete counts, and confirmed threats that stay in view
 
 ### Fixed
 - **No host goes missing from Today or Detections.** Both used to read only the newest 200
