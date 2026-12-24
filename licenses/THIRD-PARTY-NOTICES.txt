@@ -1466,7 +1466,7 @@ Apache License
    limitations under the License.
 
 ==============================================================================
-@playwright/test@1.64.1  (Apache-2.0)
+@playwright/test@1.65.1  (Apache-2.0)
 ==============================================================================
 Apache License
                            Version 2.0, January 2004
@@ -4759,7 +4759,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-hono@4.13.23  (MIT)
+hono@4.13.26  (MIT)
 ==============================================================================
 MIT License
 
@@ -8274,7 +8274,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-playwright-core@1.64.1  (Apache-2.0)
+playwright-core@1.65.1  (Apache-2.0)
 ==============================================================================
 Apache License
                            Version 2.0, January 2004
@@ -8488,7 +8488,7 @@ This software contains code derived from the Puppeteer project (https://github.c
 available under the Apache 2.0 license (https://github.com/puppeteer/puppeteer/blob/master/LICENSE).
 
 ==============================================================================
-playwright@1.64.1  (Apache-2.0)
+playwright@1.65.1  (Apache-2.0)
 ==============================================================================
 Apache License
                            Version 2.0, January 2004
@@ -11228,7 +11228,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <https://unlicense.org>
 
 ==============================================================================
-cryptography==50.0.2  (Apache-2.0 OR BSD-3-Clause)
+cryptography==51.0.1  (Apache-2.0 OR BSD-3-Clause)
 ==============================================================================
 This software is made available under the terms of *either* of the licenses
 found in LICENSE.APACHE or LICENSE.BSD. Contributions to cryptography are made
@@ -11469,7 +11469,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-eyas-mcp==0.23.0  (MIT)
+eyas-mcp==0.25.0  (MIT)
 ==============================================================================
 MIT License
 
@@ -11530,7 +11530,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-httpcore2==2.16.2  (BSD-3-Clause)
+httpcore2==2.18.1  (BSD-3-Clause)
 ==============================================================================
 Copyright © 2026 to present Pydantic Services Inc. and individual contributors.
 Copyright © 2020, [Encode OSS Ltd](https://www.encode.io/).
@@ -11562,7 +11562,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-httpx2==2.16.2  (BSD-3-Clause)
+httpx2==2.18.1  (BSD-3-Clause)
 ==============================================================================
 Copyright © 2026 to present Pydantic Services Inc. and individual contributors.
 Copyright © 2019, [Encode OSS Ltd](https://www.encode.io/).
@@ -11579,7 +11579,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-idna==3.20  (BSD-3-Clause)
+idna==3.21  (BSD-3-Clause)
 ==============================================================================
 BSD 3-Clause License
 
@@ -11710,7 +11710,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-opentelemetry-api==1.45.2  (Apache-2.0)
+opentelemetry-api==1.46.1  (Apache-2.0)
 ==============================================================================
 Apache License
                            Version 2.0, January 2004
@@ -12906,7 +12906,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-uvicorn==0.55.0  (BSD-3-Clause)
+uvicorn==0.56.0  (BSD-3-Clause)
 ==============================================================================
 Copyright © 2017-present, [Encode OSS Ltd](https://www.encode.io/).
 All rights reserved.
