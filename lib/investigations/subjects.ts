@@ -1,6 +1,7 @@
 import { reconstructPrimer, type Campaign, type CampaignType } from "@/lib/queue/campaigns";
 import type { Detection } from "@/components/DetectionsTable";
 import type { HostCount } from "@/lib/queue/open";
+import { isBuiltIn } from "@/lib/windows-programs";
 import { NEW_BONUS, type QueueRow } from "@/lib/queue/rank";
 import type { RelatedCampaign, Subject, SubjectDetection } from "./types";
 
@@ -157,15 +158,6 @@ export function hasLeftover(subject: Subject, known: ReadonlySet<string>, since:
   return undecided.every((d) => known.has(d.id)) && (subject.undecided ?? 0) > known.size;
 }
 
-/** Programs that come with Windows. Two hosts running one of these says
- *  nothing by itself. */
-const BUILT_IN = new Set(
-  ("powershell.exe pwsh.exe cmd.exe rundll32.exe regsvr32.exe mshta.exe wscript.exe cscript.exe reg.exe net.exe net1.exe " +
-    "wmic.exe schtasks.exe certutil.exe bitsadmin.exe svchost.exe explorer.exe services.exe lsass.exe msiexec.exe sc.exe " +
-    "taskkill.exe whoami.exe vssadmin.exe wevtutil.exe wmiprvse.exe conhost.exe dllhost.exe installutil.exe msbuild.exe " +
-    "regasm.exe regsvcs.exe forfiles.exe curl.exe tar.exe ntdsutil.exe").split(" "),
-);
-
 /** The campaign that ties this host to the most detections elsewhere. */
 export function relatedCampaign(subject: Subject, campaigns: Campaign[]): RelatedCampaign | undefined {
   if (!subject.aid) return undefined;
@@ -182,9 +174,10 @@ export function relatedCampaign(subject: Subject, campaigns: Campaign[]): Relate
   return {
     basis: CAMPAIGN_BASIS[best.type],
     label: best.artifact_label,
-    ...(file && { file, builtIn: BUILT_IN.has(file.toLowerCase()) }),
+    ...(file && { file, builtIn: isBuiltIn(file) }),
     others: best.hosts.filter((h) => h.aid !== subject.aid).map((h) => ({ hostname: h.hostname, aid: h.aid })),
     detectionCount: best.detection_count,
     primer: reconstructPrimer(best),
+    ...(best.spread && { spread: best.spread }),
   };
 }

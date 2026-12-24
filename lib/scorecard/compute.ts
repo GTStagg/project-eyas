@@ -1,16 +1,12 @@
 import "server-only";
 import { rawDb } from "@/lib/db/client";
 import { listRecords } from "@/lib/chat/ir-run-record";
-import { computePostureTrend, type MetricTrend } from "@/lib/posture/trend";
 import {
   emptyActivity,
   emptyOperations,
-  emptyPosture,
   type ActivityMetrics,
   type ActivitySurface,
   type OperationsMetrics,
-  type PostureDigest,
-  type PostureHeadline,
   type Scorecard,
 } from "./types";
 
@@ -19,8 +15,8 @@ import {
 //
 // Everything here is scoped to a single environment. Environments are separate
 // tenants with their own metrics, so the scorecard never blends them: operations
-// read ir_runs filtered by env_id, activity reads cost_log filtered by env_id,
-// and posture reads the per-env posture_snapshots trend. Rows written before
+// read ir_runs filtered by env_id, and activity reads cost_log filtered by
+// env_id. Rows written before
 // env attribution existed (env_id NULL) simply don't match and are excluded —
 // honest under-count beats cross-tenant contamination.
 
@@ -166,53 +162,9 @@ function computeActivity(
   }
 }
 
-// Curated posture headlines pulled straight off the Feature 1 trend. All are
-// metrics where a DECREASE is the good outcome (fewer open detections, fewer
-// critical/known-exploited vulns, fewer unmanaged/stale hosts, fewer open
-// cases) — the UI colors arrows by that.
-const HEADLINE_SPECS: Array<{
-  key: string;
-  label: string;
-  category: string;
-  field: string;
-  lowerIsBetter: boolean;
-}> = [
-  { key: "detections_open", label: "Open detections", category: "detections", field: "open", lowerIsBetter: true },
-  { key: "vulns_critical", label: "Critical vulnerabilities", category: "vulns", field: "open_critical", lowerIsBetter: true },
-  { key: "vulns_kev", label: "Known exploited vulnerabilities", category: "vulns", field: "kev", lowerIsBetter: true },
-  { key: "coverage_unmanaged", label: "Unmanaged hosts", category: "coverage", field: "unmanaged", lowerIsBetter: true },
-  { key: "coverage_stale", label: "Stale hosts", category: "coverage", field: "stale_hosts", lowerIsBetter: true },
-  { key: "cases_open", label: "Open cases", category: "cases", field: "open", lowerIsBetter: true },
-];
-
-function computePosture(envId: string, windowDays: number): PostureDigest {
-  const result = computePostureTrend(envId, windowDays);
-  // Need a current AND a previous snapshot for any movement to exist.
-  if (!result.trend || !result.previous) return emptyPosture();
-
-  const trend = result.trend as unknown as Record<string, Record<string, MetricTrend>>;
-  const headlines: PostureHeadline[] = [];
-  for (const spec of HEADLINE_SPECS) {
-    const leaf = trend[spec.category]?.[spec.field];
-    if (!leaf) continue;
-    headlines.push({
-      key: spec.key,
-      label: spec.label,
-      current: leaf.current,
-      previous: leaf.previous,
-      delta: leaf.delta,
-      direction: leaf.direction,
-      lowerIsBetter: spec.lowerIsBetter,
-    });
-  }
-
-  return { available: true, windowDays: result.windowDays, headlines };
-}
-
 // The one entry point. Operations + activity cover the trailing `windowDays`
-// (and the equal window before it for the period-over-period read); posture
-// uses the same window for its trend gap, falling back to the prior snapshot
-// when there isn't a full window of history yet.
+// (and the equal window before it for the period-over-period read). How the
+// tenant's numbers move is charted from /api/posture/record.
 export async function computeScorecard(
   envId: string,
   opts: { windowDays?: number } = {},
@@ -224,13 +176,11 @@ export async function computeScorecard(
 
   const operations = await computeOperations(envId, now, windowStart, priorStart);
   const activity = computeActivity(envId, windowStart, priorStart);
-  const posture = computePosture(envId, windowDays);
 
   return {
     windowDays,
     generatedAt: new Date(now).toISOString(),
     operations,
     activity,
-    posture,
   };
 }

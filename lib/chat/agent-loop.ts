@@ -11,6 +11,7 @@ import { requiresApproval as defaultRequiresApproval } from "@/lib/mcp/write-too
 import { logUsage, type Surface } from "@/lib/cost/log";
 import { beginInFlight, endInFlight } from "@/lib/chat/in-flight";
 import { summarizeToolResult } from "@/lib/chat/tool-summaries";
+import { recordAnswer, recordResult } from "@/lib/decisions/record";
 
 export type Emit = (event: string, data: unknown) => void;
 
@@ -479,10 +480,13 @@ _[Claude declined to continue this request${details?.category ? ` (${details.cat
             `Add it to lib/mcp/write-tools.ts (and classify it in tool-bridge NATIVE_WRITE_SUPPRESS / audit-write-tools).`,
         );
       }
-      if (registryGated || annotationOnly || unclassifiedEyas) {
+      const gated = registryGated || annotationOnly || unclassifiedEyas;
+      const call = { id: tu.id, tool: tu.name, sessionId };
+      if (gated) {
         const verified = approvalContext?.(tu.name, input);
         emit("tool_pending_approval", { id: tu.id, name: tu.name, input, verified });
         const decision = await awaitApproval(tu.id, tu.name, sessionId, signal, { input, verified });
+        recordAnswer(call, decision, input);
         emit("tool_approval_resolved", { id: tu.id, decision });
         if (decision === "deny" || decision === "timeout") {
           const message =
@@ -509,6 +513,7 @@ _[Claude declined to continue this request${details?.category ? ` (${details.cat
 
       try {
         const result = await bridge.invoke(tu.name, input);
+        if (gated) recordResult(call, result.content, result.isError);
         const startedAt = toolStartedAt.get(tu.id);
         const duration_ms = startedAt !== undefined ? Date.now() - startedAt : undefined;
         const summary = summarizeToolResult(tu.name, result.content, result.isError);
@@ -534,6 +539,7 @@ _[Claude declined to continue this request${details?.category ? ` (${details.cat
         }
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
+        if (gated) recordResult(call, message, true);
         const startedAt = toolStartedAt.get(tu.id);
         const duration_ms = startedAt !== undefined ? Date.now() - startedAt : undefined;
         emit("tool_result", {

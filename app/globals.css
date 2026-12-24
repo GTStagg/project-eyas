@@ -53,6 +53,10 @@
 
 :root {
   --focus: #f24c68;
+  /* Severity in charts. Checked for colour blindness next to each other, which
+     the badge reds and oranges are not. */
+  --chart-critical: #dc2626;
+  --chart-high: #fb923c;
 }
 
 html,
@@ -92,6 +96,8 @@ html[data-theme="light"] {
      ink stays white on red — see the `.text-white.bg-brand-*` block below. */
   --color-white: #111827;
   --focus: #b70725;
+  --chart-critical: #b91c1c;
+  --chart-high: #f97316;
   /* `--color-black` is intentionally NOT flipped. `bg-black/60` modal scrims
      dim correctly only when black stays black, and `bg-black` chips/kbd/
      inputs read as a deliberate dark accent against light surfaces. */

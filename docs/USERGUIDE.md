@@ -16,7 +16,7 @@ The menu is on the left (behind the menu button on a phone). **Today** and **Cha
 | **Look up** | Host report, Indicator, Log search, MalQuery |
 | **Threats** | Vulnerabilities, Adversaries, Threat report, Leaked data, AI use |
 | **Protection** | Prevention policies, Identity, Assets, Data protection, Correlation rules, Workflows |
-| **Reports** | Daily briefing, Scorecard, Cost |
+| **Reports** | Daily briefing, Decision log, Scorecard, Cost |
 | **Settings** | Settings, Setup checklist, Status, and two developer pages: Agent toolbox and Blueprint |
 
 The menu remembers which groups you leave open, and shrinks to icons if you want the room. Press **Ctrl+K** (Cmd+K) to jump to a page, look up a host or indicator, or ask the agent.
@@ -47,7 +47,7 @@ Each row shows the detection summary, host (with containment chip), severity, ag
 
 ### 3. Check **Linked across hosts** if it appears
 
-Cross-host clustering by SHA-256 / image+technique / lateral-by-user. Each campaign card has a **Reconstruct** button that hands off to chat with the cluster pre-injected — useful when you suspect "is this one thing or many things?"
+Cross-host clustering by SHA-256 / image+technique / lateral-by-user. **Show spread** lists every host and account it was detected on in 30 days, in order, without the agent. **Reconstruct** hands off to chat with the cluster pre-injected — useful when you suspect "is this one thing or many things?"
 
 ### 4. Per-row **Triage** button
 
@@ -201,19 +201,24 @@ Two principles:
 
 Two surfaces answer the questions leadership asks — *what has this console done for my tenant, and where is my posture heading?*
 
-### Posture history (`/status`)
+### Decision log (`/decisions`)
 
-A daily snapshot of the tenant's posture — detections, vulnerabilities, coverage, identity, prevention, data protection, and cases — is captured automatically and stored. The **Daily record** card on `/status` shows the latest capture time, how many snapshots are stored, and whether the last capture was complete. Trends compare each capture with the one from about a week earlier. Turn the daily capture on through the scheduler (the `posture-snapshot` job); it stores locally, so no webhook is needed.
+What the AI proposed, what you decided, and what happened in Falcon: verdicts from Today, plans you approved, and every request you allowed or denied in chat or during an incident response. Search it, filter it, open a row for the details, and export what's shown as a spreadsheet. "Falcon confirmed it" means Eyas read the change back; "No error returned" means Falcon accepted it and nobody checked again. Eyas has one shared sign-in, so the log can't say which person decided.
+
+### Daily record
+
+Falcon only shows today's totals, so Eyas writes them down once a day while it's running. It reads counts only, uses no Claude credit, and keeps them in Eyas's own database. Turn it on or off with **Record every day** on `/scorecard`, or press **Record today now**. It covers the environment you're working in, so a day when Eyas wasn't running, or was on another environment, is a gap. The **Daily record** card on `/status` shows the latest capture and whether it was complete.
 
 ### Operations scorecard (`/scorecard`)
 
-A read-only readout of what this console has done for the active tenant over the trailing 30 days:
+How the tenant's numbers move, and what this console has done over the trailing 30 days:
 
+- **New detections each day** — by severity, for 30 or 90 days, counted by Falcon.
+- **Where things stand** — a line for each daily total: open detections, hosts involved, vulnerabilities being exploited, critical vulnerabilities, devices without a sensor, open cases.
 - **Incident response** — incident-response engagements run, median time to close, detections resolved, and actions reviewed (allowed / declined / expired), each compared with the prior 30 days.
 - **Work done with Claude** — chats and reports run and a per-area breakdown (chat, briefings, investigations, hunts, …).
-- **Posture changes** — how the headline posture numbers moved, colored green when the move was in your favor and amber when it wasn't.
 
-Everything is scoped to the active tenant and computed locally — no AI, no extra Falcon calls — and reads as zeros on a fresh install until there's activity. Posture changes fill in once there are at least two snapshots.
+Everything is scoped to the active tenant and none of it uses AI. The lines start on the second recorded day.
 
 ---
 
@@ -240,6 +245,6 @@ Stop a long-running agent with the **Stop** button — it cancels the SSE stream
 | Identity IR | ✅ — endpoint cascade + agentic workflow | |
 | Pull a daily briefing for stakeholders | ✅ — print/email/webhook | |
 | Write up an incident for leadership | ✅ `/ir-runs` → Generate incident report | |
-| See what the console has done / posture trend | ✅ `/scorecard`, `/status` posture history | |
+| See what the console has done / posture trend | ✅ `/scorecard`, `/decisions` | |
 
 The console is best at agentic synthesis and write workflows that compose multiple modules. The Falcon UI is best at single-purpose deep dives and rich visualization.

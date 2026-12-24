@@ -22,6 +22,8 @@ export const settings = sqliteTable("settings", {
   // built-in default. See 0009_chat_max_tokens.sql.
   anthropicChatMaxTokens: text("anthropic_chat_max_tokens"),
   activeEnvId: text("active_env_id").notNull(),
+  // NULL or "on" records the day's numbers once a day. See 0012_decision_log.sql.
+  dailyRecord: text("daily_record"),
   updatedAt: text("updated_at").notNull(),
 });
 

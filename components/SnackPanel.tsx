@@ -14,6 +14,9 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useDialog } from "./useDialog";
 
+const BACKDROP = ["z-40", "z-[54]", "z-[56]"];
+const PANEL = ["z-50", "z-[55]", "z-[57]"];
+
 export default function SnackPanel({
   open,
   onClose,
@@ -24,7 +27,7 @@ export default function SnackPanel({
   width = "md",
   keepMounted = false,
   modal = true,
-  onTop = false,
+  level = 0,
 }: {
   open: boolean;
   onClose: () => void;
@@ -39,8 +42,8 @@ export default function SnackPanel({
   keepMounted?: boolean;
   /** False: no backdrop, and the page underneath keeps working. */
   modal?: boolean;
-  /** Opens over another panel. */
-  onTop?: boolean;
+  /** Which panels it opens over: 1 the page's own, 2 the spread map too. */
+  level?: 0 | 1 | 2;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -60,7 +63,7 @@ export default function SnackPanel({
         <div
           aria-hidden="true"
           onClick={onClose}
-          className={`fixed inset-0 ${onTop ? "z-[54]" : "z-40"} bg-black/70 backdrop-blur-sm transition-opacity duration-300 ${
+          className={`fixed inset-0 ${BACKDROP[level]} bg-black/70 backdrop-blur-sm transition-opacity duration-300 ${
             open ? "opacity-100" : "pointer-events-none opacity-0"
           }`}
         />
@@ -76,7 +79,7 @@ export default function SnackPanel({
         inert={!open}
         tabIndex={-1}
         className={`fixed inset-y-0 right-0 flex ${
-          modal ? `${onTop ? "z-[55]" : "z-50"} max-w-[92vw]` : "z-[35] max-w-full"
+          modal ? `${PANEL[level]} max-w-[92vw]` : "z-[35] max-w-full"
         } ${width === "xl" ? "w-[54rem]" : width === "lg" ? "w-[40rem]" : "w-[28rem]"} flex-col [@media(max-height:30rem)]:overflow-y-auto border-l border-neutral-800 bg-neutral-950 outline-none! transition-transform duration-300 ease-out ${open ? "shadow-2xl shadow-black/50" : ""} ${
           open ? "translate-x-0" : "pointer-events-none translate-x-full"
         }`}

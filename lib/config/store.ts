@@ -81,7 +81,8 @@ export type AuditEntry = {
     | "env_create"
     | "env_update"
     | "env_delete"
-    | "env_set_active";
+    | "env_set_active"
+    | "daily_record";
   env_id?: string;
   env_name?: string;
   fields_changed?: string[];
@@ -452,6 +453,20 @@ function load(): SettingsFile {
   const loaded = loadFromDb();
   state.cache = loaded;
   return loaded;
+}
+
+/** Whether the day's numbers are recorded. On unless it was turned off. */
+export function getDailyRecord(): boolean {
+  return db().select({ v: settings.dailyRecord }).from(settings).where(eq(settings.id, 1)).get()?.v !== "off";
+}
+
+export function setDailyRecord(on: boolean): void {
+  if (getDailyRecord() === on) return;
+  rawDb().transaction(() => {
+    const r = db().update(settings).set({ dailyRecord: on ? "on" : "off" }).where(eq(settings.id, 1)).run();
+    if (r.changes !== 1) throw new Error("Finish setup first.");
+    appendAuditRows([{ ts: new Date().toISOString(), op: "daily_record", fields_changed: [on ? "turned on" : "turned off"] }]);
+  })();
 }
 
 export function invalidateSettingsCache(): void {

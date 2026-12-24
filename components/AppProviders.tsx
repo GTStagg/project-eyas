@@ -10,6 +10,8 @@ import CommandPaletteProvider from "./CommandPalette";
 import LookProvider from "./Look";
 import NeedsYouProvider from "./NeedsYou";
 import ShortcutsProvider from "./Shortcuts";
+import SpreadPanel from "./SpreadMap";
+import SpreadProvider from "./spreadContext";
 import ToastProvider from "./ToastProvider";
 import { notePage } from "./kept";
 
@@ -24,7 +26,12 @@ export default function AppProviders({ children }: { children: ReactNode }) {
         <NeedsYouProvider>
           <ShortcutsProvider>
             <CommandPaletteProvider>
-              <LookProvider>{children}</LookProvider>
+              <SpreadProvider>
+                <LookProvider>
+                  {children}
+                  <SpreadPanel />
+                </LookProvider>
+              </SpreadProvider>
             </CommandPaletteProvider>
           </ShortcutsProvider>
         </NeedsYouProvider>

@@ -28,6 +28,8 @@ export async function register() {
       // and /api/health will expose the migration error to /status.
       console.error("[boot] DB bootstrap returned !ok — auth/settings routes will fail.");
     }
+    const { startDailyRecord } = await import("./lib/posture/daily");
+    startDailyRecord();
     if (process.env.SCHEDULER_ENABLED !== "true") return;
     const { startScheduler } = await import("./lib/scheduler/runtime");
     startScheduler();

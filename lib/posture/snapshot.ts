@@ -3,260 +3,116 @@ import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { withFalconMcpClient } from "@/lib/mcp/falcon-client";
 import { loadCaseCounts } from "@/lib/cases/load";
 import { caseSearch } from "@/lib/cases/search";
-import { parseConcatenatedJson, detectFalconError } from "@/lib/mcp/parse";
+import { aggregateDetections } from "@/lib/mcp/aggregate";
 import { db } from "@/lib/db/client";
 import { postureSnapshots } from "@/lib/db/schema";
 import { getActiveEnvironmentId } from "@/lib/config/environments";
-import { summarizeDiscover } from "@/lib/discover/inventory";
 import {
   normalizePolicies,
   normalizeContentPatterns,
   summarizeDataProtection,
 } from "@/lib/dataprotection/posture";
 import { fetchDataSecurityEntities } from "@/lib/dataprotection/fetch";
-import { fetchDiscoverSnapshot } from "@/lib/discover/native";
 import { fetchPreventionPosture } from "@/lib/prevention/posture";
 import { nativeSearchPayload } from "@/lib/mcp/native-payload";
-import { fetchContainedHosts } from "@/lib/hosts/contained";
-import { fetchIdentityDetections } from "@/lib/identity/fetch-detections";
-import { clusterCampaigns } from "@/lib/queue/campaigns";
-import type { RankInput } from "@/lib/queue/rank";
-import type { Detection } from "@/components/DetectionsTable";
+import { CONTAINED_HOSTS_FILTER } from "@/lib/hosts/contained";
+import { identityDetectionSearchArgs } from "@/lib/identity/detections";
+import { openFilter, windowStart } from "@/lib/queue/open";
+import { EXPLOITED_FILTER } from "@/lib/vulnerabilities/signals";
 import {
   POSTURE_SCHEMA_VERSION,
   emptyPostureMetrics,
   metricsArePartial,
   type PostureMetrics,
 } from "./types";
-import { mcpText } from "@/lib/mcp/text";
 
 // Deterministic point-in-time capture of the tenant's posture, written to
 // posture_snapshots for trending. Pure data gathering — no LLM. Each of the
 // seven categories is captured independently under Promise.allSettled: a
 // rejected category (missing scope, upstream error) leaves its metrics null
 // and flips the snapshot's `partial` flag, rather than failing the whole
-// capture. Mirrors the dashboard routes' own fetch+parse (queue, discover,
-// data-protection, identity, prevention, cases, vulnerabilities) and reuses
-// their deterministic summarizers so the numbers match what the operator sees.
+// capture. Counts come from Falcon's own totals, never from counting a page of
+// rows: a capped page would record a flat line at the cap.
 
-const DETECTION_WINDOW_DAYS = 14;
-const SPOTLIGHT_FILTER = "status:'open'+cve.exprt_rating:['CRITICAL','HIGH']";
+/** How many rows match, without reading them. Null when Falcon didn't say. */
+async function total(mcp: Client, tool: string, args: Record<string, unknown>): Promise<number | null> {
+  const p = await nativeSearchPayload(mcp, tool, { ...args, limit: 1 });
+  if (p.scope_pending === true) return null;
+  if (p.ok !== true) throw new Error(String(p.error ?? "Falcon didn't answer."));
+  return typeof p.total === "number" ? p.total : null;
+}
 
-// MCP tools return text content blocks; join them.
-function toText(result: unknown): string {
-  const content = ((result as { content?: unknown })?.content ?? []) as Array<{
-    type: string;
-    text?: string;
-  }>;
-  return mcpText(content);
+/** Counts that fail one by one, so one bad answer doesn't lose the others. */
+async function totals<K extends string>(jobs: Record<K, Promise<number | null>>): Promise<Record<K, number | null>> {
+  const keys = Object.keys(jobs) as K[];
+  const got = await Promise.allSettled(keys.map((k) => jobs[k]));
+  if (got.every((g) => g.status === "rejected")) throw (got[0] as PromiseRejectedResult).reason;
+  return Object.fromEntries(keys.map((k, i) => [k, got[i].status === "fulfilled" ? (got[i] as PromiseFulfilledResult<number | null>).value : null])) as Record<K, number | null>;
 }
 
 // ---- detections -----------------------------------------------------------
 
-async function captureDetections(
-  mcp: Client,
-): Promise<Pick<PostureMetrics, "detections">> {
-  const cutoff = new Date(
-    Date.now() - DETECTION_WINDOW_DAYS * 86_400_000,
-  ).toISOString();
-
-  // Endpoint detections only (product:'epp'), mirroring /queue + /hosts/at-risk.
-  const detResult = await mcp.callTool({
-    name: "falcon_search_detections",
-    arguments: {
-      filter: `product:'epp'+created_timestamp:>'${cutoff}'+status:['new','reopened','in_progress']`,
-      limit: 200,
-      sort: "created_timestamp.desc",
-    },
-  });
-  const detections = parseConcatenatedJson<Detection>(toText(detResult));
-  const err = detectFalconError(detections);
-  if (err) throw new Error(err);
-
-  // Contained hosts — tolerated if unavailable (stays null). The count is the
-  // search's pagination.total, so it isn't capped at the page size.
-  const containedAids = new Set<string>();
-  let containedHosts: number | null = null;
-  try {
-    const c = await fetchContainedHosts(mcp, 200);
-    if (c.ok && !("scope_pending" in c)) {
-      for (const h of c.items) if (h.device_id) containedAids.add(h.device_id);
-      containedHosts = c.total;
-    }
-  } catch {
-    // contained_hosts stays null
-  }
-
-  // Prefer Falcon's own severity bucket name; fall back to the numeric scale.
-  const name = (d: Detection) => (d.severity_name ?? "").toLowerCase();
-  const isCritical = (d: Detection) =>
-    name(d) === "critical" || (!d.severity_name && (d.severity ?? 0) >= 90);
-  const isHigh = (d: Detection) =>
-    name(d) === "high" ||
-    (!d.severity_name && (d.severity ?? 0) >= 70 && (d.severity ?? 0) < 90);
-
-  const atRisk = new Set<string>();
-  for (const d of detections) {
-    const aid = d.device?.device_id;
-    if (aid) atRisk.add(aid);
-  }
-
-  const merged: RankInput[] = detections.map((d) => ({ ...d, source: "epp" as const }));
-  const campaigns = clusterCampaigns(merged, containedAids);
-
+/** The same open detections as Today and Detections. */
+async function captureDetections(mcp: Client): Promise<Pick<PostureMetrics, "detections">> {
+  const filter = openFilter(windowStart());
+  const count = (extra = "") => total(mcp, "falcon_search_detections", { filter: filter + extra });
+  const hosts = async () => {
+    const a = await aggregateDetections(mcp, { field: "device.device_id", type: "cardinality", filter });
+    if (!a.ok) throw new Error(a.error);
+    return a.scope_pending ? null : (a.buckets[0]?.value ?? 0);
+  };
   return {
-    detections: {
-      open: detections.length,
-      critical: detections.filter(isCritical).length,
-      high: detections.filter(isHigh).length,
-      contained_hosts: containedHosts,
-      at_risk_hosts: atRisk.size,
-      campaigns: campaigns.length,
-    },
+    detections: await totals({
+      open: count(),
+      critical: count("+severity_name:'Critical'"),
+      high: count("+severity_name:'High'"),
+      contained_hosts: total(mcp, "falcon_search_hosts", { filter: CONTAINED_HOSTS_FILTER }),
+      at_risk_hosts: hosts(),
+    }),
   };
 }
 
 // ---- vulnerabilities ------------------------------------------------------
 
-type RawVuln = {
-  id?: string;
-  aid?: string;
-  exprt_rating?: string;
-  cve?: {
-    id?: string;
-    exprt_rating?: string;
-    exploit_status?: number | string;
-    is_cisa_kev?: boolean;
-    cisa_info?: { is_cisa_kev?: boolean };
-  };
-  exploit_status?: number | string;
-  host_info?: { device_id?: string };
-};
-
 async function captureVulns(mcp: Client): Promise<Pick<PostureMetrics, "vulns">> {
-  // Scope to open CRITICAL/HIGH (same filter as the patch digest) to stay well
-  // under the Spotlight ~5000-row timeout. falcon-mcp 0.14.0 lets `facet` take a
-  // list (PR #460), so one call hydrates both the cve and host_info blocks per
-  // record — no more cve+host_info fan-out + merge (empirically confirmed the
-  // combined endpoint returns both sub-objects + top-level aid per row).
-  const r = await mcp.callTool({
-    name: "falcon_search_vulnerabilities",
-    arguments: {
-      filter: SPOTLIGHT_FILTER,
-      sort: "created_timestamp|desc",
-      limit: 1000,
-      facet: ["cve", "host_info"],
-    },
-  });
-  const rows = parseConcatenatedJson<RawVuln>(toText(r));
-  const e = detectFalconError(rows);
-  if (e) throw new Error(e);
-
-  let openCritical = 0;
-  let openHigh = 0;
-  let kev = 0;
-  let exploited = 0;
-  const hosts = new Set<string>();
-  for (const v of rows) {
-    const cve = v.cve ?? {};
-    const rating = String(cve.exprt_rating ?? v.exprt_rating ?? "").toUpperCase();
-    if (rating === "CRITICAL") openCritical += 1;
-    else if (rating === "HIGH") openHigh += 1;
-    // KEV / exploit_status are stable Falcon Spotlight CVE fields not surfaced
-    // by the token-bounded projection; read defensively off the raw payload.
-    if (cve.cisa_info?.is_cisa_kev === true || cve.is_cisa_kev === true) kev += 1;
-    const status = Number(cve.exploit_status ?? v.exploit_status);
-    if (Number.isFinite(status) && status >= 90) exploited += 1; // 90 = "Actively Used"
-    // host_info facet carries the device id at top-level `aid` (the host_info
-    // sub-object holds hostname).
-    const id = v.aid ?? v.host_info?.device_id;
-    if (id) hosts.add(id);
-  }
-
+  const count = (filter: string) => total(mcp, "falcon_search_vulnerabilities", { filter: `status:'open'+${filter}`, facet: ["cve"] });
   return {
-    vulns: {
-      open_critical: openCritical,
-      open_high: openHigh,
-      kev,
-      actively_exploited: exploited,
-      affected_hosts: hosts.size,
-    },
+    vulns: await totals({
+      open_critical: count("cve.exprt_rating:['CRITICAL']"),
+      open_high: count("cve.exprt_rating:['HIGH']"),
+      exploited: count(EXPLOITED_FILTER),
+    }),
   };
 }
 
 // ---- coverage (Falcon Discover) -------------------------------------------
 
+const STALE_DAYS = 30;
+
 async function captureCoverage(mcp: Client): Promise<Pick<PostureMetrics, "coverage">> {
-  const snapshot = await fetchDiscoverSnapshot(mcp, 100);
-  const summary = summarizeDiscover(snapshot);
-
-  // Per-entity availability — an entity missing its scope (or erroring) nulls
-  // only its own metrics rather than reporting a misleading zero. managed /
-  // unmanaged are tenant-wide totals when both asset calls answered (sample
-  // counts otherwise); stale hosts, accounts and apps are over the sampled
-  // subset (100 per entity), so their trend direction is what's meaningful.
-  const assetsOk = !snapshot.assets.scopePending && !snapshot.assets.error;
-  const accountsOk = !snapshot.accounts.scopePending && !snapshot.accounts.error;
-  const appsOk = !snapshot.applications.scopePending && !snapshot.applications.error;
-
-  return {
-    coverage: {
-      managed: assetsOk ? summary.assets.managed : null,
-      unmanaged: assetsOk ? summary.assets.unmanaged : null,
-      stale_hosts: assetsOk ? summary.assets.stale.length : null,
-      privileged_accounts: accountsOk ? summary.accounts.privileged : null,
-      local_admins: accountsOk ? summary.accounts.localAdmins.length : null,
-      suspicious_apps: appsOk ? summary.applications.suspicious.length : null,
-    },
-  };
+  const [assets, stale] = await Promise.all([
+    nativeSearchPayload(mcp, "falcon_search_assets", { include_type_totals: true, limit: 1 }),
+    total(mcp, "falcon_search_hosts", { filter: `last_seen:<'${new Date(Date.now() - STALE_DAYS * 86_400_000).toISOString()}'` }).catch(() => null),
+  ]);
+  const t = (assets.totals_by_entity_type ?? {}) as Record<string, unknown>;
+  const n = (v: unknown) => (typeof v === "number" ? v : null);
+  return { coverage: { managed: n(t.managed), unmanaged: n(t.unmanaged), stale_hosts: stale } };
 }
 
 // ---- identity -------------------------------------------------------------
 
-async function captureIdentity(
-  mcp: Client,
-): Promise<Pick<PostureMetrics, "identity">> {
-  // Three independent IDP calls; each nulls its own field on failure so a
-  // partial-scope tenant still records what it can.
-  const out: PostureMetrics["identity"] = {
-    risky_entities: null,
-    idp_detections_7d: null,
-    policy_rules_enabled: null,
-  };
-
-  try {
-    const p = await nativeSearchPayload(mcp, "falcon_search_risky_identities", { limit: 100 });
-    if (p?.ok === true && Array.isArray(p.items)) {
-      const items = p.items as Array<{ riskScoreSeverity?: string }>;
-      out.risky_entities = items.filter((n) => {
-        const s = (n.riskScoreSeverity ?? "").toUpperCase();
-        return s === "HIGH" || s === "CRITICAL";
-      }).length;
-    }
-  } catch {
-    // risky_entities stays null
-  }
-
-  try {
-    const p = await fetchIdentityDetections(mcp, { hours: 168, limit: 500 });
-    if (p.ok === true && Array.isArray(p.items)) {
-      out.idp_detections_7d = p.items.length;
-    }
-  } catch {
-    // idp_detections_7d stays null
-  }
-
-  try {
+async function captureIdentity(mcp: Client): Promise<Pick<PostureMetrics, "identity">> {
+  const rules = async () => {
     const p = await nativeSearchPayload(mcp, "falcon_search_idp_policy_rules", { limit: 500 });
-    if (p?.ok === true && Array.isArray(p.items)) {
-      const items = p.items as Array<{ enabled?: boolean }>;
-      out.policy_rules_enabled = items.filter((x) => x.enabled === true).length;
-    }
-  } catch {
-    // policy_rules_enabled stays null
-  }
-
-  return { identity: out };
+    if (p.ok !== true || p.scope_pending === true || !Array.isArray(p.items)) return null;
+    return (p.items as Array<{ enabled?: boolean }>).filter((x) => x.enabled === true).length;
+  };
+  return {
+    identity: await totals({
+      idp_detections_7d: total(mcp, "falcon_search_detections", { filter: identityDetectionSearchArgs({ hours: 168 }).filter }),
+      policy_rules_enabled: rules(),
+    }),
+  };
 }
 
 // ---- prevention -----------------------------------------------------------
@@ -417,6 +273,9 @@ export async function captureSnapshot(): Promise<CaptureResult> {
   }
 
   const captureMs = Date.now() - startedAt;
+  if (getActiveEnvironmentId() !== envId) {
+    return { ok: false, envId, capturedAt, captureMs, partial: true, metricsWritten: 0, error: "The active environment changed, so nothing was recorded." };
+  }
   const partial = metricsArePartial(metrics);
   const metricsWritten = countNonNull(metrics);
 
