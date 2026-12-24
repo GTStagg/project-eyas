@@ -62,6 +62,8 @@
   the sign-in pages, matching app icons and favicons, a new set of menu icons, and new
   README and social preview artwork. Text is set in Inter, the light theme has a warmer
   background with white panels, and the page you're on is marked in red in the menu.
+- **A simpler menu heading.** It shows the falcon and "Eyas", without the "Agentic Console"
+  line. The sign-in page still says what Eyas is.
 
 ### Security
 - **Python packages must be at least two weeks old.** The dev server and the bundle build
